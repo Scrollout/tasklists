@@ -73,7 +73,7 @@
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.
   Fill them out with the right edge cases.
-  Each edge case MUST also appear as an "If … then" Functional Requirement (Constitution II).
+  Each edge case MUST map to a Functional Requirement (Constitution II).
 -->
 
 - What happens when [boundary condition]?
@@ -102,10 +102,13 @@
   Rules:
   - Clause order: While → When/If → System → MUST
   - One MUST per FR; at most one While and one When/If; if more are needed: split the FR
+  - One MUST may cover several actions: "MUST reject the submission and show a message"
   - Subject is the system: "System MUST allow users to …", not "Users MUST be able to …"
-  - If the feature spans several components: name the component instead of "System"
+  - Always use "System"; name components only in plan.md and contracts
   - Each FR traces to at least one acceptance scenario: While → Given, When/If → When, MUST → Then
-  - Each Edge Case appears as an "If … then" FR; P1-path "If … then" FRs belong to P1
+  - Each Edge Case maps to an FR; P1-path "If … then" FRs belong to P1
+  - Use "If … then" for errors and invalid input; Ubiquitous, When, or While for allowed
+    behavior and normal states (e.g. duplicates allowed → Ubiquitous, empty list → While)
   - Quality attributes (speed, scale, usability) go in Success Criteria, not here
   - If a requirement cannot fit a pattern: keep it and justify it in Assumptions
 -->

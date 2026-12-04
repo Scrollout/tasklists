@@ -26,9 +26,12 @@ Source: Mavin et al., "Easy Approach to Requirements Syntax" (RE'09).
   If … then, or Where
 - Clause order MUST be: While → When/If → System → MUST
 - Each FR MUST contain exactly one MUST or MUST NOT, at most one While, at most one When/If
+- One MUST MAY cover several actions: "MUST reject the submission and show a message"
 - Subject MUST be the system: "System MUST allow users to …", not "Users MUST be able to …"
-- If the feature spans several components: name the component instead of "System"
-- Each Edge Case MUST appear as an If … then FR
+- Specs MUST use "System" as the subject; name components only in plan.md and contracts
+- Each Edge Case MUST map to an FR
+- Use If … then for errors and invalid input; use Ubiquitous, When, or While for allowed
+  behavior and normal states (e.g. duplicates allowed → Ubiquitous, empty list → While)
 - Each FR MUST trace to at least one Given/When/Then acceptance scenario
 - If … then FRs for the P1 path MUST ship with P1 (see Principle I)
 - Quality attributes (speed, scale, usability) belong in Success Criteria, not in FRs
@@ -75,4 +78,4 @@ and map one-to-one to acceptance tests.
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.2.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
