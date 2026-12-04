@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–28 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–30 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -70,6 +70,8 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–28 by Sonnet age
 | 26 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-26` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 11 | none yet |
 | 27 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-27` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
 | 28 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-28` | yes (agent-run, Sonnet, task-list input) | 4/4 | 2 | 6 | none yet |
+| 29 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" (`5711f31`, `ears-shall-keyword`) | `pilot/run-29` | yes (agent-run, Sonnet, second domain) | 3/4 | 0 | 4 | none yet |
+| 30 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" (`5711f31`, `ears-shall-keyword`) | `pilot/run-30` | yes (agent-run, Sonnet, second domain) | 3/4 | 3 | 9 | none yet |
 
 ## Run notes
 
@@ -281,6 +283,15 @@ Recurring gaps, none covered by constitution v2.1.0:
 
 Q1, Q2, and Q4 match the v1.3.0 rules removed in v2.0.0.
 The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure mode: invalid input, failed save or load, …".
+
+### Runs 29–30 (verify: "System SHALL" keyword)
+
+- **Change:** template keyword "System MUST" → "System SHALL" (`5711f31`, branch `ears-shall-keyword`), to match FRET's FRETish grammar. Rubric II-1 and the scoring baseline swapped the keyword only.
+- **Run 29:** 3/4; EARS 0; full total 4. FR-009 trailing "when" after System SHALL.
+- **Run 30:** 3/4; EARS 3; full total 9. FR-011 same slip.
+- **Clause-order slip on the empty-list FR:** MUST without the clause-order line 3 of 3 (runs 18, 23, 24); MUST with it 0 of 4 (runs 25–28); SHALL with it 2 of 2 (runs 29–30).
+- **Inference:** "shall … when …" is the classic legacy requirement sentence; SHALL appears to pull the generator back to it.
+- **Verify paused** after run 30; the 3-in-a-row criterion cannot be met before run 33. `ears-shall-keyword` not merged.
 
 ## Outcome (2026-12-04)
 
