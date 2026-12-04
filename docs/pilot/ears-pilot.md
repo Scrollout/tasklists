@@ -48,7 +48,9 @@ Runs 1–5 are reconstructed from the git reflog and commit messages; their numb
 | 5 | 2026-12-04 | v2.1.0 (`ce7a32c`) | unknown | `pilot/run-05` | unclear | 4/4 | 7 | 13 | v2.1.1 (`796de7b`), then reverted |
 | 6 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-06` | no | 4/4 | 6 | 13 | none |
 | 7 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-07` | no | 4/4 | 6 | 11 | none |
-| 8 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-08` | yes (agent-run) | 4/4 | 1 | 9 | none yet |
+| 8 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-08` | yes (agent-run) | 4/4 | 1 | 9 | none |
+| 9 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-09` | yes (agent-run) | 4/4 | 0 | 3 | none |
+| 10 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-10` | yes (agent-run) | 4/4 | 0 | 2 | none |
 
 ## Run notes
 
@@ -97,6 +99,28 @@ Findings recorded only in amendment commit messages:
 - **Scorer variance:** run 5–7 scorers did not count the "under 10 seconds" criterion; run 8's did. Normalized total: 8.
 - **Exit criteria:** EARS Q = 1 → passes; run 1 of 3 in a row.
 
+### Run 9
+
+- **Inputs:** same as run 8 (`cbddfd6`). Agent-run. Branch `001-add-task-title`.
+- **EARS signals:** 0. Every FR traced, every edge case covered, all failure modes (invalid input, over-length, failed save, failed load) as If … then.
+- **Remaining (Q 3):** vague terms only: "valid title", "spaces" vs "whitespace", undefined duplicate-match rule.
+- **Exit criteria:** passes; run 2 of 3 in a row.
+
+### Run 10
+
+- **Inputs:** same as run 8 (`cbddfd6`). Agent-run. Branch `001-add-task-title`.
+- **EARS signals:** 0. Uses While, When, Ubiquitous, Complex (FR-004), and If … then correctly.
+- **Remaining (Q 2):** "valid title" undefined in FR-002; unmeasurable SC-005 (95% of first-time users).
+- **Exit criteria:** passes; run 3 of 3 in a row → reliability criterion met.
+
+### Runs 8–10 summary
+
+- **Reliable:** met. EARS signals 1, 0, 0 on three valid runs in a row on unchanged inputs.
+- **Simple:** met. Principle II has 6 rules.
+- **Variance in product decisions, not in EARS form:** the title limit varied (none in run 8, 200 in runs 9–10); branch short names varied.
+- **Recurring general signal:** "valid title" undefined (runs 8–10); unmeasurable user-study success criterion (runs 8, 10).
+- **Caveat:** all three runs were agent-run; no manual top-level session run under v2.2.0.
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -113,4 +137,5 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Runs 9–10: two more valid runs on v2.2.0 (`cbddfd6`) with EARS Q ≤ 3 to meet the reliability criterion.
+- Optional exit criterion: one passing run on a second input from a different domain.
+- Decide how to adopt: merge `constitution-v1.1.0` into `main`.
