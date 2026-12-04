@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–17 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–20 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -59,6 +59,9 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–17 by Sonnet age
 | 15 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | carries completeness (`ec314d8`) | `pilot/run-15` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 9 | none yet |
 | 16 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | EARS-pure (`3dc5328`) | `pilot/run-16` | yes (agent-run, Sonnet, second domain) | 2/4 | 9 | 19 | none yet |
 | 17 | 2026-12-04 | Traceable Requirements, no EARS (`34867ad`, `pilot-exp-no-ears`) | EARS-pure (`3dc5328`) | `pilot/run-17` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
+| 18 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-18` | yes (agent-run, Sonnet, second domain) | 3/4 | 2 | 10 | none yet |
+| 19 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-19` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 10 | none yet |
+| 20 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-20` | yes (agent-run, Sonnet, second domain) | 4/4 | 3 | 10 | none yet |
 
 ## Run notes
 
@@ -208,6 +211,16 @@ Findings recorded only in amendment commit messages:
 - **Not caught by the rubric:** concurrent overlapping requests not covered at all; runs 11–16 covered them.
 - **Comparison (Sonnet, booking):** run 16 (same template, no completeness rule) EARS 9 → run 17 EARS 2.
 
+### Runs 18–20 (experiment: EARS-pure template + Traceable Requirements naming fault categories)
+
+- **Inputs:** EARS-pure template (`3dc5328`); Traceable Requirements rule 3 now names "invalid input, failed operations, and conflicting requests" (`8e07fe5`). No EARS in the constitution. Same input and model as runs 11–17.
+- **Run 18:** 3/4 (FR-014 puts "when" after "System MUST": clause-order slip); EARS 2. Covered failed save, failed load, and conflict.
+- **Run 19:** 4/4; EARS 2. Failed save only as a general "fails for any reason"; failed load missing.
+- **Run 20:** 4/4; EARS 3. Failed save covered; failed load missing; midnight-spanning bookings only in Assumptions.
+- **Streak:** runs 19–20 pass → 2 of 3.
+- **Recurring gap:** failed load (missing in runs 17, 19, 20); the general "failed operations" category is applied to the write path but not the read path.
+- **Conflict handling fixed:** concurrent conflicts as If … then in runs 18–20 without a template example.
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -224,6 +237,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Template-only EARS + Traceable Requirements principle (run 17) passed once; decide: repeat for reliability, or make the fault rule name system failures.
+- Template-only EARS + Traceable Requirements (fault categories): runs 19–20 pass; one more passing run (21) meets the reliability criterion. Recurring gap: failed load.
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
