@@ -23,7 +23,8 @@ they are cheap to fix. The system stays demonstrable; progress stays measurable.
 
 - Each Functional Requirement MUST be tested by at least one acceptance scenario
 - Each Edge Case decision MUST be covered by a Functional Requirement
-- Each fault, failure, or error on the P1 path MUST have a Functional Requirement
+- Each fault, failure, or error on the P1 path MUST have a Functional Requirement,
+  including invalid input, failed operations, and conflicting requests
 
 **Rationale**: Requirements without tests, and decisions without requirements, are how gaps
 reach the plan. Covering the faults on the tracer path keeps its error handling explicit.
