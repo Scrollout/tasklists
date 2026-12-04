@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–16 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–17 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -58,6 +58,7 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–16 by Sonnet age
 | 14 | 2026-12-04 | **without Principle II** (`aef2b0e`, `pilot-exp-no-ears`) | + If conflict example (`bfb6b24`) | `pilot/run-14` | yes (agent-run, Sonnet, second domain) | 4/4 | 7 | 13 | none yet |
 | 15 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | carries completeness (`ec314d8`) | `pilot/run-15` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 9 | none yet |
 | 16 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | EARS-pure (`3dc5328`) | `pilot/run-16` | yes (agent-run, Sonnet, second domain) | 2/4 | 9 | 19 | none yet |
+| 17 | 2026-12-04 | Traceable Requirements, no EARS (`34867ad`, `pilot-exp-no-ears`) | EARS-pure (`3dc5328`) | `pilot/run-17` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
 
 ## Run notes
 
@@ -198,6 +199,15 @@ Findings recorded only in amendment commit messages:
 - **Completeness lost:** 5 FRs with no scenario; no failed-save or failed-load FR; 2 decisions only in Assumptions. EARS signals 9.
 - **Conclusion:** EARS itself is form only. The pure template carries the form; traceability, fault coverage, and "errors as If … then" are project rules beyond EARS and need a rule somewhere (runs 12, 14, 16 lose them; runs 8–10, 13, 15 have them).
 
+### Run 17 (experiment: EARS-pure template + Traceable Requirements principle)
+
+- **Inputs:** EARS only in the template (`3dc5328`); constitution Principle II replaced by "Traceable Requirements" with no EARS wording (`34867ad`): FR → scenario, edge case → FR, each P1 fault, failure, or error → FR. "Errors as If … then" dropped.
+- **Result:** constitution checks 4/4 (against v2.2.0); EARS signals 2; total 12. Passes the exit threshold.
+- **Worked:** full traceability (Q1, Q2 = 0); clean EARS form; errors as If … then without a rule requiring it.
+- **Gap:** the general fault rule was read as input errors only; failed save and failed load still missing (Q5 = 2).
+- **Not caught by the rubric:** concurrent overlapping requests not covered at all; runs 11–16 covered them.
+- **Comparison (Sonnet, booking):** run 16 (same template, no completeness rule) EARS 9 → run 17 EARS 2.
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -214,6 +224,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Decide where the non-EARS completeness rules live (traceability, fault coverage, errors as If … then), now that the template is EARS-pure.
+- Template-only EARS + Traceable Requirements principle (run 17) passed once; decide: repeat for reliability, or make the fault rule name system failures.
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
