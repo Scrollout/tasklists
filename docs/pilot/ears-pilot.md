@@ -182,6 +182,13 @@ Findings recorded only in amendment commit messages:
 - **Conclusion:** one run suggests the template alone can carry both EARS form and completeness; reliability not yet shown.
 - **Exit criteria (optional second input):** passes for this run.
 
+### Template correction after run 15 (EARS alignment)
+
+- **Issue (owner review against EARS):** the run 15 template listed domain-specific failure lines (invalid input, conflict, save fails, load fails) and non-EARS conventions. EARS defines one unwanted-behavior pattern for "faults, failures or errors".
+- **Run 15 is possibly overfit:** the template named the exact failure modes the booking feature needed.
+- **New template (`pilot-exp-no-ears`):** one line per EARS pattern, labeled (Ubiquitous, Event-driven, State-driven, Unwanted behavior, Optional feature, Complex); general slots; neutral examples. Scenario citations, case → FR edge cases, and the Assumptions note removed. The If conflict example (`bfb6b24`) is no longer in this template.
+- **Rubric Q5 generalized:** "faults, failures, or errors that apply to the P1 path"; runs 5–15 were scored with the earlier wording (invalid input, failed save, failed load).
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -198,6 +205,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Template-only approach (run 15) passed once; needs repeat runs for reliability before deciding whether to drop Principle II.
+- Next: run 16 on `pilot-exp-no-ears` with the EARS-pure template (Principle II still removed).
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
