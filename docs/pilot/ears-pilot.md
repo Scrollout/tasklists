@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–14 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–15 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -56,6 +56,7 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–14 by Sonnet age
 | 12 | 2026-12-04 | v2.2.0 **without Principle II** (`813c454`, experiment) | EARS-aligned (unchanged) | `pilot/run-12` | yes (agent-run, Sonnet, second domain) | 2/4 | 8 | 15 | none (experiment) |
 | 13 | 2026-12-04 | v2.2.0 (`cbddfd6`) | + If conflict example (`bfb6b24`) | `pilot/run-13` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 12 | none yet |
 | 14 | 2026-12-04 | **without Principle II** (`aef2b0e`, `pilot-exp-no-ears`) | + If conflict example (`bfb6b24`) | `pilot/run-14` | yes (agent-run, Sonnet, second domain) | 4/4 | 7 | 13 | none yet |
+| 15 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | carries completeness (`ec314d8`) | `pilot/run-15` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 9 | none yet |
 
 ## Run notes
 
@@ -170,6 +171,17 @@ Findings recorded only in amendment commit messages:
 - **Comparison:** run 13 (with Principle II, same template) EARS signals 4; run 14 (without) 7.
 - **Conclusion:** the template fix carries the If … then pattern without constitution help; traceability and failure-mode coverage still need Principle II.
 
+### Run 15 (experiment: template carries completeness, no EARS principle)
+
+- **Inputs:** constitution without Principle II; template (`ec314d8`, experiment branch only) with: FR comment (clause order, cite scenarios, P1 failure modes), scenario citations in every FR example, one If … then example per failure mode (invalid input, conflict, failed save, failed load), edge cases as "case → FR", "no system behavior in Assumptions".
+- **Result:** constitution checks 4/4 (scored against v2.2.0); EARS signals 1; total 9.
+- **Completeness without Principle II:** every FR cites a scenario; every edge case names its FR; all four failure modes as If … then; no If overuse.
+- **EARS signal (1):** "a user sees only their own bookings" only in Assumptions.
+- **General (8):** vague terms (4); FR-005 and FR-007 overlap FR-004; SC-004 not objective; `*(include if …)*` marker.
+- **Comparison (Sonnet, booking input):** run 13 (Principle II + earlier template) EARS 4; run 14 (no Principle II, earlier template) EARS 7; run 15 (no Principle II, completeness template) EARS 1.
+- **Conclusion:** one run suggests the template alone can carry both EARS form and completeness; reliability not yet shown.
+- **Exit criteria (optional second input):** passes for this run.
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -186,6 +198,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Optional exit criterion: open. Runs 13–14 (Sonnet, second domain): EARS form fixed by the template; traceability and failure modes depend on Principle II.
+- Template-only approach (run 15) passed once; needs repeat runs for reliability before deciding whether to drop Principle II.
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
