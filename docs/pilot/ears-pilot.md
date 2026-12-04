@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–30 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–35 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -72,6 +72,11 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–30 by Sonnet age
 | 28 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-28` | yes (agent-run, Sonnet, task-list input) | 4/4 | 2 | 6 | none yet |
 | 29 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" (`5711f31`, `ears-shall-keyword`) | `pilot/run-29` | yes (agent-run, Sonnet, second domain) | 3/4 | 0 | 4 | none yet |
 | 30 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" (`5711f31`, `ears-shall-keyword`) | `pilot/run-30` | yes (agent-run, Sonnet, second domain) | 3/4 | 3 | 9 | none yet |
+| 31 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-31` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 9 | none yet |
+| 32 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-32` | yes (agent-run, Sonnet, second domain) | 3/4 | 2 | 10 | none yet |
+| 33 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-33` | yes (agent-run, Sonnet, second domain) | 4/4 | 3 | 10 | none yet |
+| 34 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-34` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 12 | none yet |
+| 35 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-35` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 13 | none yet |
 
 ## Run notes
 
@@ -292,6 +297,20 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 - **Clause-order slip on the empty-list FR:** MUST without the clause-order line 3 of 3 (runs 18, 23, 24); MUST with it 0 of 4 (runs 25–28); SHALL with it 2 of 2 (runs 29–30).
 - **Inference:** "shall … when …" is the classic legacy requirement sentence; SHALL appears to pull the generator back to it.
 - **Verify paused** after run 30; the 3-in-a-row criterion cannot be met before run 33. `ears-shall-keyword` not merged.
+
+### Runs 31–35 (verify: "System SHALL" + Complex display example)
+
+- **Change:** Complex example replaced with state + trigger + display response: "**While** the library is empty, **when** the user opens the library, System SHALL show an empty-library message" (`896de7e`).
+- **Run 31:** 4/4; EARS 2. Pass.
+- **Run 32:** 3/4 (II-2: concurrent conflict written as **When**); EARS 2.
+- **Run 33:** 4/4; EARS 3. Pass.
+- **Run 34:** 4/4; EARS 4 (Assumptions-only ×2; failed load; unknown room / malformed time). Over the limit.
+- **Run 35:** 4/4; EARS 4 (Assumptions-only; failed save, failed load, malformed time). Over the limit.
+- **Clause order:** correct in 5 of 5 runs; the Complex example fixed the SHALL slip.
+- **Section A:** 4 of 5 runs pass.
+- **Blocking issue:** completeness, not EARS form. Failed load missing in 5 of 5; failed save in 1 of 5; malformed-input cases in 2 of 5.
+- **Streak:** 0 of 3. Verify paused; `ears-shall-keyword` not merged.
+- **Scorer variance:** T-1 marked "mixed" in runs 31 and 32 although **when** is bold; corrected in the score sheets.
 
 ## Outcome (2026-12-04)
 
