@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–24 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–27 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -66,6 +66,9 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–24 by Sonnet age
 | 22 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS slot definitions (`3597a2b`) | `pilot/run-22` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 13 | none yet |
 | 23 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS slot definitions (`3597a2b`) | `pilot/run-23` | yes (agent-run, Sonnet, second domain) | 3/4 | 2 | 13 | none yet |
 | 24 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS slot definitions (`3597a2b`) | `pilot/run-24` | yes (agent-run, Sonnet, second domain) | 3/4 | 0 | 7 | none yet |
+| 25 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-25` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
+| 26 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-26` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 11 | none yet |
+| 27 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-27` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
 
 ## Run notes
 
@@ -243,6 +246,19 @@ Findings recorded only in amendment commit messages:
 - **Remaining miss:** clause order on the empty-list FR (runs 18, 23, 24): "While no bookings, System MUST show … when the user views". The state needs a trigger, and the generator appends it after the response instead of using Complex.
 - **Streak:** 0 of 3.
 
+### Runs 25–27 (experiment: explicit clause-order rule in template)
+
+- **Change:** template EARS comment only (`5e88652`): "Put every condition before System MUST. If a requirement has both a state and a trigger: use Complex." Constitution unchanged.
+- **Run 25:** 4/4; EARS 2 (failed save, failed load).
+- **Run 26:** 4/4; EARS 1 (failed load).
+- **Run 27:** 4/4; EARS 2 (failed save, failed load).
+- **Reliability criterion met:** 3 valid runs in a row, all section A checks passing, EARS signal total ≤ 3 (Sonnet, meeting-room input).
+- **Simplicity criterion met:** Principle II (Traceable Requirements) has 3 rules.
+- **Clause order:** empty-list FR as plain While in 3 of 3 runs.
+- **Conflict:** If … then in 6 of 6 runs since the slot definitions.
+- **Known weak spot:** failed read/write. Failed load missing in runs 25–27; failed save missing in 25 and 27. The constitution's third rule names "failed operations", so the generator does not fully follow it.
+- **Not yet tested:** this setup on a second input (optional criterion).
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -259,6 +275,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- EARS slot definitions (runs 22–24): conflict and fault coverage fixed; clause order on state + trigger FRs fails in 2 of 3. Decide next step.
+- Reliability and simplicity criteria met (runs 25–27). Open: optional second-input run; failed read/write coverage; adoption (constitution amendment, merge to `main`).
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
