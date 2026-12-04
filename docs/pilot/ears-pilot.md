@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–15 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–16 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -57,6 +57,7 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–15 by Sonnet age
 | 13 | 2026-12-04 | v2.2.0 (`cbddfd6`) | + If conflict example (`bfb6b24`) | `pilot/run-13` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 12 | none yet |
 | 14 | 2026-12-04 | **without Principle II** (`aef2b0e`, `pilot-exp-no-ears`) | + If conflict example (`bfb6b24`) | `pilot/run-14` | yes (agent-run, Sonnet, second domain) | 4/4 | 7 | 13 | none yet |
 | 15 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | carries completeness (`ec314d8`) | `pilot/run-15` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 9 | none yet |
+| 16 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | EARS-pure (`3dc5328`) | `pilot/run-16` | yes (agent-run, Sonnet, second domain) | 2/4 | 9 | 19 | none yet |
 
 ## Run notes
 
@@ -189,6 +190,14 @@ Findings recorded only in amendment commit messages:
 - **New template (`pilot-exp-no-ears`):** one line per EARS pattern, labeled (Ubiquitous, Event-driven, State-driven, Unwanted behavior, Optional feature, Complex); general slots; neutral examples. Scenario citations, case → FR edge cases, and the Assumptions note removed. The If conflict example (`bfb6b24`) is no longer in this template.
 - **Rubric Q5 generalized:** "faults, failures, or errors that apply to the P1 path"; runs 5–15 were scored with the earlier wording (invalid input, failed save, failed load).
 
+### Run 16 (experiment: EARS-pure template, no EARS principle)
+
+- **Inputs:** constitution without Principle II; EARS-pure template (`3dc5328`); same input and model as runs 11–15. Scored against v2.2.0 with the generalized Q5.
+- **EARS form:** all patterns used except Optional feature; pattern labels copied into the spec ("FR-005 (Unwanted behavior): …"); no If … then for normal behavior.
+- **Constitution checks 2/4:** FR-009 "System MUST NOT" (literal II-1 fail); concurrent conflict written as Complex While … when (II-2 fail). Both are project rules, not EARS: EARS allows a negative response and a Complex requirement for a concurrent request.
+- **Completeness lost:** 5 FRs with no scenario; no failed-save or failed-load FR; 2 decisions only in Assumptions. EARS signals 9.
+- **Conclusion:** EARS itself is form only. The pure template carries the form; traceability, fault coverage, and "errors as If … then" are project rules beyond EARS and need a rule somewhere (runs 12, 14, 16 lose them; runs 8–10, 13, 15 have them).
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -205,6 +214,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Next: run 16 on `pilot-exp-no-ears` with the EARS-pure template (Principle II still removed).
+- Decide where the non-EARS completeness rules live (traceability, fault coverage, errors as If … then), now that the template is EARS-pure.
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
