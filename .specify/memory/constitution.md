@@ -19,22 +19,6 @@ Source: "Tracer Bullets", *The Pragmatic Programmer* (20th Anniversary Ed., Topi
 **Rationale**: End-to-end feedback exposes requirement and integration gaps early, while
 they are cheap to fix. The system stays demonstrable; progress stays measurable.
 
-### II. EARS Requirements
-
-- Functional Requirements MUST use an EARS pattern: Ubiquitous, When, While, If … then,
-  Where, or Complex (While combined with When or If), with "System MUST" in place of
-  "the system shall"
-- Clauses MUST follow the order: While → When/If → System MUST
-- Errors and invalid input MUST be written as If … then requirements
-- The P1 path MUST have an If … then requirement for each failure mode that applies:
-  invalid input, failed save, failed load
-- Each Functional Requirement MUST trace to at least one acceptance scenario
-- Each Edge Case decision MUST be covered by a Functional Requirement
-
-**Rationale**: Fixed sentence patterns remove ambiguity and expose missing error handling.
-Tracing every requirement to a scenario, and every edge case to a requirement, keeps the
-spec testable and leaves no decision without a requirement.
-
 ### [PRINCIPLE_3_NAME]
 <!-- Example: III. Test-First (NON-NEGOTIABLE) -->
 [PRINCIPLE_3_DESCRIPTION]
