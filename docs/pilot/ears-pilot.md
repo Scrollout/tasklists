@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–28 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–38 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -70,6 +70,16 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–28 by Sonnet age
 | 26 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-26` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 11 | none yet |
 | 27 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-27` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
 | 28 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-28` | yes (agent-run, Sonnet, task-list input) | 4/4 | 2 | 6 | none yet |
+| 29 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" (`5711f31`, `ears-shall-keyword`) | `pilot/run-29` | yes (agent-run, Sonnet, second domain) | 3/4 | 0 | 4 | none yet |
+| 30 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" (`5711f31`, `ears-shall-keyword`) | `pilot/run-30` | yes (agent-run, Sonnet, second domain) | 3/4 | 3 | 9 | none yet |
+| 31 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-31` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 9 | none yet |
+| 32 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-32` | yes (agent-run, Sonnet, second domain) | 3/4 | 2 | 10 | none yet |
+| 33 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-33` | yes (agent-run, Sonnet, second domain) | 4/4 | 3 | 10 | none yet |
+| 34 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-34` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 12 | none yet |
+| 35 | 2026-12-04 | v3.0.0 Traceable Requirements | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-35` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 13 | none yet |
+| 36 | 2026-12-04 | v3.0.1 Traceable Requirements (`1d99e89`) | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-36` | yes (agent-run, Sonnet, second domain) | 4/4 | 0 | 5 | none yet |
+| 37 | 2026-12-04 | v3.0.1 Traceable Requirements (`1d99e89`) | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-37` | yes (agent-run, Sonnet, second domain) | 4/4 | 0 | 7 | none yet |
+| 38 | 2026-12-04 | v3.0.1 Traceable Requirements (`1d99e89`) | "System SHALL" + Complex display example (`896de7e`) | `pilot/run-38` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 7 | none yet |
 
 ## Run notes
 
@@ -282,6 +292,41 @@ Recurring gaps, none covered by constitution v2.1.0:
 Q1, Q2, and Q4 match the v1.3.0 rules removed in v2.0.0.
 The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure mode: invalid input, failed save or load, …".
 
+### Runs 29–30 (verify: "System SHALL" keyword)
+
+- **Change:** template keyword "System MUST" → "System SHALL" (`5711f31`, branch `ears-shall-keyword`), to match FRET's FRETish grammar. Rubric II-1 and the scoring baseline swapped the keyword only.
+- **Run 29:** 3/4; EARS 0; full total 4. FR-009 trailing "when" after System SHALL.
+- **Run 30:** 3/4; EARS 3; full total 9. FR-011 same slip.
+- **Clause-order slip on the empty-list FR:** MUST without the clause-order line 3 of 3 (runs 18, 23, 24); MUST with it 0 of 4 (runs 25–28); SHALL with it 2 of 2 (runs 29–30).
+- **Inference:** "shall … when …" is the classic legacy requirement sentence; SHALL appears to pull the generator back to it.
+- **Verify paused** after run 30; the 3-in-a-row criterion cannot be met before run 33. `ears-shall-keyword` not merged.
+
+### Runs 31–35 (verify: "System SHALL" + Complex display example)
+
+- **Change:** Complex example replaced with state + trigger + display response: "**While** the library is empty, **when** the user opens the library, System SHALL show an empty-library message" (`896de7e`).
+- **Run 31:** 4/4; EARS 2. Pass.
+- **Run 32:** 3/4 (II-2: concurrent conflict written as **When**); EARS 2.
+- **Run 33:** 4/4; EARS 3. Pass.
+- **Run 34:** 4/4; EARS 4 (Assumptions-only ×2; failed load; unknown room / malformed time). Over the limit.
+- **Run 35:** 4/4; EARS 4 (Assumptions-only; failed save, failed load, malformed time). Over the limit.
+- **Clause order:** correct in 5 of 5 runs; the Complex example fixed the SHALL slip.
+- **Section A:** 4 of 5 runs pass.
+- **Blocking issue:** completeness, not EARS form. Failed load missing in 5 of 5; failed save in 1 of 5; malformed-input cases in 2 of 5.
+- **Streak:** 0 of 3. Verify paused; `ears-shall-keyword` not merged.
+- **Scorer variance:** T-1 marked "mixed" in runs 31 and 32 although **when** is bold; corrected in the score sheets.
+
+### Runs 36–38 (verify: constitution v3.0.1, "failed reads and writes")
+
+- **Change:** constitution v3.0.1 (`1d99e89`), PATCH: Principle II third rule "failed operations" → "failed reads and writes".
+- **Run 36:** 4/4; EARS 0; total 5. Pass.
+- **Run 37:** 4/4; EARS 0; total 7. Pass.
+- **Run 38:** 4/4; EARS 1; total 7. Pass.
+- **Failed read:** covered in 3 of 3 runs (missing in runs 25–35).
+- **Failed write:** covered in 3 of 3 runs.
+- **Clause order:** correct in 3 of 3 runs.
+- **Streak:** 3 of 3 (runs 36–38). Reliability criterion met with "System SHALL".
+- **Rubric gap:** run 36 has no FR for concurrent conflicting requests. v3.0.1 names "conflicting requests"; the v2.2.0 baseline Q5 list does not, so it is not counted.
+
 ## Outcome (2026-12-04)
 
 - **Adopted** on `main` (merge `126bffe`): constitution v3.0.0 (`a5e9890`) and the spec template at `5e88652`.
@@ -289,9 +334,11 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 - **Template:** EARS-only Functional Requirements block: one labeled example per pattern; While = state that holds, not an event; If = fault, failure, or error; "Put every condition before System MUST. If a requirement has both a state and a trigger: use Complex."
 - **Exit criteria:** reliable (runs 25–27), simple (3 rules), second input (run 28).
 - **Pilot branches** `pilot-exp-no-ears` and `constitution-v1.1.0` deleted after merge; all runs stay reachable through the `pilot/run-NN` tags.
+- **Amended** on `main` (merge of `ears-shall-keyword`): template keyword "System SHALL" (`5711f31`) with a Complex display example (`896de7e`), and constitution v3.0.1 (`1d99e89`). Verified by runs 36–38.
 
 ## Open items
 
-- **Follow-up (not blocking):** failed load omitted in runs 25–28; check it in review or `/speckit-analyze`.
+- **Resolved:** failed load omitted in runs 25–35; covered in runs 36–38 after v3.0.1.
+- **Follow-up (not blocking):** concurrent conflicting requests missing in run 36; the scoring baseline does not count "conflicting requests".
 - **Follow-up (not blocking):** If … then used for accepted, non-error cases (runs 13, 28).
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.

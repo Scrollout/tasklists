@@ -12,7 +12,7 @@ Check against the constitution version used by the run.
 |----|-------|--------|
 | I-1 | Exactly one P1 story, and it is the end-to-end path: entry → validation → save → display | pass / fail |
 | I-2 | The P1 story includes its error handling | pass / fail |
-| II-1 | Every FR uses one EARS pattern (Ubiquitous, When, While, If … then, Where, Complex) with "System MUST", clauses in the order While → When/If → System MUST | pass / fail (list failing FRs) |
+| II-1 | Every FR uses one EARS pattern (Ubiquitous, When, While, If … then, Where, Complex) with "System SHALL", clauses in the order While → When/If → System SHALL | pass / fail (list failing FRs) |
 | II-2 | Every error or invalid-input requirement uses If … then | pass / fail (list failing FRs) |
 
 ## B. Quality signals (counts)
