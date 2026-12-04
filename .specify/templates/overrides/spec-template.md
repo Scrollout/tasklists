@@ -73,7 +73,7 @@
 <!--
   ACTION REQUIRED: The content in this section represents placeholders.
   Fill them out with the right edge cases.
-  Each edge case MUST map to a Functional Requirement (Constitution II).
+  Map edge cases to FRs per Constitution II.
 -->
 
 - What happens when [boundary condition]?
@@ -89,28 +89,7 @@
 ### Functional Requirements
 
 <!--
-  Write every FR in EARS form (Constitution II). Use MUST / MUST NOT, never "shall".
-
-  Patterns:
-  - Ubiquitous:         System MUST <response>
-  - Event-driven:       When <trigger>, System MUST <response>
-  - State-driven:       While <state>, System MUST <response>
-  - Unwanted behavior:  If <trigger>, then System MUST <response>
-  - Optional feature:   Where <feature is enabled>, System MUST <response>
-  - Complex:            While <state>, when <trigger>, System MUST <response>
-
-  Rules:
-  - Clause order: While → When/If → System → MUST
-  - One MUST per FR; at most one While and one When/If; if more are needed: split the FR
-  - One MUST may cover several actions: "MUST reject the submission and show a message"
-  - Subject is the system: "System MUST allow users to …", not "Users MUST be able to …"
-  - Always use "System"; name components only in plan.md and contracts
-  - Each FR traces to at least one acceptance scenario: While → Given, When/If → When, MUST → Then
-  - Each Edge Case maps to an FR; P1-path "If … then" FRs belong to P1
-  - Use "If … then" for errors and invalid input; Ubiquitous, When, or While for allowed
-    behavior and normal states (e.g. duplicates allowed → Ubiquitous, empty list → While)
-  - Quality attributes (speed, scale, usability) go in Success Criteria, not here
-  - If a requirement cannot fit a pattern: keep it and justify it in Assumptions
+  Write every FR in EARS form. Patterns and rules: Constitution II (single source of truth).
 -->
 
 - **FR-001**: System MUST [ubiquitous response, e.g., "store tasks locally"]
