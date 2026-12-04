@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–27 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–28 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -69,6 +69,7 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–27 by Sonnet age
 | 25 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-25` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
 | 26 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-26` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 11 | none yet |
 | 27 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-27` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
+| 28 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-28` | yes (agent-run, Sonnet, task-list input) | 4/4 | 2 | 6 | none yet |
 
 ## Run notes
 
@@ -259,6 +260,14 @@ Findings recorded only in amendment commit messages:
 - **Known weak spot:** failed read/write. Failed load missing in runs 25–27; failed save missing in 25 and 27. The constitution's third rule names "failed operations", so the generator does not fully follow it.
 - **Not yet tested:** this setup on a second input (optional criterion).
 
+### Run 28 (passing setup on a second input)
+
+- **Input:** task-list feature (runs 1–10 input); setup unchanged from runs 25–27.
+- **Result:** 4/4; EARS 2; full total 6. Optional criterion met.
+- **Signals:** FR-006 uses If … then to accept duplicate titles (Q3); failed load missing (Q5).
+- **All exit criteria met:** reliable (runs 25–27), simple (3 rules), second input (run 28).
+- **Known weak spots for adoption:** failed load omitted in 4 of 4 runs (25–28); occasional If … then for accepted, non-error cases (runs 13, 28).
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -275,6 +284,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Reliability and simplicity criteria met (runs 25–27). Open: optional second-input run; failed read/write coverage; adoption (constitution amendment, merge to `main`).
+- All exit criteria met (runs 25–28). Open: adoption (constitution amendment, merge to `main`); known weak spots: failed load, If … then for accepted cases.
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
