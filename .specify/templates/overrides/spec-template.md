@@ -75,8 +75,10 @@
   Fill them out with the right edge cases.
 -->
 
-- What happens when [boundary condition]?
-- How does system handle [error scenario]?
+<!-- Name each case and the FR that covers it. -->
+
+- [Boundary condition] → FR-###, e.g. "Library is empty → FR-003"
+- [Error scenario] → FR-###, e.g. "File exceeds the size limit → FR-004"
 
 ## Requirements *(mandatory)*
 
@@ -87,19 +89,26 @@
 
 ### Functional Requirements
 
-<!-- EARS (Constitution II). Clause order: While → When/If → System MUST. -->
+<!--
+  EARS. Clause order: While → When/If → System MUST.
+  Cite the acceptance scenario(s) that test each FR, e.g. "(Scenario 1.2)" = story 1, scenario 2.
+  P1: add an If … then FR for each failure mode that applies: invalid input, conflict, failed save, failed load.
+-->
 
-- **FR-001**: System MUST [response], e.g. "System MUST list documents newest first"
-- **FR-002**: **When** [trigger], System MUST [response], e.g. "**When** the user uploads a document, System MUST add it to the library"
-- **FR-003**: **While** [precondition], System MUST [response], e.g. "**While** an upload is in progress, System MUST show its progress"
-- **FR-004**: **If** [unwanted event or input], **then** System MUST [response], e.g. "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit", "**If** two users save the same document at the same time, **then** System MUST keep one version and tell the other user"
-- **FR-005**: **Where** [feature is included], System MUST [response], e.g. "**Where** the product includes virus scanning, System MUST scan each upload"
-- **FR-006**: **While** [precondition], **when** [trigger], System MUST [response], e.g. "**While** the user is offline, **when** the user uploads a document, System MUST queue it"
+- **FR-001**: System MUST [response], e.g. "System MUST list documents newest first (Scenario 1.2)"
+- **FR-002**: **When** [trigger], System MUST [response], e.g. "**When** the user uploads a document, System MUST add it to the library (Scenario 1.1)"
+- **FR-003**: **While** [precondition], System MUST [response], e.g. "**While** the library is empty, System MUST show an empty-library message (Scenario 1.3)"
+- **FR-004**: **If** [invalid input], **then** System MUST [response], e.g. "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit (Scenario 1.4)"
+- **FR-005**: **If** [conflict], **then** System MUST [response], e.g. "**If** two users save the same document at the same time, **then** System MUST keep one version and tell the other user (Scenario 1.5)"
+- **FR-006**: **If** [save fails], **then** System MUST [response], e.g. "**If** saving the document fails, **then** System MUST keep the user's changes and show that the save failed (Scenario 1.6)"
+- **FR-007**: **If** [load fails], **then** System MUST [response], e.g. "**If** the library cannot be loaded, **then** System MUST show a load error, not an empty library (Scenario 1.7)"
+- **FR-008**: **Where** [feature is included], System MUST [response], e.g. "**Where** the product includes virus scanning, System MUST scan each upload (Scenario 2.1)"
+- **FR-009**: **While** [precondition], **when** [trigger], System MUST [response], e.g. "**While** the user is offline, **when** the user uploads a document, System MUST queue it (Scenario 2.2)"
 
 *Example of marking unclear requirements:*
 
-- **FR-007**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-008**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
+- **FR-010**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
+- **FR-011**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
 
 ### Key Entities *(include if feature involves data)*
 
@@ -126,6 +135,7 @@
   ACTION REQUIRED: The content in this section represents placeholders.
   Fill them out with the right assumptions based on reasonable defaults
   chosen when the feature description did not specify certain details.
+  Do not define system behavior here; put it in an FR.
 -->
 
 - [Assumption about target users, e.g., "Users have stable internet connectivity"]
