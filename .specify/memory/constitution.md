@@ -24,7 +24,7 @@ they are cheap to fix. The system stays demonstrable; progress stays measurable.
 - Each Functional Requirement MUST be tested by at least one acceptance scenario
 - Each Edge Case decision MUST be covered by a Functional Requirement
 - Each fault, failure, or error on the P1 path MUST have a Functional Requirement,
-  including invalid input, failed operations, and conflicting requests
+  including invalid input, failed reads and writes, and conflicting requests
 
 **Rationale**: Requirements without tests, and decisions without requirements, are how gaps
 reach the plan. Covering the faults on the tracer path keeps its error handling explicit.
@@ -66,4 +66,4 @@ reach the plan. Covering the faults on the tracer path keeps its error handling 
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: 3.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 3.0.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
