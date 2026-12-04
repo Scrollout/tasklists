@@ -10,7 +10,8 @@ Source: "Tracer Bullets", *The Pragmatic Programmer* (20th Anniversary Ed., Topi
   (e.g. UI → logic → storage → back)
 - Tracer code MUST be production quality and MUST be kept; grow it, never throw it away
 - Prototypes are throwaway: label them as prototypes; do not merge them as tracer code
-- Each feature's P1 user story MUST be its end-to-end tracer path; P2+ stories extend it
+- Each feature's P1 user story MUST be its end-to-end tracer path, including its error
+  handling; P2+ stories extend it
 - New features MUST extend the existing skeleton; do not build a layer with no consumer
 - If a layer must be built in isolation: justify it in the plan's Complexity Tracking
 - Measure progress in working end-to-end use cases, not per-layer percentages
@@ -63,4 +64,4 @@ they are cheap to fix. The system stays demonstrable; progress stays measurable.
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 2.1.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
