@@ -177,7 +177,7 @@ Findings recorded only in amendment commit messages:
 
 ### Run 14 (experiment: no EARS principle + template fix)
 
-- **Active temporary change:** Principle II removed on the long-lived branch `pilot-exp-no-ears` (`aef2b0e`); runs start there until EARS is restored.
+- **Temporary change (runs 12–28):** Principle II removed on the long-lived branch `pilot-exp-no-ears` (`aef2b0e`); made permanent by the v3.0.0 adoption.
 - **Inputs:** template with If … then conflict example (`bfb6b24`); same input and model as runs 11–13. Scored against v2.2.0.
 - **EARS form correct (4/4):** conflict as If … then (FR-008); no If … then for normal behavior; Ubiquitous, When, Complex used correctly.
 - **Still lost without Principle II:** 4 FRs with no scenario (invalid range, past slot, concurrent, unknown room); no failed-save or failed-load FR; 1 decision only in Assumptions. EARS signals 7 (run 12: 8).
@@ -282,8 +282,16 @@ Recurring gaps, none covered by constitution v2.1.0:
 Q1, Q2, and Q4 match the v1.3.0 rules removed in v2.0.0.
 The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure mode: invalid input, failed save or load, …".
 
+## Outcome (2026-12-04)
+
+- **Adopted** on `main` (merge `126bffe`): constitution v3.0.0 (`a5e9890`) and the spec template at `5e88652`.
+- **Constitution:** Principle II redefined from EARS Requirements to Traceable Requirements (3 rules, no EARS wording). MAJOR bump 2.2.0 → 3.0.0.
+- **Template:** EARS-only Functional Requirements block: one labeled example per pattern; While = state that holds, not an event; If = fault, failure, or error; "Put every condition before System MUST. If a requirement has both a state and a trigger: use Complex."
+- **Exit criteria:** reliable (runs 25–27), simple (3 rules), second input (run 28).
+- **Pilot branches** `pilot-exp-no-ears` and `constitution-v1.1.0` deleted after merge; all runs stay reachable through the `pilot/run-NN` tags.
+
 ## Open items
 
-- All exit criteria met (runs 25–28). Open: adoption (constitution amendment, merge to `main`); known weak spots: failed load, If … then for accepted cases.
-- Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
+- **Follow-up (not blocking):** failed load omitted in runs 25–28; check it in review or `/speckit-analyze`.
+- **Follow-up (not blocking):** If … then used for accepted, non-error cases (runs 13, 28).
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
