@@ -19,6 +19,15 @@ Source: "Tracer Bullets", *The Pragmatic Programmer* (20th Anniversary Ed., Topi
 **Rationale**: End-to-end feedback exposes requirement and integration gaps early, while
 they are cheap to fix. The system stays demonstrable; progress stays measurable.
 
+### II. Traceable Requirements
+
+- Each Functional Requirement MUST be tested by at least one acceptance scenario
+- Each Edge Case decision MUST be covered by a Functional Requirement
+- Each fault, failure, or error on the P1 path MUST have a Functional Requirement
+
+**Rationale**: Requirements without tests, and decisions without requirements, are how gaps
+reach the plan. Covering the faults on the tracer path keeps its error handling explicit.
+
 ### [PRINCIPLE_3_NAME]
 <!-- Example: III. Test-First (NON-NEGOTIABLE) -->
 [PRINCIPLE_3_DESCRIPTION]
