@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–12 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–13 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -54,6 +54,7 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–12 by Sonnet age
 | 10 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-10` | yes (agent-run) | 4/4 | 0 | 2 | none |
 | 11 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-11` | yes (agent-run, Sonnet, second domain) | 3/4 | 1 | 6 | none yet |
 | 12 | 2026-12-04 | v2.2.0 **without Principle II** (`813c454`, experiment) | EARS-aligned (unchanged) | `pilot/run-12` | yes (agent-run, Sonnet, second domain) | 2/4 | 8 | 15 | none (experiment) |
+| 13 | 2026-12-04 | v2.2.0 (`cbddfd6`) | + If conflict example (`bfb6b24`) | `pilot/run-13` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 12 | none yet |
 
 ## Run notes
 
@@ -150,6 +151,15 @@ Findings recorded only in amendment commit messages:
 - **Confounds:** the template comment still pointed to "Constitution II" (the generator noticed and removed it); the version line still read v2.2.0.
 - **Conclusion:** the template carries EARS form; Principle II carries traceability and failure-mode coverage. Both are needed.
 
+### Run 13
+
+- **Inputs:** constitution v2.2.0; template with an If … then conflict example (`bfb6b24`); same input and model as runs 11–12.
+- **Fixed:** the concurrent conflict is now If … then (FR-010); constitution checks 4/4.
+- **Over-corrected:** If … then used for normal acceptance (FR-004 back-to-back slot, FR-005 other room) → Q3 = 2. Principle II says errors MUST use If … then, but not that If … then is only for errors (v1.2.0 had "only").
+- **EARS signals (4):** Q3 = 2; two decisions only in Assumptions (no maximum length; minute precision and time zone).
+- **General (8):** vague terms (3); overlapping FRs (2); unmeasurable SC-004; template comment and `*(include if …)*` marker left in the spec.
+- **Exit criteria (optional second input):** not met (EARS Q 4 > 3).
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -166,5 +176,5 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Optional exit criterion: runs 11–12 (second domain, Sonnet) both wrote a concurrent conflict as While; decide on a fix (e.g. template If example for a conflict).
+- Optional exit criterion: run 13 fixed the conflict pattern but overused If … then (EARS Q 4); decide on a fix.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
