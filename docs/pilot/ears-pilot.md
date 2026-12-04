@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; run 11 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–12 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -53,6 +53,7 @@ Runs 8–10 were generated and scored by Opus agents; run 11 by Sonnet agents.
 | 9 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-09` | yes (agent-run) | 4/4 | 0 | 3 | none |
 | 10 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-10` | yes (agent-run) | 4/4 | 0 | 2 | none |
 | 11 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-11` | yes (agent-run, Sonnet, second domain) | 3/4 | 1 | 6 | none yet |
+| 12 | 2026-12-04 | v2.2.0 **without Principle II** (`813c454`, experiment) | EARS-aligned (unchanged) | `pilot/run-12` | yes (agent-run, Sonnet, second domain) | 2/4 | 8 | 15 | none (experiment) |
 
 ## Run notes
 
@@ -136,6 +137,19 @@ Findings recorded only in amendment commit messages:
 - **Confounded:** domain and model changed together; the cause of the II-2 miss is not isolated.
 - **Exit criteria (optional second input):** not met.
 
+### Run 12 (experiment: no EARS principle)
+
+- **Question:** does the template alone (EARS examples) produce compliant specs without Principle II?
+- **Inputs:** constitution v2.2.0 with Principle II removed (`813c454`, kept only in the tag); template unchanged; same input and model as run 11.
+- **Scored against v2.2.0** (with Principle II) for comparability.
+- **Result vs run 11:** constitution checks 2/4 (run 11: 3/4); EARS signals 8 (run 11: 1); total 15 (run 11: 6).
+- **Template alone kept the sentence form:** When, If … then, While, Complex, Ubiquitous, bold keywords.
+- **Lost without Principle II:** traceability (3 FRs with no scenario, 1 edge case with no FR); failed-save and failed-load FRs; behavior moved into Assumptions (2).
+- **Same miss as run 11:** the concurrent conflict written as While (FR-011). The miss does not depend on Principle II wording; likely the model or the template's While example.
+- **Scorer variance:** II-1 failed for a definitional FR (FR-004) nearly identical to run 11 FR-003, which passed.
+- **Confounds:** the template comment still pointed to "Constitution II" (the generator noticed and removed it); the version line still read v2.2.0.
+- **Conclusion:** the template carries EARS form; Principle II carries traceability and failure-mode coverage. Both are needed.
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -152,5 +166,5 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Optional exit criterion: run 11 (second domain, Sonnet) failed II-2; decide next step (isolate model vs. domain, or amend wording).
+- Optional exit criterion: runs 11–12 (second domain, Sonnet) both wrote a concurrent conflict as While; decide on a fix (e.g. template If example for a conflict).
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
