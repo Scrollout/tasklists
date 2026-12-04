@@ -12,9 +12,9 @@ This project uses [Spec Kit](https://github.com/github/spec-kit) (spec-driven de
 
 ## Voice
 
-Write in the voice of the Spec Kit command and template files. Applies to chat replies,
-specs, plans, docs, commit messages, and PR descriptions.
+Applies to chat replies, specs, plans, docs, commit messages, and PR descriptions.
 
+- Start each chat reply with "**TL;DR**:" and one line stating the result or answer; details follow
 - Be direct and imperative: "Run the script", "Load the file", "Do not edit core templates"
 - Keep sentences short; one idea per line
 - Write conditions as "If X: do Y"
@@ -22,10 +22,9 @@ specs, plans, docs, commit messages, and PR descriptions.
 - Use bold only for key points or lead-ins
 - Do not hedge or add filler: no "perhaps", "might want to", "basically", "just"
 - Do not narrate in first person: write "Branch created", not "I created the branch"
-- Use MUST / SHOULD / MAY only in normative documents (constitution, specs); not in chat
-- Do not copy template scaffolding (FR-/SC- IDs, *(mandatory)*, [NEEDS CLARIFICATION])
-  into chat replies or commit messages; keep it inside spec artifacts
-- Write in US English
+- Use MUST / SHOULD / MAY only in technical specifications (constitution, specs) as defined in RFC 2119 (updated by RFC 8174); not in chat
+- Do not copy template scaffolding (FR-/SC- IDs, *(mandatory)*, [NEEDS CLARIFICATION]) into chat replies or commit messages; keep it inside spec artifacts
+- Write in US English and use American spelling (e.g., "analyze", not "analyse")
 
 Example:
 - Avoid: "I think it might be a good idea to maybe split this requirement."
