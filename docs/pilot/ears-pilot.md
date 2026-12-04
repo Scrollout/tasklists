@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–13 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–14 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -55,6 +55,7 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–13 by Sonnet age
 | 11 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-11` | yes (agent-run, Sonnet, second domain) | 3/4 | 1 | 6 | none yet |
 | 12 | 2026-12-04 | v2.2.0 **without Principle II** (`813c454`, experiment) | EARS-aligned (unchanged) | `pilot/run-12` | yes (agent-run, Sonnet, second domain) | 2/4 | 8 | 15 | none (experiment) |
 | 13 | 2026-12-04 | v2.2.0 (`cbddfd6`) | + If conflict example (`bfb6b24`) | `pilot/run-13` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 12 | none yet |
+| 14 | 2026-12-04 | **without Principle II** (`aef2b0e`, `pilot-exp-no-ears`) | + If conflict example (`bfb6b24`) | `pilot/run-14` | yes (agent-run, Sonnet, second domain) | 4/4 | 7 | 13 | none yet |
 
 ## Run notes
 
@@ -160,6 +161,15 @@ Findings recorded only in amendment commit messages:
 - **General (8):** vague terms (3); overlapping FRs (2); unmeasurable SC-004; template comment and `*(include if …)*` marker left in the spec.
 - **Exit criteria (optional second input):** not met (EARS Q 4 > 3).
 
+### Run 14 (experiment: no EARS principle + template fix)
+
+- **Active temporary change:** Principle II removed on the long-lived branch `pilot-exp-no-ears` (`aef2b0e`); runs start there until EARS is restored.
+- **Inputs:** template with If … then conflict example (`bfb6b24`); same input and model as runs 11–13. Scored against v2.2.0.
+- **EARS form correct (4/4):** conflict as If … then (FR-008); no If … then for normal behavior; Ubiquitous, When, Complex used correctly.
+- **Still lost without Principle II:** 4 FRs with no scenario (invalid range, past slot, concurrent, unknown room); no failed-save or failed-load FR; 1 decision only in Assumptions. EARS signals 7 (run 12: 8).
+- **Comparison:** run 13 (with Principle II, same template) EARS signals 4; run 14 (without) 7.
+- **Conclusion:** the template fix carries the If … then pattern without constitution help; traceability and failure-mode coverage still need Principle II.
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -176,5 +186,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Optional exit criterion: run 13 fixed the conflict pattern but overused If … then (EARS Q 4); decide on a fix.
+- Optional exit criterion: open. Runs 13–14 (Sonnet, second domain): EARS form fixed by the template; traceability and failure modes depend on Principle II.
+- Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
