@@ -92,7 +92,7 @@
 - **FR-001**: System MUST [response], e.g. "System MUST list documents newest first"
 - **FR-002**: **When** [trigger], System MUST [response], e.g. "**When** the user uploads a document, System MUST add it to the library"
 - **FR-003**: **While** [precondition], System MUST [response], e.g. "**While** an upload is in progress, System MUST show its progress"
-- **FR-004**: **If** [unwanted event or input], **then** System MUST [response], e.g. "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit"
+- **FR-004**: **If** [unwanted event or input], **then** System MUST [response], e.g. "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit", "**If** two users save the same document at the same time, **then** System MUST keep one version and tell the other user"
 - **FR-005**: **Where** [feature is included], System MUST [response], e.g. "**Where** the product includes virus scanning, System MUST scan each upload"
 - **FR-006**: **While** [precondition], **when** [trigger], System MUST [response], e.g. "**While** the user is offline, **when** the user uploads a document, System MUST queue it"
 
