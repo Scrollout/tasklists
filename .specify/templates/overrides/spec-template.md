@@ -94,7 +94,7 @@
 - **FR-003** (State-driven): **While** [state that holds, not an event], System SHALL [response], e.g. "**While** the library is empty, System SHALL show an empty-library message"
 - **FR-004** (Unwanted behavior): **If** [fault, failure, or error, e.g. invalid input, a failed read or write, a conflicting request], **then** System SHALL [response], e.g. "**If** the file exceeds the size limit, **then** System SHALL reject the upload and show the limit"
 - **FR-005** (Optional feature): **Where** [feature is included], System SHALL [response], e.g. "**Where** the product includes virus scanning, System SHALL scan each upload"
-- **FR-006** (Complex): **While** [state that holds, not an event], **when** [trigger], System SHALL [response], e.g. "**While** the user is offline, **when** the user uploads a document, System SHALL queue it"
+- **FR-006** (Complex): **While** [state that holds, not an event], **when** [trigger], System SHALL [response], e.g. "**While** the library is empty, **when** the user opens the library, System SHALL show an empty-library message"
 
 *Example of marking unclear requirements:*
 
