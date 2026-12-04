@@ -87,7 +87,7 @@
 
 ### Functional Requirements
 
-<!-- EARS: While <precondition(s)>, When <trigger>, System MUST <response(s)>. Keep this clause order. -->
+<!-- EARS: While <precondition(s)>, When <trigger>, System MUST <response(s)>. Put every condition before System MUST. If a requirement has both a state and a trigger: use Complex. -->
 
 - **FR-001** (Ubiquitous): System MUST [response], e.g. "System MUST list documents newest first"
 - **FR-002** (Event-driven): **When** [trigger], System MUST [response], e.g. "**When** the user uploads a document, System MUST add it to the library"
