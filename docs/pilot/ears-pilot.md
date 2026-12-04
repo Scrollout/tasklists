@@ -1,0 +1,99 @@
+# EARS Pilot Log
+
+## Scope
+
+- **Goal:** Test whether the constitution and the spec-template override make `/speckit-specify` produce specs that follow Principle I (Tracer-First) and Principle II (EARS).
+- **Under test:** `.specify/memory/constitution.md` and `.specify/templates/overrides/spec-template.md`; not the spec itself.
+- **Fixed input:** "Tracer feature: a user can add a task with a title and see it in the task list. Reject empty titles."
+- **Stage:** `/speckit-specify` only.
+- **Amendment branch:** `constitution-v1.1.0`. `main` stays untouched.
+- **Exit criteria:** TBD (owner to define).
+
+## Rules
+
+- Do not hand-edit generated specs. Fix problems through constitution or template amendments, then run again.
+- Commit all inputs (constitution, template) before a run. A run on uncommitted inputs is not reproducible.
+- Start every run in a fresh session (`/clear`).
+- Do not let the generating session read earlier outputs, this log, or earlier reviews.
+- Do not reference this log or `rubric.md` from auto-loaded files (AGENTS.md, CLAUDE.md, constitution, templates).
+- Score with [rubric.md](rubric.md) in a separate fresh session or agent; save the sheet in `scores/run-NN.md`.
+
+## Run procedure
+
+1. On `constitution-v1.1.0`: commit the amendment under test.
+2. Run `/clear`, then `/speckit-specify <fixed input>`.
+3. On the pilot branch: commit the output unchanged → `pilot: run N output (constitution vX.Y.Z)`.
+4. Tag it: `git tag -a pilot/run-NN -m "<inputs, notes>"`.
+5. Score it with the rubric in a fresh session; add the scores here.
+6. Record findings and the action taken.
+7. If amending: reference the run, e.g. `docs: amend constitution to v2.2.0 (traceability, from pilot run 8)`.
+8. Return to `constitution-v1.1.0` and delete the pilot branch; the tag keeps the output.
+
+Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
+
+## Runs
+
+Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
+
+| Run | Date | Constitution | Template | Tag | Valid | A (n/4) | Q total | Action |
+|-----|------|--------------|----------|-----|-------|---------|---------|--------|
+| 1 | 2026-12-04 | v1.1.0 (`6f85a03`) | v1.1.0 override | — (output lost) | yes | — | — | v1.2.0 (`8a97010`) |
+| 2 | 2026-12-04 | v1.2.0 / v1.2.1 | committed | — (output lost) | yes | — | — | v1.3.0 (`efcf191`) |
+| 3 | 2026-12-04 | v1.3.0 (`efcf191`) | committed | — (output lost) | yes | — | — | v2.0.0 (`aeef081`) |
+| 4 | 2026-12-04 | v2.0.0 (`aeef081`) | committed | — (output lost) | yes | — | — | v2.1.0 (`065ff72`) |
+| 5 | 2026-12-04 | v2.1.0 (`ce7a32c`) | unknown | `pilot/run-05` | unclear | 4/4 | 13 | v2.1.1 (`796de7b`), then reverted |
+| 6 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-06` | no | 4/4 | 13 | none |
+| 7 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-07` | no | 4/4 | 11 | none |
+
+## Run notes
+
+### Runs 1–4
+
+Findings recorded only in amendment commit messages:
+
+- **Run 1 → v1.2.0:** one MUST may cover several actions; edge cases map to any FR; If … then only for errors and invalid input; specs always use "System".
+- **Run 2 → v1.3.0:** If … then FR required for each P1 failure mode; no system behavior in Assumptions; trigger-less FRs map to scenarios via the observing action; alternatives allowed in one clause; edge cases name case and FR only; neutral-domain template examples.
+- **Run 3 → v2.0.0:** EARS principle redesigned. The v1.3.0 traceability rules (FR → scenario, edge case → FR, no behavior in Assumptions) were removed.
+- **Run 4 → v2.1.0:** P1 story includes error handling.
+
+### Run 5
+
+- **Inputs:** constitution v2.1.0. The spec uses bold EARS keywords, which the committed template did not have; template state at generation is unknown.
+- **Validity:** unclear. Generated in the same session as runs 1–4.
+- **Action:** v2.1.1 (EARS clause meanings, bold keywords) committed, then the constitution part was reverted; the bold-keyword template change was kept uncommitted.
+
+### Run 6
+
+- **Invalid:** the generating session read the run 5 spec before writing.
+- **Review findings (unscored):**
+  - FRs with no acceptance scenario: trimming, empty-list message, length limit.
+  - Edge-case decisions with no FR: duplicate titles, special characters.
+  - "Returns later" undefined for persistence.
+  - Unmeasurable success criterion: "95% of first-time users".
+  - Template comment left in FRs.
+- **Observation:** most findings fall under the v1.3.0 traceability rules removed in v2.0.0.
+
+### Run 7
+
+- **Invalid:** the generating session had seen the run 6 review.
+
+## Cross-run findings (runs 5–7)
+
+All three pass the constitution checks (4/4); quality signals stay at 11–13.
+Recurring gaps, none covered by constitution v2.1.0:
+
+- **FRs with no acceptance scenario (Q1, 3–4 per run):** trimming, empty-list message, length limit.
+- **Edge-case decisions with no FR (Q2, 1–2 per run):** duplicate titles, special characters.
+- **No failed-load FR (Q5, every run).**
+- **Vague terms (Q6, 2–4 per run):** "later", "valid", "whitespace", "cannot be saved".
+- **Unmeasurable user-study success criterion (Q8, every run).**
+
+Q1, Q2, and Q4 match the v1.3.0 rules removed in v2.0.0.
+The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure mode: invalid input, failed save or load, …".
+
+## Open items
+
+- Define exit criteria (e.g. A 4/4 and Q total ≤ N on a valid run).
+- Run 8: first valid run under this procedure.
+- Commit the bold-keyword template change (or drop it) before the next run.
+- Decide whether to restore traceability rules (FR → scenario, edge case → FR).
