@@ -18,10 +18,25 @@ Source: "Tracer Bullets", *The Pragmatic Programmer* (20th Anniversary Ed., Topi
 **Rationale**: End-to-end feedback exposes requirement and integration gaps early, while
 they are cheap to fix. The system stays demonstrable; progress stays measurable.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. EARS Requirements
+
+Source: Mavin et al., "Easy Approach to Requirements Syntax" (RE'09).
+
+- Each Functional Requirement MUST use one EARS pattern: Ubiquitous, When, While,
+  If … then, or Where
+- Clause order MUST be: While → When/If → System → MUST
+- Each FR MUST contain exactly one MUST or MUST NOT, at most one While, at most one When/If
+- Subject MUST be the system: "System MUST allow users to …", not "Users MUST be able to …"
+- If the feature spans several components: name the component instead of "System"
+- Each Edge Case MUST appear as an If … then FR
+- Each FR MUST trace to at least one Given/When/Then acceptance scenario
+- If … then FRs for the P1 path MUST ship with P1 (see Principle I)
+- Quality attributes (speed, scale, usability) belong in Success Criteria, not in FRs
+- Write requirements in US English
+- If a requirement cannot fit a pattern: keep it as-is and justify it in Assumptions
+
+**Rationale**: Fixed sentence patterns remove ambiguity, force explicit error handling,
+and map one-to-one to acceptance tests.
 
 ### [PRINCIPLE_3_NAME]
 <!-- Example: III. Test-First (NON-NEGOTIABLE) -->
@@ -60,4 +75,4 @@ they are cheap to fix. The system stays demonstrable; progress stays measurable.
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.1.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
