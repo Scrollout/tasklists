@@ -2,12 +2,13 @@
 
 ## Scope
 
-- **Goal:** Test whether the constitution and the spec-template override make `/speckit-specify` produce specs that follow Principle I (Tracer-First) and Principle II (EARS).
-- **Under test:** `.specify/memory/constitution.md` and `.specify/templates/overrides/spec-template.md`; not the spec itself.
+- **Goal:** Find a clean, simple, reliable way to adopt the EARS methodology.
+- **Fixed:** Principle I (Tracer-First) stays as is; specs must still comply with it.
+- **Under test:** how EARS is expressed in `.specify/memory/constitution.md` (Principle II) and `.specify/templates/overrides/spec-template.md`; not the spec itself.
 - **Fixed input:** "Tracer feature: a user can add a task with a title and see it in the task list. Reject empty titles."
 - **Stage:** `/speckit-specify` only.
 - **Amendment branch:** `constitution-v1.1.0`. `main` stays untouched.
-- **Exit criteria:** TBD (owner to define).
+- **Exit criteria:** one valid run with all constitution checks passing (rubric section A) and a quality-signal total of 3 or less (rubric section B).
 
 ## Rules
 
@@ -93,7 +94,4 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Define exit criteria (e.g. A 4/4 and Q total ≤ N on a valid run).
-- Run 8: first valid run under this procedure.
-- Commit the bold-keyword template change (or drop it) before the next run.
-- Decide whether to restore traceability rules (FR → scenario, edge case → FR).
+- Run 8: first valid run under this procedure, on constitution v2.2.0 (Complex pattern, clause order, traceability rules) and the EARS-aligned template override.

@@ -22,10 +22,18 @@ they are cheap to fix. The system stays demonstrable; progress stays measurable.
 ### II. EARS Requirements
 
 - Functional Requirements MUST use an EARS pattern: Ubiquitous, When, While, If … then,
-  or Where, with "System MUST" in place of "the system shall"
+  Where, or Complex (While combined with When or If), with "System MUST" in place of
+  "the system shall"
+- Clauses MUST follow the order: While → When/If → System MUST
 - Errors and invalid input MUST be written as If … then requirements
+- The P1 path MUST have an If … then requirement for each failure mode that applies:
+  invalid input, failed save, failed load
+- Each Functional Requirement MUST trace to at least one acceptance scenario
+- Each Edge Case decision MUST be covered by a Functional Requirement
 
 **Rationale**: Fixed sentence patterns remove ambiguity and expose missing error handling.
+Tracing every requirement to a scenario, and every edge case to a requirement, keeps the
+spec testable and leaves no decision without a requirement.
 
 ### [PRINCIPLE_3_NAME]
 <!-- Example: III. Test-First (NON-NEGOTIABLE) -->
@@ -64,4 +72,4 @@ they are cheap to fix. The system stays demonstrable; progress stays measurable.
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: 2.1.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 2.2.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04

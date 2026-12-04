@@ -87,18 +87,19 @@
 
 ### Functional Requirements
 
-<!-- Use EARS patterns (Constitution II). -->
+<!-- EARS (Constitution II). Clause order: While → When/If → System MUST. -->
 
-- **FR-001**: System MUST [response, e.g., "keep every uploaded document until the user deletes it"]
-- **FR-002**: **When** [trigger], System MUST [response, e.g., "**When** the user uploads a document, System MUST add it to the library"]
-- **FR-003**: **While** [state], System MUST [response, e.g., "**While** an upload is in progress, System MUST show its progress"]
-- **FR-004**: **If** [error], **then** System MUST [response, e.g., "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit"]
-- **FR-005**: **Where** [option is enabled], System MUST [response, e.g., "**Where** virus scanning is enabled, System MUST scan each upload"]
+- **FR-001**: System MUST [response], e.g. "System MUST list documents newest first"
+- **FR-002**: **When** [trigger], System MUST [response], e.g. "**When** the user uploads a document, System MUST add it to the library"
+- **FR-003**: **While** [precondition], System MUST [response], e.g. "**While** an upload is in progress, System MUST show its progress"
+- **FR-004**: **If** [unwanted event or input], **then** System MUST [response], e.g. "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit"
+- **FR-005**: **Where** [feature is included], System MUST [response], e.g. "**Where** the product includes virus scanning, System MUST scan each upload"
+- **FR-006**: **While** [precondition], **when** [trigger], System MUST [response], e.g. "**While** the user is offline, **when** the user uploads a document, System MUST queue it"
 
 *Example of marking unclear requirements:*
 
-- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
+- **FR-007**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
+- **FR-008**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
 
 ### Key Entities *(include if feature involves data)*
 
