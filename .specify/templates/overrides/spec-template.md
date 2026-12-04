@@ -90,10 +90,10 @@
 <!-- Use EARS patterns (Constitution II). -->
 
 - **FR-001**: System MUST [response, e.g., "keep every uploaded document until the user deletes it"]
-- **FR-002**: When [trigger], System MUST [response, e.g., "When the user uploads a document, System MUST add it to the library"]
-- **FR-003**: While [state], System MUST [response, e.g., "While an upload is in progress, System MUST show its progress"]
-- **FR-004**: If [error], then System MUST [response, e.g., "If the file exceeds the size limit, then System MUST reject the upload and show the limit"]
-- **FR-005**: Where [option is enabled], System MUST [response, e.g., "Where virus scanning is enabled, System MUST scan each upload"]
+- **FR-002**: **When** [trigger], System MUST [response, e.g., "**When** the user uploads a document, System MUST add it to the library"]
+- **FR-003**: **While** [state], System MUST [response, e.g., "**While** an upload is in progress, System MUST show its progress"]
+- **FR-004**: **If** [error], **then** System MUST [response, e.g., "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit"]
+- **FR-005**: **Where** [option is enabled], System MUST [response, e.g., "**Where** virus scanning is enabled, System MUST scan each upload"]
 
 *Example of marking unclear requirements:*
 
