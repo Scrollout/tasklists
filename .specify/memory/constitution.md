@@ -1,12 +1,22 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# TODO(PROJECT_NAME) Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Tracer-First Delivery (NON-NEGOTIABLE)
+
+Source: "Tracer Bullets", *The Pragmatic Programmer* (20th Anniversary Ed., Topic 12).
+
+- First feature MUST be a tracer: a thin slice through every layer, end to end
+  (e.g. UI → logic → storage → back)
+- Tracer code MUST be production quality and MUST be kept; grow it, never throw it away
+- Prototypes are throwaway: label them as prototypes; do not merge them as tracer code
+- Each feature's P1 user story MUST be its end-to-end tracer path; P2+ stories extend it
+- New features MUST extend the existing skeleton; do not build a layer with no consumer
+- If a layer must be built in isolation: justify it in the plan's Complexity Tracking
+- Measure progress in working end-to-end use cases, not per-layer percentages
+
+**Rationale**: End-to-end feedback exposes requirement and integration gaps early, while
+they are cheap to fix. The system stays demonstrable; progress stays measurable.
 
 ### [PRINCIPLE_2_NAME]
 <!-- Example: II. CLI Interface -->
@@ -41,10 +51,13 @@
 <!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- This constitution supersedes other project practices. Plans MUST pass the Constitution
+  Check in `plan-template.md` before implementation.
+- Amendments are made via `/speckit-constitution`, MUST update the version, and MUST
+  record changes in the Sync Impact Report.
+- Versioning follows semantic versioning: MAJOR for principle removals or redefinitions,
+  MINOR for new principles or sections, PATCH for clarifications.
+- Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
