@@ -26,7 +26,7 @@ Q6–Q9 are general quality signals; track them, but they do not block the exit.
 | Q2 | Edge-case decisions with no FR | | |
 | Q3 | If … then used for non-error behavior | | |
 | Q4 | System behavior defined only in Assumptions | | |
-| Q5 | P1 failure modes with no If … then FR (invalid input, failed save, failed load) | | |
+| Q5 | Faults, failures, or errors that apply to the P1 path with no If … then FR (judge from the feature, e.g. invalid input, failed operations) | | |
 | Q6 | Vague or undefined terms in FRs or scenarios (e.g. "valid", "later") | | |
 | Q7 | Overlapping or duplicate FRs | | |
 | Q8 | Success criteria that cannot be measured in the pilot | | |

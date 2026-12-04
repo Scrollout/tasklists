@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–13 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–28 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -55,6 +55,21 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–13 by Sonnet age
 | 11 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-11` | yes (agent-run, Sonnet, second domain) | 3/4 | 1 | 6 | none yet |
 | 12 | 2026-12-04 | v2.2.0 **without Principle II** (`813c454`, experiment) | EARS-aligned (unchanged) | `pilot/run-12` | yes (agent-run, Sonnet, second domain) | 2/4 | 8 | 15 | none (experiment) |
 | 13 | 2026-12-04 | v2.2.0 (`cbddfd6`) | + If conflict example (`bfb6b24`) | `pilot/run-13` | yes (agent-run, Sonnet, second domain) | 4/4 | 4 | 12 | none yet |
+| 14 | 2026-12-04 | **without Principle II** (`aef2b0e`, `pilot-exp-no-ears`) | + If conflict example (`bfb6b24`) | `pilot/run-14` | yes (agent-run, Sonnet, second domain) | 4/4 | 7 | 13 | none yet |
+| 15 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | carries completeness (`ec314d8`) | `pilot/run-15` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 9 | none yet |
+| 16 | 2026-12-04 | **without Principle II** (`pilot-exp-no-ears`) | EARS-pure (`3dc5328`) | `pilot/run-16` | yes (agent-run, Sonnet, second domain) | 2/4 | 9 | 19 | none yet |
+| 17 | 2026-12-04 | Traceable Requirements, no EARS (`34867ad`, `pilot-exp-no-ears`) | EARS-pure (`3dc5328`) | `pilot/run-17` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
+| 18 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-18` | yes (agent-run, Sonnet, second domain) | 3/4 | 2 | 10 | none yet |
+| 19 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-19` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 10 | none yet |
+| 20 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-20` | yes (agent-run, Sonnet, second domain) | 4/4 | 3 | 10 | none yet |
+| 21 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-21` | yes (agent-run, Sonnet, second domain) | 3/4 | 3 | 10 | none yet |
+| 22 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS slot definitions (`3597a2b`) | `pilot/run-22` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 13 | none yet |
+| 23 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS slot definitions (`3597a2b`) | `pilot/run-23` | yes (agent-run, Sonnet, second domain) | 3/4 | 2 | 13 | none yet |
+| 24 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS slot definitions (`3597a2b`) | `pilot/run-24` | yes (agent-run, Sonnet, second domain) | 3/4 | 0 | 7 | none yet |
+| 25 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-25` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
+| 26 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-26` | yes (agent-run, Sonnet, second domain) | 4/4 | 1 | 11 | none yet |
+| 27 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-27` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 12 | none yet |
+| 28 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | slot definitions + clause-order rule (`5e88652`) | `pilot/run-28` | yes (agent-run, Sonnet, task-list input) | 4/4 | 2 | 6 | none yet |
 
 ## Run notes
 
@@ -160,6 +175,99 @@ Findings recorded only in amendment commit messages:
 - **General (8):** vague terms (3); overlapping FRs (2); unmeasurable SC-004; template comment and `*(include if …)*` marker left in the spec.
 - **Exit criteria (optional second input):** not met (EARS Q 4 > 3).
 
+### Run 14 (experiment: no EARS principle + template fix)
+
+- **Active temporary change:** Principle II removed on the long-lived branch `pilot-exp-no-ears` (`aef2b0e`); runs start there until EARS is restored.
+- **Inputs:** template with If … then conflict example (`bfb6b24`); same input and model as runs 11–13. Scored against v2.2.0.
+- **EARS form correct (4/4):** conflict as If … then (FR-008); no If … then for normal behavior; Ubiquitous, When, Complex used correctly.
+- **Still lost without Principle II:** 4 FRs with no scenario (invalid range, past slot, concurrent, unknown room); no failed-save or failed-load FR; 1 decision only in Assumptions. EARS signals 7 (run 12: 8).
+- **Comparison:** run 13 (with Principle II, same template) EARS signals 4; run 14 (without) 7.
+- **Conclusion:** the template fix carries the If … then pattern without constitution help; traceability and failure-mode coverage still need Principle II.
+
+### Run 15 (experiment: template carries completeness, no EARS principle)
+
+- **Inputs:** constitution without Principle II; template (`ec314d8`, experiment branch only) with: FR comment (clause order, cite scenarios, P1 failure modes), scenario citations in every FR example, one If … then example per failure mode (invalid input, conflict, failed save, failed load), edge cases as "case → FR", "no system behavior in Assumptions".
+- **Result:** constitution checks 4/4 (scored against v2.2.0); EARS signals 1; total 9.
+- **Completeness without Principle II:** every FR cites a scenario; every edge case names its FR; all four failure modes as If … then; no If overuse.
+- **EARS signal (1):** "a user sees only their own bookings" only in Assumptions.
+- **General (8):** vague terms (4); FR-005 and FR-007 overlap FR-004; SC-004 not objective; `*(include if …)*` marker.
+- **Comparison (Sonnet, booking input):** run 13 (Principle II + earlier template) EARS 4; run 14 (no Principle II, earlier template) EARS 7; run 15 (no Principle II, completeness template) EARS 1.
+- **Conclusion:** one run suggests the template alone can carry both EARS form and completeness; reliability not yet shown.
+- **Exit criteria (optional second input):** passes for this run.
+
+### Template correction after run 15 (EARS alignment)
+
+- **Issue (owner review against EARS):** the run 15 template listed domain-specific failure lines (invalid input, conflict, save fails, load fails) and non-EARS conventions. EARS defines one unwanted-behavior pattern for "faults, failures or errors".
+- **Run 15 is possibly overfit:** the template named the exact failure modes the booking feature needed.
+- **New template (`pilot-exp-no-ears`):** one line per EARS pattern, labeled (Ubiquitous, Event-driven, State-driven, Unwanted behavior, Optional feature, Complex); general slots; neutral examples. Scenario citations, case → FR edge cases, and the Assumptions note removed. The If conflict example (`bfb6b24`) is no longer in this template.
+- **Rubric Q5 generalized:** "faults, failures, or errors that apply to the P1 path"; runs 5–15 were scored with the earlier wording (invalid input, failed save, failed load).
+
+### Run 16 (experiment: EARS-pure template, no EARS principle)
+
+- **Inputs:** constitution without Principle II; EARS-pure template (`3dc5328`); same input and model as runs 11–15. Scored against v2.2.0 with the generalized Q5.
+- **EARS form:** all patterns used except Optional feature; pattern labels copied into the spec ("FR-005 (Unwanted behavior): …"); no If … then for normal behavior.
+- **Constitution checks 2/4:** FR-009 "System MUST NOT" (literal II-1 fail); concurrent conflict written as Complex While … when (II-2 fail). Both are project rules, not EARS: EARS allows a negative response and a Complex requirement for a concurrent request.
+- **Completeness lost:** 5 FRs with no scenario; no failed-save or failed-load FR; 2 decisions only in Assumptions. EARS signals 9.
+- **Conclusion:** EARS itself is form only. The pure template carries the form; traceability, fault coverage, and "errors as If … then" are project rules beyond EARS and need a rule somewhere (runs 12, 14, 16 lose them; runs 8–10, 13, 15 have them).
+
+### Run 17 (experiment: EARS-pure template + Traceable Requirements principle)
+
+- **Inputs:** EARS only in the template (`3dc5328`); constitution Principle II replaced by "Traceable Requirements" with no EARS wording (`34867ad`): FR → scenario, edge case → FR, each P1 fault, failure, or error → FR. "Errors as If … then" dropped.
+- **Result:** constitution checks 4/4 (against v2.2.0); EARS signals 2; total 12. Passes the exit threshold.
+- **Worked:** full traceability (Q1, Q2 = 0); clean EARS form; errors as If … then without a rule requiring it.
+- **Gap:** the general fault rule was read as input errors only; failed save and failed load still missing (Q5 = 2).
+- **Not caught by the rubric:** concurrent overlapping requests not covered at all; runs 11–16 covered them.
+- **Comparison (Sonnet, booking):** run 16 (same template, no completeness rule) EARS 9 → run 17 EARS 2.
+
+### Runs 18–20 (experiment: EARS-pure template + Traceable Requirements naming fault categories)
+
+- **Inputs:** EARS-pure template (`3dc5328`); Traceable Requirements rule 3 now names "invalid input, failed operations, and conflicting requests" (`8e07fe5`). No EARS in the constitution. Same input and model as runs 11–17.
+- **Run 18:** 3/4 (FR-014 puts "when" after "System MUST": clause-order slip); EARS 2. Covered failed save, failed load, and conflict.
+- **Run 19:** 4/4; EARS 2. Failed save only as a general "fails for any reason"; failed load missing.
+- **Run 20:** 4/4; EARS 3. Failed save covered; failed load missing; midnight-spanning bookings only in Assumptions.
+- **Streak:** runs 19–20 pass → 2 of 3.
+- **Recurring gap:** failed load (missing in runs 17, 19, 20); the general "failed operations" category is applied to the write path but not the read path.
+- **Conflict handling fixed:** concurrent conflicts as If … then in runs 18–20 without a template example.
+
+### Run 21
+
+- **Inputs:** unchanged from runs 18–20.
+- **Fails II-2:** concurrent conflict written as Complex (While … when); its While clause is an event, not a state, so it is also an EARS misuse.
+- **EARS signals 3:** no failed-save or failed-load FR despite "failed operations" in the rule; past-booking decision only in Assumptions.
+- **Streak reset:** runs 19–20 pass, run 21 fails.
+- **Setup summary (runs 17–21, Sonnet):** 3 of 5 pass. Recurring misses: concurrent conflict as While (runs 11, 12, 16, 21); failed operations omitted or partial (runs 17, 19, 20, 21).
+
+### Runs 22–24 (experiment: EARS slot definitions in template)
+
+- **Change:** template slots only (`3597a2b`): While = "state that holds, not an event"; If = "fault, failure, or error, e.g. invalid input, a failed read or write, a conflicting request". Constitution unchanged.
+- **Run 22:** 4/4; EARS 2. All fault categories covered, incl. failed load.
+- **Run 23:** 3/4; EARS 2. FR-014 trailing "when" after System MUST; failed load missing.
+- **Run 24:** 3/4; EARS 0. FR-003 trailing "when" after System MUST; all fault categories covered.
+- **Fixed:** concurrent conflict as If … then in 3 of 3 runs. Failed read and write covered in 2 of 3.
+- **Remaining miss:** clause order on the empty-list FR (runs 18, 23, 24): "While no bookings, System MUST show … when the user views". The state needs a trigger, and the generator appends it after the response instead of using Complex.
+- **Streak:** 0 of 3.
+
+### Runs 25–27 (experiment: explicit clause-order rule in template)
+
+- **Change:** template EARS comment only (`5e88652`): "Put every condition before System MUST. If a requirement has both a state and a trigger: use Complex." Constitution unchanged.
+- **Run 25:** 4/4; EARS 2 (failed save, failed load).
+- **Run 26:** 4/4; EARS 1 (failed load).
+- **Run 27:** 4/4; EARS 2 (failed save, failed load).
+- **Reliability criterion met:** 3 valid runs in a row, all section A checks passing, EARS signal total ≤ 3 (Sonnet, meeting-room input).
+- **Simplicity criterion met:** Principle II (Traceable Requirements) has 3 rules.
+- **Clause order:** empty-list FR as plain While in 3 of 3 runs.
+- **Conflict:** If … then in 6 of 6 runs since the slot definitions.
+- **Known weak spot:** failed read/write. Failed load missing in runs 25–27; failed save missing in 25 and 27. The constitution's third rule names "failed operations", so the generator does not fully follow it.
+- **Not yet tested:** this setup on a second input (optional criterion).
+
+### Run 28 (passing setup on a second input)
+
+- **Input:** task-list feature (runs 1–10 input); setup unchanged from runs 25–27.
+- **Result:** 4/4; EARS 2; full total 6. Optional criterion met.
+- **Signals:** FR-006 uses If … then to accept duplicate titles (Q3); failed load missing (Q5).
+- **All exit criteria met:** reliable (runs 25–27), simple (3 rules), second input (run 28).
+- **Known weak spots for adoption:** failed load omitted in 4 of 4 runs (25–28); occasional If … then for accepted, non-error cases (runs 13, 28).
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -176,5 +284,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Optional exit criterion: run 13 fixed the conflict pattern but overused If … then (EARS Q 4); decide on a fix.
+- All exit criteria met (runs 25–28). Open: adoption (constitution amendment, merge to `main`); known weak spots: failed load, If … then for accepted cases.
+- Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
