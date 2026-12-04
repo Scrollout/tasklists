@@ -40,18 +40,26 @@ Rules:
 - Clause order MUST be: While → When/If → System → MUST
 - Each FR MUST contain exactly one MUST or MUST NOT, at most one While, at most one When/If
 - If an FR needs more clauses: split it
+- One When/If clause MAY list alternatives: "If the input is empty or only whitespace, then …"
 - One MUST MAY cover several actions: "MUST reject the submission and show a message"
 - Subject MUST be the system: "System MUST allow users to …", not "Users MUST be able to …"
 - Specs MUST use "System" as the subject; name components only in plan.md and contracts
-- Each Edge Case MUST map to an FR
-- Use If … then for errors and invalid input; use Ubiquitous, When, or While for allowed
-  behavior and normal states (e.g. duplicates allowed → Ubiquitous, empty list → While)
+- Each Edge Case MUST name the case and its FR only, e.g. "Input is empty → FR-004";
+  do not restate the outcome
+- Use If … then for errors and invalid input; use Ubiquitous, When, or While for permitted
+  behavior and normal states
 - Each FR MUST trace to at least one Given/When/Then acceptance scenario:
   While → Given, When/If → When, MUST → Then
+- If an FR has no trigger (Ubiquitous, While-only): use the action that observes the
+  behavior as When, e.g. "When the user opens the page"
+- The P1 path MUST have an If … then FR for each failure mode that applies: invalid input,
+  failed save or load, unavailable dependency, interrupted action
 - If … then FRs for the P1 path MUST ship with P1 (see Principle I)
 - Quality attributes (speed, scale, usability) belong in Success Criteria, not in FRs
 - Write requirements in US English
-- If a requirement cannot fit a pattern: keep it as-is and justify it in Assumptions
+- Assumptions MUST NOT define system behavior; behavior goes in FRs
+- If a requirement cannot fit a pattern: keep it as-is and justify it in Assumptions;
+  if every requirement fits: write nothing about patterns
 
 **Rationale**: Fixed sentence patterns remove ambiguity, force explicit error handling,
 and map one-to-one to acceptance tests.
@@ -93,4 +101,4 @@ and map one-to-one to acceptance tests.
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: 1.2.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 1.3.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04

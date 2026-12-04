@@ -76,8 +76,8 @@
   Map edge cases to FRs per Constitution II.
 -->
 
-- What happens when [boundary condition]?
-- How does system handle [error scenario]?
+- [Boundary condition, e.g., "File is larger than the size limit"] → FR-###
+- [Error scenario, e.g., "Storage is unavailable during upload"] → FR-###
 
 ## Requirements *(mandatory)*
 
@@ -92,11 +92,11 @@
   Write every FR in EARS form. Patterns and rules: Constitution II (single source of truth).
 -->
 
-- **FR-001**: System MUST [ubiquitous response, e.g., "store tasks locally"]
-- **FR-002**: When [trigger], System MUST [response, e.g., "When the user submits a task, System MUST add it to the task list"]
-- **FR-003**: While [state], System MUST [response, e.g., "While offline, System MUST queue changes for sync"]
-- **FR-004**: If [unwanted trigger], then System MUST [response, e.g., "If the task title is empty, then System MUST reject the task and show an error"]
-- **FR-005**: Where [feature is enabled], System MUST [response, e.g., "Where reminders are enabled, System MUST notify the user at the due time"]
+- **FR-001**: System MUST [ubiquitous response, e.g., "keep every uploaded document until the user deletes it"]
+- **FR-002**: When [trigger], System MUST [response, e.g., "When the user uploads a document, System MUST add it to the document library"]
+- **FR-003**: While [state], System MUST [response, e.g., "While an upload is in progress, System MUST show its progress"]
+- **FR-004**: If [unwanted trigger], then System MUST [response, e.g., "If the file is larger than the size limit, then System MUST reject the upload and show the limit"]
+- **FR-005**: Where [feature is enabled], System MUST [response, e.g., "Where virus scanning is enabled, System MUST scan each upload before storing it"]
 
 *Example of marking unclear requirements:*
 
