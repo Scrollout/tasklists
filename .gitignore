@@ -1,0 +1,5 @@
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Spec Kit extension catalog cache
+.specify/extensions/.cache/
