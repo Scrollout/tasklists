@@ -91,10 +91,10 @@
 
 - **FR-001** (Ubiquitous): System MUST [response], e.g. "System MUST list documents newest first"
 - **FR-002** (Event-driven): **When** [trigger], System MUST [response], e.g. "**When** the user uploads a document, System MUST add it to the library"
-- **FR-003** (State-driven): **While** [precondition], System MUST [response], e.g. "**While** the library is empty, System MUST show an empty-library message"
-- **FR-004** (Unwanted behavior): **If** [fault, failure, or error], **then** System MUST [response], e.g. "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit"
+- **FR-003** (State-driven): **While** [state that holds, not an event], System MUST [response], e.g. "**While** the library is empty, System MUST show an empty-library message"
+- **FR-004** (Unwanted behavior): **If** [fault, failure, or error, e.g. invalid input, a failed read or write, a conflicting request], **then** System MUST [response], e.g. "**If** the file exceeds the size limit, **then** System MUST reject the upload and show the limit"
 - **FR-005** (Optional feature): **Where** [feature is included], System MUST [response], e.g. "**Where** the product includes virus scanning, System MUST scan each upload"
-- **FR-006** (Complex): **While** [precondition], **when** [trigger], System MUST [response], e.g. "**While** the user is offline, **when** the user uploads a document, System MUST queue it"
+- **FR-006** (Complex): **While** [state that holds, not an event], **when** [trigger], System MUST [response], e.g. "**While** the user is offline, **when** the user uploads a document, System MUST queue it"
 
 *Example of marking unclear requirements:*
 
