@@ -66,4 +66,4 @@ reach the plan. Covering the faults on the tracer path keeps its error handling 
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
 
-**Version**: 2.2.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 3.0.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
