@@ -38,7 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
-Runs 8–10 were generated and scored by Opus agents; runs 11–20 by Sonnet agents.
+Runs 8–10 were generated and scored by Opus agents; runs 11–21 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -62,6 +62,7 @@ Runs 8–10 were generated and scored by Opus agents; runs 11–20 by Sonnet age
 | 18 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-18` | yes (agent-run, Sonnet, second domain) | 3/4 | 2 | 10 | none yet |
 | 19 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-19` | yes (agent-run, Sonnet, second domain) | 4/4 | 2 | 10 | none yet |
 | 20 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-20` | yes (agent-run, Sonnet, second domain) | 4/4 | 3 | 10 | none yet |
+| 21 | 2026-12-04 | Traceable Requirements + fault categories, no EARS (`8e07fe5`) | EARS-pure (`3dc5328`) | `pilot/run-21` | yes (agent-run, Sonnet, second domain) | 3/4 | 3 | 10 | none yet |
 
 ## Run notes
 
@@ -221,6 +222,14 @@ Findings recorded only in amendment commit messages:
 - **Recurring gap:** failed load (missing in runs 17, 19, 20); the general "failed operations" category is applied to the write path but not the read path.
 - **Conflict handling fixed:** concurrent conflicts as If … then in runs 18–20 without a template example.
 
+### Run 21
+
+- **Inputs:** unchanged from runs 18–20.
+- **Fails II-2:** concurrent conflict written as Complex (While … when); its While clause is an event, not a state, so it is also an EARS misuse.
+- **EARS signals 3:** no failed-save or failed-load FR despite "failed operations" in the rule; past-booking decision only in Assumptions.
+- **Streak reset:** runs 19–20 pass, run 21 fails.
+- **Setup summary (runs 17–21, Sonnet):** 3 of 5 pass. Recurring misses: concurrent conflict as While (runs 11, 12, 16, 21); failed operations omitted or partial (runs 17, 19, 20, 21).
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -237,6 +246,6 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Template-only EARS + Traceable Requirements (fault categories): runs 19–20 pass; one more passing run (21) meets the reliability criterion. Recurring gap: failed load.
+- Template-only EARS + Traceable Requirements (fault categories): 3 of 5 Sonnet runs pass (17, 19, 20); streak reset by run 21. Decide next step.
 - Active experiment: Principle II removed on `pilot-exp-no-ears`; restore only when the owner says so.
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
