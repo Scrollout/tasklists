@@ -8,7 +8,10 @@
 - **Fixed input:** "Tracer feature: a user can add a task with a title and see it in the task list. Reject empty titles."
 - **Stage:** `/speckit-specify` only.
 - **Amendment branch:** `constitution-v1.1.0`. `main` stays untouched.
-- **Exit criteria:** one valid run with all constitution checks passing (rubric section A) and a quality-signal total of 3 or less (rubric section B).
+- **Exit criteria:**
+  - **Reliable:** 3 valid runs in a row on the same inputs, each with all constitution checks passing (rubric section A) and a quality-signal total of 3 or less (rubric section B).
+  - **Simple:** Principle II has at most 6 rules (v2.2.0: 6).
+  - **Optional:** one passing run on a second input from a different domain.
 
 ## Rules
 
