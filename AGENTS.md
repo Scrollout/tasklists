@@ -30,6 +30,51 @@ Example:
 - Avoid: "I think it might be a good idea to maybe split this requirement."
 - Prefer: "If a requirement has two triggers: split it."
 
+## Editor Setup
+
+Implements "Tooling parity" in the constitution: editor, pre-commit, and CI report the same findings.
+
+- Use the repo config only; do not add personal lint, format, or type-check overrides
+- If a config file is missing: add it to the repo, not to editor settings
+- Before pushing, run `just lint`; it is the same command CI gate 1 runs
+- After cloning, run `lefthook install` to enable pre-commit hooks
+
+**Language servers** (any editor):
+
+| Language | Server | Required setting |
+|----------|--------|------------------|
+| Rust | `rust-analyzer` | Check command → `clippy` (e.g. VS Code: `"rust-analyzer.check.command": "clippy"`) |
+| Svelte | `svelte-language-server` | Uses the repo `tsconfig.json` |
+| TypeScript | `typescript-language-server` or `vtsls` | Use the workspace TypeScript version, not the editor's bundled one |
+| ESLint | `vscode-eslint-language-server` | Uses the repo `eslint.config.js` (flat config) |
+| TOML | `taplo` | Validates `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml` |
+
+**Formatters** (format on save):
+
+- Rust → `rustfmt` via `rust-analyzer`, reading `rustfmt.toml`
+- TypeScript, Svelte, JSON, YAML, Markdown → Prettier, reading the repo Prettier config
+- SQL → `sqlfluff fix`, reading `.sqlfluff`
+
+**VS Code extensions** (IDs for `.vscode/extensions.json`):
+
+| Purpose | Extension ID |
+|---------|--------------|
+| Rust | `rust-lang.rust-analyzer` |
+| Svelte | `svelte.svelte-vscode` |
+| ESLint | `dbaeumer.vscode-eslint` |
+| Prettier | `esbenp.prettier-vscode` |
+| EditorConfig | `editorconfig.editorconfig` |
+| TOML | `tamasfe.even-better-toml` |
+| SQL lint | `dorzey.vscode-sqlfluff` |
+| OpenAPI lint | `stoplight.spectral` |
+| Dockerfile lint | `exiasr.hadolint` |
+| TLA+ | `alygin.vscode-tlaplus` |
+| Tests (E2E) | `ms-playwright.playwright` |
+| Tests (UI) | `vitest.explorer` |
+
+If using another editor (e.g. Neovim, Zed, JetBrains): configure the same language servers and
+formatters with the same repo config.
+
 ## Git
 
 - Default branch: `main`.
