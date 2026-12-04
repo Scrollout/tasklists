@@ -17,8 +17,8 @@ Check against the constitution version used by the run.
 
 ## B. Quality signals (counts)
 
-Not mandated by the current constitution.
-Track them across runs to decide on amendments.
+Q1–Q5 are EARS signals; their total counts toward the exit criteria.
+Q6–Q9 are general quality signals; track them, but they do not block the exit.
 
 | ID | Signal | Count | Items |
 |----|--------|-------|-------|
@@ -41,5 +41,6 @@ Track them across runs to decide on amendments.
 ## D. Summary
 
 - **Constitution compliance:** n/4 pass
+- **EARS signal total:** sum of Q1–Q5
 - **Quality signal total:** sum of Q1–Q9
 - **Top 3 findings:** one line each

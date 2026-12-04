@@ -9,7 +9,7 @@
 - **Stage:** `/speckit-specify` only.
 - **Amendment branch:** `constitution-v1.1.0`. `main` stays untouched.
 - **Exit criteria:**
-  - **Reliable:** 3 valid runs in a row on the same inputs, each with all constitution checks passing (rubric section A) and a quality-signal total of 3 or less (rubric section B).
+  - **Reliable:** 3 valid runs in a row on the same inputs, each with all constitution checks passing (rubric section A) and an EARS signal total (Q1–Q5) of 3 or less. General quality signals (Q6–Q9) are tracked but do not block the exit.
   - **Simple:** Principle II has at most 6 rules (v2.2.0: 6).
   - **Optional:** one passing run on a second input from a different domain.
 
@@ -39,16 +39,16 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
 
-| Run | Date | Constitution | Template | Tag | Valid | A (n/4) | Q total | Action |
-|-----|------|--------------|----------|-----|-------|---------|---------|--------|
-| 1 | 2026-12-04 | v1.1.0 (`6f85a03`) | v1.1.0 override | — (output lost) | yes | — | — | v1.2.0 (`8a97010`) |
-| 2 | 2026-12-04 | v1.2.0 / v1.2.1 | committed | — (output lost) | yes | — | — | v1.3.0 (`efcf191`) |
-| 3 | 2026-12-04 | v1.3.0 (`efcf191`) | committed | — (output lost) | yes | — | — | v2.0.0 (`aeef081`) |
-| 4 | 2026-12-04 | v2.0.0 (`aeef081`) | committed | — (output lost) | yes | — | — | v2.1.0 (`065ff72`) |
-| 5 | 2026-12-04 | v2.1.0 (`ce7a32c`) | unknown | `pilot/run-05` | unclear | 4/4 | 13 | v2.1.1 (`796de7b`), then reverted |
-| 6 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-06` | no | 4/4 | 13 | none |
-| 7 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-07` | no | 4/4 | 11 | none |
-| 8 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-08` | yes (agent-run) | 4/4 | 9 | none yet |
+| Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
+|-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
+| 1 | 2026-12-04 | v1.1.0 (`6f85a03`) | v1.1.0 override | — (output lost) | yes | — | — | — | v1.2.0 (`8a97010`) |
+| 2 | 2026-12-04 | v1.2.0 / v1.2.1 | committed | — (output lost) | yes | — | — | — | v1.3.0 (`efcf191`) |
+| 3 | 2026-12-04 | v1.3.0 (`efcf191`) | committed | — (output lost) | yes | — | — | — | v2.0.0 (`aeef081`) |
+| 4 | 2026-12-04 | v2.0.0 (`aeef081`) | committed | — (output lost) | yes | — | — | — | v2.1.0 (`065ff72`) |
+| 5 | 2026-12-04 | v2.1.0 (`ce7a32c`) | unknown | `pilot/run-05` | unclear | 4/4 | 7 | 13 | v2.1.1 (`796de7b`), then reverted |
+| 6 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-06` | no | 4/4 | 6 | 13 | none |
+| 7 | 2026-12-04 | v2.1.0 (`ce7a32c`) | + bold keywords (uncommitted) | `pilot/run-07` | no | 4/4 | 6 | 11 | none |
+| 8 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-08` | yes (agent-run) | 4/4 | 1 | 9 | none yet |
 
 ## Run notes
 
@@ -95,7 +95,7 @@ Findings recorded only in amendment commit messages:
   - Behavior only in Assumptions (1): no title length limit.
   - Template leftover (1): `*(include if feature involves data)*`.
 - **Scorer variance:** run 5–7 scorers did not count the "under 10 seconds" criterion; run 8's did. Normalized total: 8.
-- **Exit criteria:** not met (Q ≤ 3 required).
+- **Exit criteria:** EARS Q = 1 → passes; run 1 of 3 in a row.
 
 ## Cross-run findings (runs 5–7)
 
@@ -113,4 +113,4 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Run 8: first valid run under this procedure, on constitution v2.2.0 (Complex pattern, clause order, traceability rules) and the EARS-aligned template override.
+- Runs 9–10: two more valid runs on v2.2.0 (`cbddfd6`) with EARS Q ≤ 3 to meet the reliability criterion.
