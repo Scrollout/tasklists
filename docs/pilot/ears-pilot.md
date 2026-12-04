@@ -38,6 +38,7 @@ Compare runs: `git diff pilot/run-05 pilot/run-06 -- specs/`
 ## Runs
 
 Runs 1–5 are reconstructed from the git reflog and commit messages; their numbering is approximate.
+Runs 8–10 were generated and scored by Opus agents; run 11 by Sonnet agents.
 
 | Run | Date | Constitution | Template | Tag | Valid | A (n/4) | EARS Q (Q1–Q5) | Q total | Action |
 |-----|------|--------------|----------|-----|-------|---------|----------------|---------|--------|
@@ -51,6 +52,7 @@ Runs 1–5 are reconstructed from the git reflog and commit messages; their numb
 | 8 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-08` | yes (agent-run) | 4/4 | 1 | 9 | none |
 | 9 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-09` | yes (agent-run) | 4/4 | 0 | 3 | none |
 | 10 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-10` | yes (agent-run) | 4/4 | 0 | 2 | none |
+| 11 | 2026-12-04 | v2.2.0 (`cbddfd6`) | EARS-aligned (`cbddfd6`) | `pilot/run-11` | yes (agent-run, Sonnet, second domain) | 3/4 | 1 | 6 | none yet |
 
 ## Run notes
 
@@ -121,6 +123,19 @@ Findings recorded only in amendment commit messages:
 - **Recurring general signal:** "valid title" undefined (runs 8–10); unmeasurable user-study success criterion (runs 8, 10).
 - **Caveat:** all three runs were agent-run; no manual top-level session run under v2.2.0.
 
+### Run 11
+
+- **Inputs:** same constitution and template (`cbddfd6`). Second domain: "Tracer feature: a user can book a meeting room for a time slot and see their bookings. Reject overlapping bookings."
+- **Generator and scorer:** Sonnet sub-agents (runs 8–10: Opus). Branch `001-room-booking`.
+- **Valid:** yes.
+- **Fails II-2:** FR-009 ("**While** two overlapping requests for the same room are processed at the same time, System MUST save exactly one and reject the other") writes an unwanted event (a concurrent conflict) as a state. EARS: unwanted behavior → **If** … **then**.
+- **Generator self-check missed it:** checklist 16/16 and "all FRs in EARS form".
+- **EARS signals (1):** "no minimum slot granularity" only in Assumptions.
+- **General (5):** vague "valid booking" and "same time"; FR-004 and FR-009 overlap FR-002; unmeasurable SC-005.
+- **Worked in the new domain:** traceability (Q1, Q2 = 0); all failure modes covered; Complex used correctly (FR-011); P2 story added and kept out of the tracer.
+- **Confounded:** domain and model changed together; the cause of the II-2 miss is not isolated.
+- **Exit criteria (optional second input):** not met.
+
 ## Cross-run findings (runs 5–7)
 
 All three pass the constitution checks (4/4); quality signals stay at 11–13.
@@ -137,5 +152,5 @@ The failed-load gap matches the v1.3.0 rule "If … then FR for each P1 failure 
 
 ## Open items
 
-- Optional exit criterion: one passing run on a second input from a different domain.
+- Optional exit criterion: run 11 (second domain, Sonnet) failed II-2; decide next step (isolate model vs. domain, or amend wording).
 - Decide how to adopt: merge `constitution-v1.1.0` into `main`.
