@@ -95,7 +95,7 @@ No deviations.
 | I. Tracer-First | Pass | P1 builds every layer once; P2 and P3 extend the same pages, crates, and tables |
 | II. Traceable Requirements | Pass | 29 FRs, all with scenarios; every P1 fault (invalid input, not found, save and load failures, duplicates, concurrent adds, full list, rate limit) has an **If** … **then** FR |
 | III. Test-First | Pass | One test level per layer (research R14); acceptance tests named after scenarios; clocks and ID generators injected |
-| IV. Layered Architecture | Pass | Crates `domain`, `features`, `repository`, `api`; UI uses only the public API; newtypes for IDs, titles, versions |
+| IV. Layered Architecture | Pass | Crates `domain`, `features`, `repository`, `api`, plus `testkit` (test-only, dev-dependency; checked by `scripts/check-layers.sh`); UI uses only the public API; newtypes for IDs, titles, versions |
 | Standards: IDs | Pass | Task IDs UUIDv7 (default); list IDs UUIDv4, because list addresses act as access secrets (FR-022, research R1) |
 | V. Formally Verified Domain | Pass | Model written in this plan; invariants I1–I8 each map to an FR and a property test in the domain or, for storage invariants (I4–I6), the repository ([data-model.md](data-model.md#invariants)); 2 clients; bounded constants; deadlock checking on |
 | VI. Contract-First API | Pass | `/api/v1`; RFC 9457 problems; `ETag` on read, `If-Match` on status write, `412`/`428`; `Idempotency-Key` on every write; unknown fields rejected; generated UI client. No collection endpoint exists: a list's tasks are embedded and capped at 100 (`maxItems`), so cursor pagination does not apply |
@@ -148,8 +148,7 @@ crates/
 │   │   ├── task_list.rs       # TaskList, MAX_TASKS, add_task, can_add
 │   │   ├── task.rs            # Task, TaskStatus, Version, change_status
 │   │   ├── ports.rs           # TaskListRepository, Clock, ListIdGenerator, TaskIdGenerator
-│   │   ├── errors.rs
-│   │   └── testing.rs         # feature `testing`: test-data builders, proptest strategies
+│   │   └── errors.rs
 │   └── tests/properties.rs    # proptest: I1–I9
 ├── features/                  # depends on domain only
 │   ├── src/
@@ -171,17 +170,20 @@ crates/
 │   ├── seeds/demo.sql         # dev profile only
 │   ├── .sqlx/                 # committed offline query metadata
 │   └── tests/                 # testcontainers: concurrency, idempotency, CAS, SC-007
-└── api/                       # HTTP adapter + composition root (binary "tasklists")
-    ├── src/
-    │   ├── main.rs            # serve | healthcheck subcommands
-    │   ├── config.rs          # Config (research R12)
-    │   ├── app.rs             # router, middleware stack
-    │   ├── routes/{lists,tasks,health}.rs
-    │   ├── problem.rs  problem_types.rs
-    │   ├── rate_limit.rs      # sliding-window log (research R5)
-    │   ├── static_files.rs    # precompressed UI, SPA fallback, cache headers, CSP
-    │   └── telemetry.rs       # JSON logs, request ID, metrics
-    └── tests/                 # HTTP tests, OpenAPI ↔ domain limits test
+├── api/                       # HTTP adapter + composition root (binary "tasklists")
+│   ├── src/
+│   │   ├── main.rs            # serve | healthcheck subcommands
+│   │   ├── config.rs          # Config (research R12)
+│   │   ├── app.rs             # router, middleware stack
+│   │   ├── routes/{lists,tasks,health}.rs
+│   │   ├── problem.rs  problem_types.rs
+│   │   ├── rate_limit.rs      # sliding-window log (research R5)
+│   │   ├── static_files.rs    # precompressed UI, SPA fallback, cache headers, CSP
+│   │   └── telemetry.rs       # JSON logs, request ID, metrics
+│   └── tests/                 # HTTP tests, OpenAPI ↔ domain limits test
+└── testkit/                   # test support only (dev-dependency); not a layer
+    ├── Cargo.toml             # publish = false; depends on domain, proptest
+    └── src/lib.rs             # builders a_list(), a_task(), …; proptest strategies
 
 ui/
 ├── package.json  package-lock.json  svelte.config.js  vite.config.ts  tsconfig.json
