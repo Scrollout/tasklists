@@ -27,7 +27,7 @@ This file is a status table, not a requirements-quality checklist: it has no che
 
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
-| V1.2.1 | Context-relevant output encoding (HTML, headers) | Met | UI text is rendered only through Svelte interpolation (escaped); `{@html}` fails lint via `svelte/no-at-html-tags` in `svelte.configs.recommended` (`ui/eslint.config.js:22`); headers are built with typed `HeaderValue` (`crates/api/src/app.rs:133`) |
+| V1.2.1 | Context-relevant output encoding (HTML, headers) | Met | UI text is rendered only through Svelte interpolation (escaped); `{@html}` fails lint via `svelte/no-at-html-tags` in `svelte.configs.recommended` (`ui/eslint.config.js:22`); headers are built with typed `HeaderValue` (`crates/api/src/app.rs:187`) |
 | V1.2.2 | URL-encode untrusted data; only safe URL protocols | Met | API paths are built by `openapi-fetch` from typed path parameters (`ui/src/lib/api/client.ts:80`), which applies `encodeURIComponent`; the UI renders no user-supplied URLs |
 | V1.2.3 | Encode when building JavaScript or JSON | Met | All JSON bodies are serialized by `serde_json` from DTOs (`crates/api/src/dto.rs:44`, `crates/api/src/dto.rs:56`); `crates/api/tests/dto.rs` |
 | V1.2.4 | Parameterized database queries | Met | Every query is a file in `crates/repository/queries/` with `$n` parameters; no `format!` in `crates/repository/src/`; only `repository` may depend on `sqlx` (`deny.toml` bans, Principle IX) |
@@ -49,20 +49,20 @@ This file is a status table, not a requirements-quality checklist: it has no che
 
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
-| V3.2.1 | Prevent rendering content in the wrong context | Met | `/api` responses add `sandbox` to the CSP (`sandbox_api`, `crates/api/src/app.rs:107`); test `api_responses_are_sandboxed_and_the_ui_is_not` (`crates/api/tests/static_files.rs:206`) → T148 |
+| V3.2.1 | Prevent rendering content in the wrong context | Met | `/api` responses add `sandbox` to the CSP (`sandbox_api`, `crates/api/src/app.rs:109`); test `api_responses_are_sandboxed_and_the_ui_is_not` (`crates/api/tests/static_files.rs:206`) → T148 |
 | V3.2.2 | Text rendered with safe functions | Met | Svelte text interpolation sets text nodes; `{@html}` is a lint error (`ui/eslint.config.js:22`, `just lint`) |
 | V3.3.1 | Cookies use `Secure` and a `__Host-`/`__Secure-` prefix | Not applicable | The application sets no cookies (no `Set-Cookie` in `crates/api/src/`); "Your lists" uses `localStorage` |
-| V3.4.1 | HSTS header, max-age ≥ 1 year | Met | `Strict-Transport-Security: max-age=31536000` on every response (`crates/api/src/app.rs:36`, `:191`); checked by `assert_security_headers` (`crates/api/tests/static_files.rs:34`); no `includeSubDomains` or `preload` until a domain exists → T143 |
-| V3.4.2 | CORS `Access-Control-Allow-Origin` fixed or allowlisted | Met | No CORS layer in the router (`crates/api/src/app.rs:117`); single origin by design (`specs/001-tasklists-tracer/research.md`, R9 rationale: "one origin, no CORS") |
+| V3.4.1 | HSTS header, max-age ≥ 1 year | Met | `Strict-Transport-Security: max-age=31536000` on every response (`crates/api/src/app.rs:36`, `:195`); checked by `assert_security_headers` (`crates/api/tests/static_files.rs:34`); no `includeSubDomains` or `preload` until a domain exists → T143 |
+| V3.4.2 | CORS `Access-Control-Allow-Origin` fixed or allowlisted | Met | No CORS layer in the router (`crates/api/src/app.rs:137`); single origin by design (`specs/001-tasklists-tracer/research.md`, R9 rationale: "one origin, no CORS") |
 | V3.5.1 | Anti-forgery if CORS preflight is not relied on | Not applicable | The application relies on the CORS preflight; see V3.5.2 |
 | V3.5.2 | Sensitive calls cannot avoid a CORS preflight | Met | Every write requires the non-safelisted `Idempotency-Key` header (`crates/api/tests/lists_http.rs:120`, `crates/api/tests/status_http.rs:282`); status changes also require `If-Match` (`crates/api/tests/status_http.rs:229`); no CORS headers allow the preflight (V3.4.2) |
-| V3.5.3 | Sensitive functions use non-safe HTTP methods | Met | Writes are `POST` and `PUT` only; `GET` only reads (`crates/api/src/app.rs:93`) |
+| V3.5.3 | Sensitive functions use non-safe HTTP methods | Met | Writes are `POST` and `PUT` only; `GET` only reads (`crates/api/src/app.rs:140`) |
 
 ## V4 API and Web Service
 
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
-| V4.1.1 | `Content-Type` matches content, with charset for text types | Met | HTML is `text/html; charset=utf-8` (`html_charset`, `crates/api/src/static_files.rs:126`), `/metrics` is `text/plain; version=0.0.4; charset=utf-8` (`crates/api/src/telemetry.rs:155`); JSON is UTF-8 by definition; tests `html_responses_declare_utf8` (`crates/api/tests/static_files.rs:192`), `the_metrics_listener_serves_only_metrics_as_utf8_text` (`crates/api/tests/metrics.rs:194`) → T146 |
+| V4.1.1 | `Content-Type` matches content, with charset for text types | Met | HTML is `text/html; charset=utf-8` (`html_charset`, `crates/api/src/static_files.rs:126`), `/metrics` is `text/plain; version=0.0.4; charset=utf-8` (`crates/api/src/telemetry.rs:155`); JSON is UTF-8 by definition; tests `html_responses_declare_utf8` (`crates/api/tests/static_files.rs:192`), `the_metrics_listener_serves_only_metrics_as_utf8_text` (`crates/api/tests/metrics.rs:196`) → T146 |
 | V4.4.1 | WebSocket over TLS | Not applicable | No WebSockets; live updates are out of scope (spec, Assumptions) |
 
 ## V5 File Handling
@@ -108,7 +108,7 @@ This file is a status table, not a requirements-quality checklist: it has no che
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
 | V8.1.1 | Documented function- and data-level access rules | Met | `specs/001-tasklists-tracer/spec.md` FR-021 (anyone with a list's address may view and change it), FR-022 (random, unguessable address); `specs/001-tasklists-tracer/plan.md:65` |
-| V8.2.1 | Function-level access restricted to permitted consumers | Met | `/metrics` is served only on the internal listener (`metrics_router`, `crates/api/src/app.rs:102`; `crates/api/src/server.rs:127`), default `127.0.0.1:9090` (`crates/api/src/config.rs:83`); compose publishes only 8080; the public port answers 404 (`the_public_listener_does_not_serve_metrics`, `crates/api/tests/metrics.rs:179`); research R13 states who may read it → T144 |
+| V8.2.1 | Function-level access restricted to permitted consumers | Met | `/metrics` is served only on the internal listener (`metrics_router`, `crates/api/src/app.rs:104`; `crates/api/src/server.rs:127`), default `127.0.0.1:9090` (`crates/api/src/config.rs:83`); compose publishes only 8080; the public router reserves `/metrics` as `404`, so the UI fallback never answers it (`crates/api/src/app.rs:157`; `the_public_listener_does_not_serve_metrics` with a UI build, `crates/api/tests/metrics.rs:181`); research R13 states who may read it → T144 |
 | V8.2.2 | Data-level access restricted (IDOR, BOLA) | Met | Tasks are read and changed only together with their list ID (`crates/repository/queries/select_task.sql`, `crates/repository/queries/update_task_status.sql`: `AND list_id = $2`); a task addressed under another list is `404` (`crates/api/tests/status_http.rs:325`); random addresses open no list (`crates/repository/tests/address_guessing.rs:17`, SC-007) |
 | V8.3.1 | Authorization enforced at a trusted service layer | Met | Same evidence as V8.2.2: the list-ID scope is enforced in the repository queries, not in the UI |
 
