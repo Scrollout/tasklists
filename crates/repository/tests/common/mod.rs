@@ -80,10 +80,9 @@ async fn migrated(url: String) -> Database {
     db
 }
 
-/// A migrated database on one container shared by every test in this binary. Tests use their
-/// own lists and keys, so they share no rows.
-pub async fn shared_db() -> Database {
-    static SHARED: tokio::sync::OnceCell<(ContainerAsync<Postgres>, Database)> =
+/// The container shared by every test in this binary: its URL and a migrated pool.
+async fn shared() -> &'static (ContainerAsync<Postgres>, Database, String) {
+    static SHARED: tokio::sync::OnceCell<(ContainerAsync<Postgres>, Database, String)> =
         tokio::sync::OnceCell::const_new();
     SHARED
         .get_or_init(|| async {
@@ -93,11 +92,20 @@ pub async fn shared_db() -> Database {
                 .await
                 .unwrap();
             let db = migrated(url(port)).await;
-            (container, db)
+            (container, db, url(port))
         })
         .await
-        .1
-        .clone()
+}
+
+/// A migrated database on one container shared by every test in this binary. Tests use their
+/// own lists and keys, so they share no rows.
+pub async fn shared_db() -> Database {
+    shared().await.1.clone()
+}
+
+/// The connection URL of [`shared_db`], for tests that need their own connection settings.
+pub async fn shared_db_url() -> String {
+    shared().await.2.clone()
 }
 
 /// A database on its own container that a test can stop and restart. Used only by
