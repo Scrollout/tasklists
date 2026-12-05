@@ -29,6 +29,7 @@ mutation_min := "80"
 mutants_jobs := "4"
 # UI initial JavaScript budget (Principle VII): 50 KB gzip.
 ui_js_budget_bytes := "51200"
+sonar_scanner_image := "sonarsource/sonar-scanner-cli@sha256:8bb84373f00346f9a579adb7ccb2999f8cd050ab7167fa9ae08a16069de03c84"
 lhci_image := "patrickhulce/lhci-client@sha256:7ee0fbc12ccff6b399eb0a0c3ffaf944a67ad1a9dc71819235545cdfe2f9ea1b"
 compose_network := "tasklists_default"
 perf_api_url := "http://localhost:8080/api/v1"
@@ -188,6 +189,30 @@ e2e-pseudo *args: env-file
     docker compose stop api
     docker compose --profile test up -d --wait api-test db
     cd ui && E2E_LANG=en-XA npx playwright test pseudo-locale "$@"
+
+# Optional SonarQube scan (not a CI gate): UI and Rust coverage, ESLint and Clippy reports, then
+# the scanner.
+# Needs SONAR_HOST_URL; the token comes from SONAR_TOKEN or ~/.config/tasklists/sonar-token.
+# The repository is mounted at the same path, so report paths match inside the container.
+sonar:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    : "${SONAR_HOST_URL:?set SONAR_HOST_URL, e.g. http://sonarqube.local:9000}"
+    token="${SONAR_TOKEN:-$(cat "$HOME/.config/tasklists/sonar-token")}"
+    rm -rf target/sonar && mkdir -p target/sonar
+    (cd ui && npx vitest run --coverage --coverage.reportsDirectory=../target/sonar/coverage)
+    # ESLint exits 1 when it reports problems (imported as issues) and 2 when it fails.
+    (cd ui && npx eslint . --format json --output-file ../target/sonar/eslint.json) || [[ $? -eq 1 ]]
+    # Rust (community-rust plugin): Clippy with the repo lint config, reported, not denied, so
+    # every finding reaches SonarQube; line coverage from all crate tests except testkit.
+    cargo clippy --workspace --all-targets --message-format=json > target/sonar/clippy.json
+    trap 'docker ps -aq --filter label=tasklists.test | xargs -r docker rm -f >/dev/null' EXIT
+    cargo llvm-cov --workspace --exclude testkit --lcov --output-path target/sonar/rust.lcov
+    # Rootless Docker maps container root to the current user, so the scanner can write its
+    # work and cache folders under target/sonar.
+    docker run --rm --user 0:0 -e SONAR_HOST_URL -e SONAR_TOKEN="$token" \
+        -e SONAR_USER_HOME="$PWD/target/sonar/home" -v "$PWD":"$PWD" -w "$PWD" \
+        {{sonar_scanner_image}} -Dsonar.projectBaseDir="$PWD" -Dsonar.working.directory=target/sonar/scannerwork
 
 # CI gate 9: resource budgets and load tests (Principle VII, SC-002, SC-003; perf profile).
 # Results go to target/perf/summary.json and are compared with the `main` baseline, which CI

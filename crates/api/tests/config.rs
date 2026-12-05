@@ -107,6 +107,7 @@ const CONFIG_ERROR_EXIT_CODE: i32 = 2;
 fn binary_exits_with_code_2_on_config_error() {
     let output = Command::new(assert_cmd::cargo::cargo_bin!("tasklists"))
         .env_clear()
+        .envs(common::coverage_env())
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(CONFIG_ERROR_EXIT_CODE));
@@ -118,6 +119,7 @@ fn binary_exits_with_code_2_naming_database_url_when_the_url_does_not_parse() {
     // The scheme is right, but the password holds unescaped `/`, `?` and `#`.
     let output = Command::new(assert_cmd::cargo::cargo_bin!("tasklists"))
         .env_clear()
+        .envs(common::coverage_env())
         .env(
             "DATABASE_URL",
             "postgres://tasklists:pa/ss?w#rd@db:5432/tasklists",

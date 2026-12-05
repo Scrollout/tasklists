@@ -8,5 +8,12 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.ts'],
     setupFiles: ['tests/setup.ts'],
+    // Used only with `--coverage` (`just sonar`); `npm test` does not measure coverage.
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      include: ['src/**/*.ts'],
+      exclude: ['src/lib/generated/**', 'src/lib/paraglide/**'],
+    },
   },
 });

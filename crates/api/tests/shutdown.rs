@@ -34,6 +34,7 @@ async fn sigterm_drains_in_flight_requests_then_exits() {
 
     let mut child = Command::new(assert_cmd::cargo::cargo_bin!("tasklists"))
         .env_clear()
+        .envs(common::coverage_env())
         .env("DATABASE_URL", &postgres.url)
         .env("LISTEN_ADDR", &listen)
         .env("STATIC_DIR", dir.path())

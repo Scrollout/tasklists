@@ -26,6 +26,14 @@ pub const CONTAINER_LABEL: (&str, &str) = ("tasklists.test", "api");
 pub const UNREACHABLE_DATABASE_URL: &str = "postgres://postgres:postgres@127.0.0.1:1/postgres";
 
 /// `Config` from only the given variables (plus nothing from the real environment).
+/// Variables a child process needs so its coverage is counted: `LLVM_PROFILE_FILE` under
+/// `cargo llvm-cov`, none otherwise. Tests that clear the environment pass these on.
+pub fn coverage_env() -> Vec<(String, String)> {
+    std::env::vars()
+        .filter(|(name, _)| name == "LLVM_PROFILE_FILE")
+        .collect()
+}
+
 pub fn config_from(vars: &[(&str, &str)]) -> Config {
     Config::from_vars(vars.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))).unwrap()
 }

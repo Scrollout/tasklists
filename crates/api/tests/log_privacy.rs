@@ -35,6 +35,7 @@ async fn request_logs_never_contain_a_list_id() {
     let listen = format!("127.0.0.1:{port}");
     let mut child = Command::new(assert_cmd::cargo::cargo_bin!("tasklists"))
         .env_clear()
+        .envs(common::coverage_env())
         .env("DATABASE_URL", &postgres.url)
         .env("LISTEN_ADDR", &listen)
         .env("STATIC_DIR", dir.path())
@@ -124,4 +125,22 @@ async fn request_logs_never_contain_a_list_id() {
         lines.iter().any(|line| line.contains(LIST_ROUTE)),
         "the span records the route template"
     );
+    stop(&mut child).await;
+}
+
+/// Stops the server with SIGTERM, not the SIGKILL of `kill_on_drop`: a killed process writes
+/// no coverage data.
+async fn stop(child: &mut tokio::process::Child) {
+    let pid = child.id().unwrap().to_string();
+    let signalled = Command::new("kill")
+        .args(["-TERM", &pid])
+        .status()
+        .await
+        .unwrap();
+    assert!(signalled.success());
+    let status = tokio::time::timeout(WAIT, child.wait())
+        .await
+        .expect("server stops after SIGTERM")
+        .unwrap();
+    assert!(status.success(), "exit status {status}");
 }
