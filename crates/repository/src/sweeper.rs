@@ -39,7 +39,10 @@ pub async fn sweep_batch(
     .execute(db.pool())
     .await
     .map(|result| result.rows_affected())
-    .map_err(|_| StorageUnavailable)
+    .map_err(|error| {
+        tracing::error!(%error, "idempotency sweep batch failed");
+        StorageUnavailable
+    })
 }
 
 /// Deletes every key created before `clock.now() − ttl`, one batch at a time; returns how many.
@@ -73,6 +76,7 @@ pub async fn run(db: Database, clock: Arc<dyn Clock>, settings: SweepSettings) {
     loop {
         ticks.tick().await;
         // A failed sweep leaves keys for the next tick; nothing else depends on it.
+        // `sweep_batch` already logged the cause.
         let _ = sweep_expired(&db, clock.as_ref(), settings.ttl, settings.batch_size).await;
     }
 }

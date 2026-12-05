@@ -5,6 +5,7 @@
 //     this script and passed in START_READY_MS
 // Runs first in `just perf`, on a freshly started API, so the idle RSS is really idle.
 import { check } from 'k6';
+import exec from 'k6/execution';
 import { Trend } from 'k6/metrics';
 import {
   HTTP_CREATED,
@@ -17,12 +18,21 @@ import {
 } from './lib/api.js';
 
 const REQUESTS_PER_SECOND = 500;
-const LOAD_DURATION = '30s';
+const LOAD_SECONDS = 30;
+const LOAD_DURATION = `${LOAD_SECONDS}s`;
 /** Share of reads in the mixed load; the rest add tasks. */
 const READ_SHARE = 0.8;
+/** Every WRITE_PERIOD-th iteration adds a task, so the write count is fixed, not random. */
+const WRITE_PERIOD = Math.round(1 / (1 - READ_SHARE));
 /** Lists read and written during the load, each seeded with some tasks. */
 const LISTS = 50;
 const SEEDED_TASKS_PER_LIST = 10;
+/**
+ * The most tasks a list holds (FR-023), read from the API contract that the Rust test
+ * `limits_match_openapi` ties to the domain constant. compose.yaml mounts openapi/ at /openapi.
+ */
+const OPENAPI_SPEC = open('/openapi/openapi.yaml');
+const MAX_TASKS_PER_LIST = Number(/tasks:\s*\n\s*type: array[\s\S]*?maxItems: (\d+)/.exec(OPENAPI_SPEC)?.[1]);
 /** Pre-allocated and maximum VUs for the constant arrival rate. */
 const PRE_ALLOCATED_VUS = 100;
 const MAX_VUS = 300;
@@ -75,6 +85,12 @@ export const options = {
 };
 
 export function setup() {
+  // Writes go round-robin over the lists, so no list can reach its limit (list-full).
+  const writes = Math.ceil((REQUESTS_PER_SECOND * LOAD_SECONDS) / WRITE_PERIOD) + 1;
+  const tasksPerList = SEEDED_TASKS_PER_LIST + Math.ceil(writes / LISTS);
+  if (!(tasksPerList <= MAX_TASKS_PER_LIST)) {
+    throw new Error(`load adds up to ${tasksPerList} tasks per list; the limit is ${MAX_TASKS_PER_LIST}`);
+  }
   rssIdle.add(residentMemoryBytes());
   startReady.add(Number(__ENV.START_READY_MS));
   const lists = [];
@@ -87,11 +103,13 @@ export function setup() {
 }
 
 export function mixed(data) {
-  const listId = data.lists[Math.floor(Math.random() * data.lists.length)];
-  if (Math.random() < READ_SHARE) {
-    check(getList(listId), { 'list read': (r) => r.status === HTTP_OK });
-  } else {
+  const iteration = exec.scenario.iterationInTest;
+  if (iteration % WRITE_PERIOD === WRITE_PERIOD - 1) {
+    const listId = data.lists[Math.floor(iteration / WRITE_PERIOD) % data.lists.length];
     check(addTask(listId, randomAddress()), { 'task added': (r) => r.status === HTTP_CREATED });
+  } else {
+    const listId = data.lists[Math.floor(Math.random() * data.lists.length)];
+    check(getList(listId), { 'list read': (r) => r.status === HTTP_OK });
   }
 }
 

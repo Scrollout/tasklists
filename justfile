@@ -167,7 +167,7 @@ image-check:
     echo "image size: $size bytes (budget {{image_budget_bytes}})"
     [[ "$size" -le {{image_budget_bytes}} ]]
     sock="${DOCKER_HOST#unix://}"
-    docker run --rm -v "$sock":/var/run/docker.sock {{trivy_image}} image --quiet --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed {{api_image}}
+    docker run --rm -v "$sock":/var/run/docker.sock {{trivy_image}} image --quiet --exit-code 1 --severity HIGH,CRITICAL {{api_image}}
     docker run --rm -v "$sock":/var/run/docker.sock -v "$PWD/tests/container":/tests:ro {{structure_test_image}} test --image {{api_image}} --config /tests/structure-test.yaml
 
 # CI gate 7: Schemathesis against the running container (contract profile).

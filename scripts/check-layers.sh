@@ -7,7 +7,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 fail=0
-deps() { cargo tree --offline -p "$1" -e normal --prefix none --format '{p}' 2>/dev/null | awk '{print $1}' | sort -u; }
+# Normal (non-dev) dependency names per crate. Collected in the main shell so a `cargo tree`
+# failure aborts the gate: an empty list must never read as "no banned dependency".
+declare -A tree
+for crate in domain features repository api; do
+    out=$(cargo tree --offline -p "$crate" -e normal --prefix none --format '{p}') || {
+        echo "check-layers: 'cargo tree -p $crate' failed" >&2
+        exit 2
+    }
+    tree[$crate]=$(awk '{print $1}' <<<"$out" | sort -u)
+done
+deps() { printf '%s\n' "${tree[$1]}"; }
 
 for banned in tokio sqlx axum proptest; do
     if deps domain | grep -qx "$banned"; then

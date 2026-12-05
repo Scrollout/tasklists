@@ -24,9 +24,11 @@ pub struct PgTaskListRepository {
     pool: PgPool,
 }
 
-/// Any database error means nothing was stored or loaded (research R8).
+/// Any database error means nothing was stored or loaded (research R8). The cause is logged so
+/// operators can tell a lost privilege from an outage; it carries no list ID or title (FR-022).
 #[allow(clippy::needless_pass_by_value)] // Used as `map_err(storage_unavailable)`.
-fn storage_unavailable(_: sqlx::Error) -> StorageUnavailable {
+fn storage_unavailable(error: sqlx::Error) -> StorageUnavailable {
+    tracing::error!(%error, "storage request failed");
     StorageUnavailable
 }
 

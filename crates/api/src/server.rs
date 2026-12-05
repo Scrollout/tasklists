@@ -28,7 +28,9 @@ use crate::telemetry;
 /// Why the server stopped with an error.
 #[derive(Debug, Error)]
 pub enum RunError {
-    #[error("invalid database URL")]
+    #[error(
+        "DATABASE_URL: invalid database URL; percent-encode special characters in the user and password"
+    )]
     DatabaseUrl(#[from] repository::InvalidDatabaseUrl),
     #[error(transparent)]
     Migration(#[from] repository::MigrationFailed),

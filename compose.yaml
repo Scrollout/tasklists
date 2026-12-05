@@ -35,7 +35,10 @@ x-api: &api
 # Every API variable passes through from .env unchanged. Unset or empty means "use the default",
 # and defaults live only in the API's Config (constitution Principle IX).
 x-api-env: &api-env
-  DATABASE_URL: postgres://tasklists:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}@db:5432/tasklists
+  # The password travels as PGPASSWORD (read by the Postgres client library), never inside the
+  # URL, so any character works: a `/`, `?`, `#` or `%` in a URL would break parsing.
+  DATABASE_URL: postgres://tasklists@db:5432/tasklists
+  PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
   LISTEN_ADDR: ${LISTEN_ADDR:-}
   STATIC_DIR: ${STATIC_DIR:-}
   DB_POOL_MAX: ${DB_POOL_MAX:-}
@@ -160,6 +163,7 @@ services:
       BASE_URL: http://api-test:8080
     volumes:
       - ./tests/load:/scripts:ro
+      - ./openapi:/openapi:ro
 
   # --- Profile tlc: TLA+ model checker (Principle V). tla2tools.jar is fetched by `just tlc`.
   tlc:

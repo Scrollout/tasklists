@@ -38,7 +38,11 @@ fn main() -> ExitCode {
             Err(error) => {
                 tracing::error!(%error, "server failed");
                 eprintln!("{error}");
-                ExitCode::FAILURE
+                match error {
+                    // A bad DATABASE_URL is a configuration error (research R12).
+                    server::RunError::DatabaseUrl(_) => ExitCode::from(CONFIG_ERROR),
+                    _ => ExitCode::FAILURE,
+                }
             }
         },
         Some("healthcheck") => {

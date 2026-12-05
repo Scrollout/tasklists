@@ -112,3 +112,21 @@ fn binary_exits_with_code_2_on_config_error() {
     assert_eq!(output.status.code(), Some(CONFIG_ERROR_EXIT_CODE));
     assert!(String::from_utf8_lossy(&output.stderr).contains("DATABASE_URL"));
 }
+
+#[test]
+fn binary_exits_with_code_2_naming_database_url_when_the_url_does_not_parse() {
+    // The scheme is right, but the password holds unescaped `/`, `?` and `#`.
+    let output = Command::new(assert_cmd::cargo::cargo_bin!("tasklists"))
+        .env_clear()
+        .env(
+            "DATABASE_URL",
+            "postgres://tasklists:pa/ss?w#rd@db:5432/tasklists",
+        )
+        .env("LISTEN_ADDR", "127.0.0.1:0")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(CONFIG_ERROR_EXIT_CODE));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("DATABASE_URL"), "stderr: {stderr}");
+    assert!(!stderr.contains("pa/ss"), "password in stderr: {stderr}");
+}

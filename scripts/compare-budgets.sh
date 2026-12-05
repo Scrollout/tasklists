@@ -21,7 +21,7 @@ report=$(jq -n -r --slurpfile cur "$current" --slurpfile base "$baseline" --argj
   | [ $c | to_entries[]
       | select(.value.value != null and ($b[.key].value // null) != null and $b[.key].value != 0)
       | .key as $k | .value.value as $now | $b[$k].value as $was | .value.better as $better
-      | (if $better == "higher" then ($was - $now) else ($now - $was) end) / $was * 100 as $worse
+      | ((if $better == "higher" then ($was - $now) else ($now - $was) end) / $was * 100) as $worse
       | { key: $k, was: $was, now: $now, worse: $worse, failed: ($worse > $max) } ]
   | (.[] | "\(if .failed then "REGRESSION" else "ok" end)\t\(.key)\tmain \(.was)\tnow \(.now)\t\((.worse * 10 | round) / 10)% worse"),
     (if any(.[]; .failed) then "budget comparison: regression over \($max)% against main" else "budget comparison: no regression over \($max)%" end)
