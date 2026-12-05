@@ -72,7 +72,7 @@ Dockerfile); evergreen desktop and mobile browsers
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitution v3.3.2. Result before research: **pass**. Result after design: **pass**.
+Constitution v3.3.3. Result before research: **pass**. Result after design: **pass**.
 No deviations.
 
 ### Required per-feature confirmations (Development Workflow & Quality Gates)
