@@ -47,17 +47,22 @@ impl Version {
     /// The version of a new task.
     pub const INITIAL: Self = Self(NonZeroU32::MIN);
 
-    /// The largest version. Mirrored in OpenAPI `maximum` of `Task.version` and in the
-    /// `If-Match` pattern.
-    pub const MAX: Self = Self(NonZeroU32::MAX);
+    /// The largest version: the largest value storage holds (`i32::MAX`, a PostgreSQL
+    /// `integer`). Mirrored in OpenAPI `maximum` of `Task.version` and in the `If-Match`
+    /// pattern.
+    pub const MAX: Self =
+        Self(NonZeroU32::new(i32::MAX.unsigned_abs()).expect("i32::MAX is positive"));
 
     /// A version from a positive integer.
     ///
     /// # Errors
     ///
-    /// [`InvalidVersion`] if `value` is 0.
+    /// [`InvalidVersion`] if `value` is 0 or above [`Self::MAX`].
     pub fn new(value: u32) -> Result<Self, InvalidVersion> {
-        NonZeroU32::new(value).map(Self).ok_or(InvalidVersion)
+        NonZeroU32::new(value)
+            .filter(|value| *value <= Self::MAX.0)
+            .map(Self)
+            .ok_or(InvalidVersion)
     }
 
     /// The version number.
@@ -69,6 +74,9 @@ impl Version {
     /// The version after one more accepted change, or `None` after [`Self::MAX`].
     #[must_use]
     pub const fn next(self) -> Option<Self> {
+        if self.0.get() >= Self::MAX.0.get() {
+            return None;
+        }
         match self.0.checked_add(1) {
             Some(next) => Some(Self(next)),
             None => None,

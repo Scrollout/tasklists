@@ -17,7 +17,7 @@ pub struct InvalidId;
 #[error("invalid idempotency key")]
 pub struct InvalidIdempotencyKey;
 
-/// A version is not a positive integer.
+/// A version is not an integer from 1 to `Version::MAX`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 #[error("invalid version")]
 pub struct InvalidVersion;

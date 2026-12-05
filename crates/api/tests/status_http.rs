@@ -9,6 +9,7 @@ use common::{
     Injected, TestServer, client, empty_static_dir, key, problem, shared_database_url,
     start_migrated_postgres, state, test_config,
 };
+use domain::Version;
 use serde_json::{Value, json};
 use testkit::{list_title_text, task_title_text};
 
@@ -241,7 +242,8 @@ async fn malformed_if_match_is_400() {
         "\"-1\"".to_owned(),
         "\"\"".to_owned(),
         "\"x\"".to_owned(),
-        format!("\"{}\"", u64::from(u32::MAX) + 1),
+        format!("\"{}\"", u64::from(Version::MAX.get()) + 1),
+        format!("\"{}\"", u32::MAX),
         format!("\"{version}\", \"{version}\""),
         "*".to_owned(),
     ];

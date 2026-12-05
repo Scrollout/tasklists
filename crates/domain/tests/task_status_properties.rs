@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use domain::{StaleVersion, Task, TaskStatus, Version};
+use domain::{InvalidVersion, StaleVersion, Task, TaskStatus, Version};
 use proptest::prelude::*;
 use testkit::{a_task, an_instant};
 use time::Duration;
@@ -145,5 +145,16 @@ fn us2_05_change_and_change_back_then_stale_change_is_rejected() {
 #[test]
 fn next_version_is_one_more_and_never_wraps() {
     assert_eq!(Version::INITIAL.next().map(Version::get), Some(2));
-    assert_eq!(Version::new(u32::MAX).unwrap().next(), None);
+    let before_max = Version::new(Version::MAX.get() - 1).unwrap();
+    assert_eq!(before_max.next(), Some(Version::MAX));
+    assert_eq!(Version::MAX.next(), None);
+}
+
+/// Versions stop at what the `tasks.version` `integer` column holds (data-model `Version`).
+#[test]
+fn version_range_matches_storage() {
+    assert_eq!(i32::try_from(Version::MAX.get()), Ok(i32::MAX));
+    assert_eq!(Version::new(0), Err(InvalidVersion));
+    assert_eq!(Version::new(Version::MAX.get() + 1), Err(InvalidVersion));
+    assert_eq!(Version::new(u32::MAX), Err(InvalidVersion));
 }

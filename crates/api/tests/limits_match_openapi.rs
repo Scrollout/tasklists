@@ -4,6 +4,9 @@ use domain::{ListTitle, TaskList, TaskTitle, Version};
 use regex::Regex;
 use serde_yaml::Value;
 
+/// Base of the decimal digits in the `If-Match` pattern.
+const DECIMAL_BASE: u64 = 10;
+
 fn openapi() -> Value {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../openapi/openapi.yaml");
     serde_yaml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
@@ -73,7 +76,18 @@ fn if_match_pattern_spans_exactly_the_version_range() {
     for accepted in [min, min + 1, max / 2, max - 1, max] {
         assert!(pattern.is_match(&quoted(accepted)), "{accepted}");
     }
-    for rejected in [min - 1, max + 1, max * 2] {
+    for rejected in [min - 1, max + 1, max * 2, u64::from(u32::MAX)] {
         assert!(!pattern.is_match(&quoted(rejected)), "{rejected}");
+    }
+    // Each alternative of the pattern bounds one digit of `max`: step past each digit.
+    let mut step = 1;
+    while step <= max {
+        assert!(
+            pattern.is_match(&quoted(max - step + 1)),
+            "{}",
+            max - step + 1
+        );
+        assert!(!pattern.is_match(&quoted(max + step)), "{}", max + step);
+        step *= DECIMAL_BASE;
     }
 }
