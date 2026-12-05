@@ -93,6 +93,23 @@ describe('TaskItem', () => {
     const checkbox = checkboxFor(current);
     expect(checkbox.checked).toBe(true);
     expect(describedText(checkbox)).toContain(m.changed_by_another_user());
+    // SC-005: the notice says what to do next.
+    expect(m.changed_by_another_user()).toContain('Change it again');
+    expect(screen.queryByRole('button', { name: m.try_again() })).toBeNull();
+  });
+
+  it('on 404 task-not-found keeps the previous status and says to reload the list', async () => {
+    stubFetch(() => problemResponse('task-not-found', HTTP_STATUS.notFound));
+    const open = aTask();
+    const { onChanged } = setup(open);
+    await userEvent.click(checkboxFor(open));
+    await screen.findByText(m.task_not_found());
+    expect(screen.queryByText(m.request_rejected())).toBeNull();
+    // SC-005: the message says what to do next.
+    expect(m.task_not_found()).toContain('Reload the list');
+    expect(onChanged).not.toHaveBeenCalled();
+    expect(checkboxFor(open).checked).toBe(false);
+    expect(describedText(checkboxFor(open))).toContain(m.task_not_found());
     expect(screen.queryByRole('button', { name: m.try_again() })).toBeNull();
   });
 

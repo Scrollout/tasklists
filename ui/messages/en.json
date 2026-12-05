@@ -27,6 +27,7 @@
   "task_added": "Task added.",
   "mark_done": "Mark “{title}” as done",
   "mark_open": "Mark “{title}” as open",
-  "changed_by_another_user": "Another user changed this task. It now shows its current status.",
+  "changed_by_another_user": "Another user changed this task. It now shows its current status. Change it again if needed.",
+  "task_not_found": "This task no longer exists. Reload the list to see its tasks.",
   "status_saving_failed": "Saving failed. The task keeps its previous status. Try again."
 }

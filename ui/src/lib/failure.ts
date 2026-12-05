@@ -32,6 +32,8 @@ export function writeFailureMessage(
       return m.list_full({ max: MAX_TASKS });
     case 'list-not-found':
       return m.list_not_found();
+    case 'task-not-found':
+      return m.task_not_found();
     case 'task-changed':
       return m.changed_by_another_user();
     case 'storage-unavailable':

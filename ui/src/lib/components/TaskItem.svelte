@@ -49,7 +49,9 @@
       message = m.changed_by_another_user();
     } else {
       message = writeFailureMessage(result, TASK_TITLE_MAX_GRAPHEMES, m.status_saving_failed);
-      failed = change;
+      // The same request cannot succeed for a task that is gone: the message says to reload.
+      const gone = result.kind === 'problem' && result.problem.slug === 'task-not-found';
+      failed = gone ? null : change;
     }
   }
 
