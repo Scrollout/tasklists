@@ -81,18 +81,24 @@ uncommitted). It proved `Version::next`, `Position::new`, `TaskList::can_add`, a
   value, tied to the code by a check (here the proof itself).
 - **Alternatives considered**: literals in each `ensures` (the trial); violates IX; rejected.
 
-## R6. Planted bugs (FR-008, FR-017, clarification 2)
+## R6. Planted bugs (FR-008, FR-017, FR-019, clarification 2)
 
 - **Decision**: one unified-diff patch per planted bug in `proofs/planted/`, named
-  `<rule>-<bug>.patch` (e.g. `change-status-accepts-stale.patch`). `scripts/check-planted-bugs.sh`
-  creates a temporary `git worktree` under `target/planted/`, applies each patch there with
-  `git apply`, runs the proof check with the shared `CARGO_TARGET_DIR`, and fails if any patch
-  verifies. It removes the worktree on exit.
-- **Rationale**: patches are reviewable, versioned, and cannot touch the working tree. A shared
-  target directory keeps each run to a domain-crate recompile (≈ 5–10 s); 8 bugs fit the
-  2-minute warm budget (SC-005). Shell, not Python (project rule); ShellCheck covers it.
-- **Stale patches**: if a patch no longer applies, the script fails and names it; a refactor
-  must update its planted bugs.
+  `<scenario>-<rule>-<bug>.patch` (e.g. `us1_02-change-status-accepts-stale.patch`, named after
+  the spec scenario it tests, constitution III); its header names the rule ID and the function.
+  `scripts/check-planted-bugs.sh` creates a temporary `git worktree` under `target/planted/`,
+  applies each patch there with `git apply`, checks only the targeted function (Verus
+  `--verify-function`) with the shared `CARGO_TARGET_DIR`, and fails if any patch verifies or
+  does not apply. It removes the worktree on exit. `PLANTED_DIR` and `PROOF_CMD` overrides let
+  `ui/tests/repo/planted-runner.test.ts` test both failure branches offline (`us1_07_*`).
+- **Rationale**: patches are reviewable, versioned, and cannot touch the working tree. 12
+  planted bugs at ≈ 5–10 s each plus ≈ 26 s of proofs is 86–146 s warm, at or over the 2-minute
+  budget (SC-005); checking one function per patch cuts each run to that function. If
+  `cargo verus` does not pass `--verify-function` through, the script runs the patches in
+  parallel worktrees instead (record the choice here). T027 times a warm `just verify` before
+  the CI run. Shell, not Python (project rule); ShellCheck covers it.
+- **Stale patches**: if a patch no longer applies, gate 10 fails and names it (FR-019); a
+  refactor must update its planted bugs.
 - **Alternatives considered**: in-place `git apply` with a revert trap (an interrupted run
   leaves a planted bug in the tree); cargo-mutants against Verus (no Verus integration, random
   mutants instead of chosen bugs); both rejected.
@@ -101,9 +107,12 @@ uncommitted). It proved `Version::next`, `Position::new`, `TaskList::can_add`, a
 
 - **Decision**: the justfile pins `verus_version` (release `0.2026.11.29.f823b28`), the release
   zip SHA-256, `verus_rust_toolchain` (`1.100.0`), and `vstd` stays pinned in `Cargo.toml`
-  (`=0.0.0-2026-11-29-0413`). Recipe `verus-tools` downloads the zip once into
-  `.cache/verus/<version>/`, checks the hash, and installs the toolchain with `rustup`
-  (`--profile minimal`). `just verify` depends on it. CI calls the same recipe.
+  (`=0.0.0-2026-11-29-0413`). `verus_target_dir` (`target/verus`) is the one name for the Verus
+  build directory. Recipe `verus-tools` runs `scripts/verus-tools.sh`, which downloads the zip
+  once into `.cache/verus/<version>/`, checks the hash, and installs the toolchain with `rustup`
+  (`--profile minimal`). `just verify` depends on it. CI calls the same recipe. The script takes
+  `VERUS_URL` and `VERUS_CACHE_DIR` overrides, so `ui/tests/repo/verus-tools.test.ts` tests both
+  failure exits offline (`us1_10_*`, FR-014). The hash of the cached zip is checked on every run.
 - **Rationale**: same pattern as `tla-tools` (pinned version, cached download). One command
   locally and in CI (FR-013).
 - **Upgrades**: a Verus upgrade changes 3 pins together (version, hash, Rust toolchain, plus
@@ -117,19 +126,29 @@ uncommitted). It proved `Version::next`, `Position::new`, `TaskList::can_add`, a
   pin, and the Rust pin). `ci-ok` adds `verify` to `needs`; `skipped` passes only when the path
   filter skipped it. Timeout: 15 minutes; a failed download, hash mismatch, or timeout fails
   the gate.
-- **Path filter**: new filter `proofs` in `.github/ci-paths.yml`:
-  `crates/**/*.rs`, `**/Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `proofs/**`, plus the
+- **Path filter**: new filter `proofs` in `.github/ci-paths.yml`, written as one brace pattern
+  because the filter runs with `predicate-quantifier: every` (each pattern of a filter must
+  match): `"{crates/**/*.rs,**/Cargo.toml,Cargo.lock,rust-toolchain.toml,proofs/**}"`, plus the
   existing `ci` filter (CI configuration and justfile run every gate). Pushes to main run every
   gate, as today.
+- **Test**: `ui/tests/repo/ci-paths.test.ts` matches paths with `picomatch` exactly as
+  `dorny/paths-filter` does at the pinned commit (`picomatch` 2.3.1, options `{ dot: true }`,
+  every list item must match), feeds the results to `scripts/ci-decide.sh`, and asserts the
+  per-gate outputs and the jobs' `if:` conditions; tests are named after spec scenarios
+  (`us1_01_*`, `us1_08_*`, `us4_01_*`–`us4_03_*`).
+- **Decision logic**: the `Decide` step of the `changes` job moves from inline Bash in `ci.yml`
+  into `scripts/ci-decide.sh` (filter results in, one output per path-filtered gate plus the
+  reason out), so the one copy CI runs is the copy the tests run.
 - **Alternatives considered**: a step inside gates 2–3 (couples proof time to test time and
   hides which failed); rejected.
 
 ## R9. Model check only when the model changes (FR-015, FR-016)
 
 - **Decision**: new filter `formal` (`specs/*/formal/**`); job `tlc` runs when
-  `changes.outputs.formal == 'true'`, when the `ci` filter matches, or on a push to main.
+  `changes.outputs.formal == 'true'`. `scripts/ci-decide.sh` sets `formal` when that filter
+  matches, when the `ci` filter matches, or on a push to main.
 - **Scope note**: pushes to main keep running every gate (current design, the main baseline).
-  FR-015 and SC-006 therefore apply to pull requests. Flagged for `/speckit-analyze`.
+  FR-015, FR-018, and SC-006 apply to pull requests (spec updated after `/speckit-analyze`).
 - **Rationale**: the model never reads the code (TLC has found nothing since `e0537bb`); its
   inputs are the files under `formal/`, the TLA+ tools pin, and CI configuration.
 
@@ -139,11 +158,14 @@ uncommitted). It proved `Version::next`, `Position::new`, `TaskList::can_add`, a
   requirement, why not proved, covering tests (backticked test names). Format in
   [contracts/trusted-list.md](contracts/trusted-list.md); first entries in
   [data-model.md](data-model.md#trusted-list).
-  `scripts/check-trusted-list.sh` runs in `just lint` (gate 1) and fails if a named test does not
+  `ui/tests/repo/trusted-list.test.ts` (Vitest; tests named after US3 scenarios) runs through
+  `just repo-checks` in `just lint` (gate 1) and fails if a named test does not
   exist (`fn <name>` under `crates/*/tests` or `crates/*/src`, `test('<name>'` under `ui/`).
   The tests themselves run in their own gates (2–3, 5, 7, 8); a failing test fails CI there.
 - **Rationale**: gate 1 always runs, so a renamed or deleted test cannot leave a dangling entry.
-- **Alternatives considered**: list inside the plan only (not checkable by CI); rejected.
+- **Alternatives considered**: list inside the plan only (not checkable by CI); a Bash script
+  (constitution III wants checks named after scenarios, which needs a test runner; Vitest already
+  runs repository-level checks, e.g. `ui/tests/node-version.test.ts`); both rejected.
 
 ## R11. Constitution Check item in the plan template
 

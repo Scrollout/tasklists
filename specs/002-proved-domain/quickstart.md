@@ -25,14 +25,15 @@ Expected:
 ## 3. A planted bug is caught (US1 #2, US2 #4)
 
 ```sh
-git apply proofs/planted/change-status-accepts-stale.patch
+git apply proofs/planted/us1_02-change-status-accepts-stale.patch
 just verify-proofs      # expected: fails, "postcondition not satisfied" on Task::change_status
-git apply -R proofs/planted/change-status-accepts-stale.patch
+git apply -R proofs/planted/us1_02-change-status-accepts-stale.patch
 ```
 
-## 4. A weakened proof is caught (US1 #7, FR-017)
+## 4. A weakened proof or a stale planted bug is caught (US1 #7, FR-017, FR-019)
 
-Edit one `ensures` clause of `Task::change_status` to `true`, then:
+`just repo-checks` tests both failure lines offline (`us1_07_*`). Against the real proofs, edit
+one `ensures` clause of `Task::change_status` to `true`, then:
 
 ```sh
 just verify-planted     # expected: "ACCEPTED — the proof of PR-1 no longer rejects this bug"
@@ -53,15 +54,17 @@ Expected: all pass unchanged from feature 001 (SC-004).
 ## 6. Trusted list (US3)
 
 ```sh
-scripts/check-trusted-list.sh   # also part of just lint
+just repo-checks   # Vitest, ui/tests/repo/; also part of just lint
 ```
 
-Expected: exit 0. Rename one test named in `proofs/trusted-list.md` → exit 1 naming the entry.
+Expected: all pass. Rename one test named in `proofs/trusted-list.md` →
+`us3_02_every_named_test_exists` fails with `TL-<n> names missing test <name>`.
 
-## 7. Shipped build has no proof code (FR-011)
+## 7. Shipped build has no proof code; tool failures fail gate 10 (US1 #9, #10)
 
 ```sh
-just lint         # clippy -D warnings with forbid(unsafe_code); no cap-lints
+just lint         # clippy -D warnings with forbid(unsafe_code); no cap-lints; runs repo-checks:
+                  #   us1_09 (no vstd or verus-trusted in the api build), us1_10_* (offline)
 just image-check  # gate 6: size, Trivy, structure test unchanged
 ```
 
@@ -76,4 +79,6 @@ On a pull request:
 | `specs/001-tasklists-tracer/formal/Tasklists.tla` | runs | skipped |
 | `justfile` or `.github/**` | runs | runs |
 
-The `changes` job prints the reason for each decision. Pushes to main run every gate.
+`just repo-checks` asserts each row (`ui/tests/repo/ci-paths.test.ts` runs `scripts/ci-decide.sh`);
+the `changes` job prints the reason for each decision on the pull request. Pushes to main run
+every gate.

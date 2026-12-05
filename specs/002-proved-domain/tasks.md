@@ -10,10 +10,12 @@ description: "Task list for feature 002-proved-domain"
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md)
 
-**Tests**: Required. Constitution III: for each proved rule, the statement comes first and
-MUST fail verification against a stub body before the real body (XI). Each planted bug is a
-standing test of its rule. Repository changes run under the existing 001 tests, which stay
-green before and after.
+**Tests**: Required. Constitution III: each acceptance scenario maps to an automated check
+named after it (map: T037). For each proved rule, the statement comes first and MUST fail
+verification against a stub body before the real body (XI). Each planted bug is a standing test
+of its rule. Repository-level checks are Vitest tests in `ui/tests/repo/`, written first and
+failing first. Repository changes run under the existing 001 tests, which stay green before and
+after.
 
 **Organization**: Tasks are grouped by user story; each story is an independent increment.
 
@@ -24,9 +26,11 @@ green before and after.
 
 ## Path Conventions
 
-Rust workspace at the repository root (`crates/*`), scripts in `scripts/`, CI in `.github/`,
-proof artifacts in `proofs/` ([plan.md](plan.md#source-code-repository-root)). Start each shell
-with `export PATH="$HOME/.cargo/bin:$PATH"`. Port from the trial worktree
+Rust workspace at the repository root (`crates/*`), scripts in `scripts/`, repository-level
+checks in `ui/tests/repo/` (Vitest, node environment, run by `just repo-checks` in `just lint`),
+CI in `.github/`, proof artifacts in `proofs/`
+([plan.md](plan.md#source-code-repository-root)). Start each shell with
+`export PATH="$HOME/.cargo/bin:$PATH"`. Port from the trial worktree
 `.claude/worktrees/agent-a4664bf95b616a1dc` where a task says so; do not copy its literals
 (research R5).
 
@@ -34,28 +38,33 @@ with `export PATH="$HOME/.cargo/bin:$PATH"`. Port from the trial worktree
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-**Purpose**: Verus tooling that runs green with zero proved rules
+**Purpose**: Repository checks and Verus tooling that run green with zero proved rules
 
-- [ ] T001 Add pins `verus_version` (`0.2026.11.29.f823b28`), `verus_zip_sha256` (compute from the release asset), and `verus_rust_toolchain` (`1.100.0`) and recipe `verus-tools` to `justfile`, following the `tla-tools` pattern: download into `.cache/verus/<version>/`, check the SHA-256, `rustup toolchain install <pin> --profile minimal`; exit non-zero on download failure or hash mismatch per [contracts/just-verify.md](contracts/just-verify.md#recipes) (research R7, FR-014)
-- [ ] T002 [P] Port `crates/verus-trusted/` from the trial (its `Cargo.toml` with `[lints] workspace = true`, `src/lib.rs` with the `NonZeroU32::saturating_add` assumption), and add it as a workspace member plus `unexpected_cfgs` `check-cfg = ["cfg(verus_only)"]` in `Cargo.toml` (research R1, R2)
-- [ ] T003 [P] Extend `scripts/check-layers.sh`: only `domain` may depend on `vstd` or `verus-trusted`, and only as optional dependencies; run `just shellcheck` (plan: Principle IV)
-- [ ] T004 Add optional `vstd` (`=0.0.0-2026-11-29-0413`) and `verus-trusted`, feature `verus`, and `[package.metadata.verus] verify = true` to `crates/domain/Cargo.toml`; add the `cfg(verus_only)` imports to `crates/domain/src/lib.rs`; create `crates/domain/src/verus_specs.rs` (compiled only under `cfg(verus_only)`) with `SPEC_MAX_TASKS = 100` (`// 001 FR-023`) and `SPEC_MAX_VERSION = 2_147_483_647` (`// 001 T157`) (research R1, R5)
-- [ ] T005 Add recipe `verify-proofs` to `justfile` (`RUSTFLAGS=--cap-lints=warn`, `CARGO_TARGET_DIR=target/verus`, `cargo verus focus -F verus -p domain`); confirm `just verify-proofs` reports 0 errors with no rules yet, and that `just lint` (incl. `cargo deny check` for the `vstd` licenses) and `just test` pass unchanged (research R2, FR-011)
+- [ ] T001 Add `ui/vitest.repo.config.ts` (environment `node`, include `tests/repo/**/*.test.ts`), exclude `tests/repo/**` from `ui/vitest.config.ts`, and add recipe `repo-checks` (`cd ui && npx vitest run --config vitest.repo.config.ts --passWithNoTests`) to `justfile`, called from `lint`; add `vitest.repo.config.ts` to `ui/tsconfig.json` `include` next to `vitest.config.ts` (type-checked ESLint needs every `.ts` file in a project); if Knip flags the new config, add it to `ui/knip.jsonc`; `just lint` passes (constitution Tooling parity: one `just lint`)
+- [ ] T002 [P] Port `crates/verus-trusted/` from the trial (its `Cargo.toml` with `[lints] workspace = true`, `src/lib.rs` with the `NonZeroU32::saturating_add` assumption), put `#![forbid(unsafe_code)]` at the top of `crates/verus-trusted/src/lib.rs` (constitution Standards), and add the crate as a workspace member plus `unexpected_cfgs` `check-cfg = ["cfg(verus_only)"]` in `Cargo.toml` (research R1, R2)
+- [ ] T003 Write `ui/tests/repo/verus-tools.test.ts` first, offline: `us1_10_download_failure_fails_the_proof_tool_install` (runs `scripts/verus-tools.sh` with `VERUS_URL` pointing at an unreachable local port) and `us1_10_checksum_mismatch_fails_the_proof_tool_install` (a fake zip in a temporary `VERUS_CACHE_DIR`); both expect a non-zero exit and a message naming the cause; confirm they fail (script missing) (spec US1 #10, FR-014)
+- [ ] T004 Add pins `verus_version` (`0.2026.11.29.f823b28`), `verus_zip_sha256` (compute from the release asset), `verus_rust_toolchain` (`1.100.0`), and `verus_target_dir` (`target/verus`, the one definition used by every Verus recipe and script) to `justfile`; write `scripts/verus-tools.sh` (download into `VERUS_CACHE_DIR`, default `.cache/verus/<version>/`, skip the download if the zip is present, check the SHA-256 of the cached zip on every run, `rustup toolchain install <pin> --profile minimal`; `VERUS_URL` defaults to the release asset) and recipe `verus-tools` calling it with the pins, following the `tla-tools` pattern per [contracts/just-verify.md](contracts/just-verify.md#recipes); the `us1_10_*` tests pass; ShellCheck-clean (research R7, FR-014)
+- [ ] T005 [P] Write `ui/tests/repo/shipped-build.test.ts`: `us1_09_shipped_build_has_no_proof_code` runs `cargo tree -e normal -p api` and fails if it lists `vstd` or `verus-trusted`; red-check it by making `vstd` a non-optional dependency of `domain` for one run, then revert (spec US1 #9, FR-011)
+- [ ] T006 [P] Extend `scripts/check-layers.sh`: only `domain` may depend on `vstd` or `verus-trusted`, and only as optional dependencies; red-check it by making `verus-trusted` a dependency of `features` for one run, confirm the script fails and names the crate, then revert; run `just shellcheck` (plan: Principle IV)
+- [ ] T007 Add optional `vstd` (`=0.0.0-2026-11-29-0413`) and `verus-trusted`, feature `verus`, and `[package.metadata.verus] verify = true` to `crates/domain/Cargo.toml`; add the `cfg(verus_only)` imports to `crates/domain/src/lib.rs`; create `crates/domain/src/verus_specs.rs` (compiled only under `cfg(verus_only)`) with `SPEC_MAX_TASKS = 100` (`// 001 FR-023`) and `SPEC_MAX_VERSION = 2_147_483_647` (`// 001 T157`); `us1_09` still passes (research R1, R5)
+- [ ] T008 Add recipe `verify-proofs` to `justfile` (`RUSTFLAGS=--cap-lints=warn`, `CARGO_TARGET_DIR={{verus_target_dir}}`, `cargo verus focus -F verus -p domain`); confirm `just verify-proofs` reports 0 errors with no rules yet, and that `just lint` (incl. `cargo deny check` for the `vstd` licenses) and `just test` pass unchanged (research R2, FR-011)
 
 ---
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Purpose**: Planted-bug runner and gate 10 in CI, used by every story
+**Purpose**: Planted-bug runner, tested CI decisions, and gate 10 in CI, used by every story
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T006 Write `scripts/check-planted-bugs.sh`: temporary `git worktree` under `target/planted/`, apply each `proofs/planted/*.patch` with `git apply`, run the proof check with the shared `CARGO_TARGET_DIR`, print one line per patch and fail on an accepted or non-applying patch, remove the worktree on exit; add recipes `verify-planted` and `verify` to `justfile`; ShellCheck-clean (research R6; [contracts/just-verify.md](contracts/just-verify.md#output); FR-008, FR-017)
-- [ ] T007 Red-check the runner: a throwaway patch that breaks nothing must report `ACCEPTED` and exit non-zero; a patch that does not apply must report `does not apply`; delete both patches afterwards (FR-017)
-- [ ] T008 Add filter `proofs` to `.github/ci-paths.yml` (`crates/**/*.rs`, `**/Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `proofs/**`) and output `proofs` to the `changes` job in `.github/workflows/ci.yml` (true on push to main, on the `ci` filter, or on the `proofs` filter) (research R8, FR-012, FR-018)
-- [ ] T009 Add job `verify` "Gate 10 · Code proofs and planted bugs (just verify)" to `.github/workflows/ci.yml`: `needs: changes`, runs on `proofs == 'true'`, caches `.cache/verus`, the pinned toolchain, and `target/verus` (key: `Cargo.lock`, Verus pin, Rust pin), timeout 15 minutes, log to `target/ci/gate-10.log`; add `verify` to `ci-ok` `needs` and its skip rule; add the gate to `scripts/ci-summary.sh`; run `just actionlint` and `just zizmor` (research R8, FR-012, FR-014)
+- [ ] T009 Write `ui/tests/repo/planted-runner.test.ts` first, offline (no Verus): `us1_07_accepted_planted_bug_fails_gate_10` runs `scripts/check-planted-bugs.sh` with `PLANTED_DIR` set to a temporary folder holding one patch that applies and `PROOF_CMD` set to a stub that exits 0, and expects exit non-zero and an `ACCEPTED` line naming the patch and its rule; `us1_07_patch_that_does_not_apply_fails_gate_10` uses a patch that does not apply and expects exit non-zero and a `does not apply` line naming it; both check that the temporary worktree is removed; confirm they fail (script missing) (spec US1 #7, FR-017, FR-019)
+- [ ] T010 Write `scripts/check-planted-bugs.sh`: temporary `git worktree` under `target/planted/`; for each patch in `PLANTED_DIR` (default `proofs/planted/`), `git apply` it, read the rule's function from the patch header ([contracts/just-verify.md](contracts/just-verify.md#planted-bug-files)), and run `PROOF_CMD` with the function name (e.g. `Task::change_status`) as its first argument (default: the proof check with `CARGO_TARGET_DIR` from the `verus_target_dir` pin) on that function only, using Verus's `--verify-function` if `cargo verus` passes it through; if it does not, run the patches in parallel worktrees instead and record the choice in research R6; print one line per patch, fail on an accepted or non-applying patch, remove the worktree on exit; add recipes `verify-planted` and `verify` to `justfile`; the `us1_07_*` tests pass; ShellCheck-clean (research R6; [contracts/just-verify.md](contracts/just-verify.md#output); FR-008, FR-017, FR-019)
+- [ ] T011 Write `ui/tests/repo/ci-paths.test.ts` first. Filter step: read `.github/ci-paths.yml` with `yaml` and match sample paths exactly as `dorny/paths-filter` does at the pinned commit `ceb8a2b` (v4.0.3): `picomatch` with options `{ dot: true }`, and with `predicate-quantifier: every` a filter matches a file only if every list item matches; add `picomatch` `2.3.1` and `@types/picomatch` `2.3.3` (the action's versions) as `ui` devDependencies (`just trivy-ui` checks the licenses). Decision step: run `scripts/ci-decide.sh` with the filter results and assert its per-gate outputs; parse `.github/workflows/ci.yml` and assert each path-filtered gate job's `if:` reads its output. Tests: `us1_01_ci_runs_the_same_just_verify_command` (job `verify` runs `just verify`), `us1_08_docs_only_change_skips_gate_10`, `us1_08_rust_change_runs_gate_10`, `us4_01_code_only_change_skips_the_model_check`, `us4_02_model_change_runs_the_model_check`, `us4_03_ci_or_justfile_change_runs_every_gate`; confirm they fail (research R8, R9; FR-012, FR-013, FR-015, FR-016, FR-018)
+- [ ] T012 Move the `Decide` logic of the `changes` job in `.github/workflows/ci.yml` into `scripts/ci-decide.sh`: inputs `EVENT`, `CI_CHANGED`, `CODE_CHANGED`, `PROOFS_CHANGED`; outputs `heavy`, `proofs`, and `reason` as `key=value` lines on stdout and to `$GITHUB_OUTPUT` when set; `proofs` is true on a push to main, on the `ci` filter, or on the `proofs` filter. Add filter `proofs` to `.github/ci-paths.yml` as one brace pattern, `"{crates/**/*.rs,**/Cargo.toml,Cargo.lock,rust-toolchain.toml,proofs/**}"` (separate patterns would all have to match); the `Decide` step calls the script and the job outputs `proofs`; the `us1_08_*` tests pass; ShellCheck-clean (research R8, FR-012, FR-018)
+- [ ] T013 Add job `verify` "Gate 10 · Code proofs and planted bugs (just verify)" to `.github/workflows/ci.yml`: `needs: changes`, runs on `needs.changes.outputs.proofs == 'true'`, runs `just verify` (the same command as a local run), caches `.cache/verus`, the pinned toolchain, and the `verus_target_dir` (key: `Cargo.lock`, Verus pin, Rust pin), timeout 15 minutes, log to `target/ci/gate-10.log`; add `verify` to `ci-ok` `needs` and its skip rule; add the gate to `scripts/ci-summary.sh`; `us1_01` passes; run `just actionlint` and `just zizmor` (research R8, FR-012, FR-013, FR-014)
 
-**Checkpoint**: `just verify` passes locally with zero rules; gate 10 exists in CI
+**Checkpoint**: `just verify` passes locally with zero rules; gate 10 exists in CI; CI decisions
+are tested
 
 ---
 
@@ -69,21 +78,22 @@ the E2E notice test pass ([quickstart.md](quickstart.md) §2, §3, §5)
 
 ### Statements first (red) for User Story 1
 
-- [ ] T010 [US1] Write the PR-2 and PR-3 statements ([data-model.md](data-model.md#proved-rules) PR-2 `Version::next`, PR-3 `Version::new`) on `crates/domain/src/task.rs`, using `SPEC_MAX_VERSION`; with stub bodies (`None`, `Err`), confirm `just verify-proofs` fails with "postcondition not satisfied"; record the output in the task notes
-- [ ] T011 [US1] Add the opaque type specs `Task` needs (`TaskId`, `ListId`, `Timestamp`, `TaskTitle`, `Position`, `TaskStatus`, `StaleVersion`) to `crates/domain/src/verus_specs.rs` (research R1)
-- [ ] T012 [US1] Write the PR-1 statement on `Task::change_status` in `crates/domain/src/task.rs` per [data-model.md](data-model.md#proved-rules) PR-1 (stale → `Err` and unchanged; fresh below max → status set, version + 1, `updated_at = now`, other fields unchanged; at max → `Err` and unchanged), each clause commented with its FR; with a stub body that always returns `Ok(())`, confirm `just verify-proofs` fails
+- [ ] T014 [US1] Write the PR-2 and PR-3 statements ([data-model.md](data-model.md#proved-rules) PR-2 `Version::next`, PR-3 `Version::new`) on `crates/domain/src/task.rs`, using `SPEC_MAX_VERSION`, the first line of each `ensures` clause ending in a `// FR-xxx` comment, wrapped so that line stays within 100 columns (FR-007; `just lint` line-length check); with stub bodies (`None`, `Err`), confirm `just verify-proofs` fails with "postcondition not satisfied"; record the output in the task notes
+- [ ] T015 [US1] Add the type specs `Task` needs (`TaskId`, `ListId`, `Timestamp`, `TaskTitle`, `Position`, `TaskStatus`, `StaleVersion`) to `crates/domain/src/verus_specs.rs` (research R1). List every spec over a third-party crate (`uuid`, `time`, `unicode-segmentation`) in the task notes and keep it opaque (no assumed behavior); if a proof needs an assumed behavior (e.g. `Timestamp` copy or equality), add a TL entry with its covering test to [data-model.md](data-model.md#trusted-list) and `proofs/trusted-list.md` (constitution XI)
+- [ ] T016 [US1] Write the PR-1 statement on `Task::change_status` in `crates/domain/src/task.rs` per [data-model.md](data-model.md#proved-rules) PR-1 (stale → `Err` and unchanged; fresh below max → status set, version + 1, `updated_at = now`, other fields unchanged; at max → `Err` and unchanged), the first line of each clause ending in a `// FR-xxx` comment within 100 columns; with a stub body that always returns `Ok(())`, confirm `just verify-proofs` fails
 
 ### Implementation (green) for User Story 1
 
-- [ ] T013 [US1] Restore the real bodies of `Version::next`, `Version::new`, and `Task::change_status` in `crates/domain/src/task.rs` (behavior unchanged); `just verify-proofs` reports 0 errors; `just test` passes (FR-001, FR-002, FR-003)
-- [ ] T014 [P] [US1] Add planted bugs to `proofs/planted/` per [contracts/just-verify.md](contracts/just-verify.md#planted-bug-files): `change-status-accepts-stale.patch`, `change-status-skips-version.patch`, `change-status-ignores-max.patch`, `version-next-off-by-two.patch`, `version-next-max-inclusive.patch`, `version-new-accepts-zero.patch`; `just verify-planted` rejects all 6 (FR-008)
-- [ ] T015 [US1] Before the repository change: run `just test-repo` and `just test` and record that `status_cas.rs`, `us2_04_*`, and `us2_05_*` pass; add a query-plan test for `lock_task_for_status.sql` to `crates/repository/tests/query_plans.rs` and confirm it fails (file missing) (constitution III)
-- [ ] T016 [US1] Add `crates/repository/queries/lock_task_for_status.sql` (task row by id and list id, `FOR UPDATE`) and rewrite `crates/repository/queries/update_task_status.sql` without the version predicate; `just lint` passes sqlfluff and squawk (research R3)
-- [ ] T017 [US1] Rewrite `set_task_status_tx` in `crates/repository/src/pg_task_list_repository.rs`: idempotency claim → lock and read → `Task::change_status` → `Stale(task as read)` on `StaleVersion`, `NotFound` on no row, else write and complete; remove the old compare-and-set branch; run `just sqlx-prepare` to refresh `.sqlx/` (research R3, FR-006)
-- [ ] T018 [US1] Show the real path uses the proved decision: apply `proofs/planted/change-status-accepts-stale.patch` to the working tree, confirm `us2_04_two_concurrent_changes_from_one_version_store_exactly_one` (`just test-repo`) and `us2_04_stale_if_match_is_412_task_changed_with_the_current_task` (`just test`) fail, then `git apply -R` and confirm `git diff -- crates/` shows only T017's change (FR-006)
-- [ ] T019 [US1] Run `just test`, `just test-repo`, `just build`, `just contract`, `just e2e`, and `just perf`; all pass, p95 ≤ 25 ms (SC-004; research R3 cost)
+- [ ] T017 [US1] Restore the real bodies of `Version::next`, `Version::new`, and `Task::change_status` in `crates/domain/src/task.rs` (behavior unchanged); `just verify-proofs` reports 0 errors; `just test` passes. Then apply `proofs/planted/us1_02-change-status-accepts-stale.patch` (from T018, or its draft), confirm the Verus error output shows the `// 001 FR-018` comment of the failed clause, and revert (FR-001, FR-002, FR-003, FR-007)
+- [ ] T018 [P] [US1] Add planted bugs to `proofs/planted/`, named per data-model.md `Planted bug.name` and [contracts/just-verify.md](contracts/just-verify.md#planted-bug-files): `us1_02-change-status-accepts-stale.patch`, `us1_04-change-status-skips-version.patch`, `us1_05-change-status-ignores-max.patch`, `us2_03-version-next-off-by-two.patch`, `us1_05-version-next-max-inclusive.patch`, `us2_04-version-new-accepts-zero.patch`; `just verify-planted` rejects all 6 (FR-008)
+- [ ] T019 [US1] Before the repository change: run `just test-repo` and `just test` and record that `status_cas.rs`, `us2_04_*`, and `us2_05_*` pass; add a query-plan test for `lock_task_for_status.sql` to `crates/repository/tests/query_plans.rs` and confirm it fails (file missing) (constitution III)
+- [ ] T020 [US1] Add `crates/repository/queries/lock_task_for_status.sql` (task row by id and list id, `FOR UPDATE`) and rewrite `crates/repository/queries/update_task_status.sql` without the version predicate; `just lint` passes sqlfluff and squawk (research R3)
+- [ ] T021 [US1] Rewrite `set_task_status_tx` in `crates/repository/src/pg_task_list_repository.rs`: idempotency claim → lock and read → `Task::change_status` → `Stale(task as read)` on `StaleVersion`, `NotFound` on no row, else write and complete; remove the old compare-and-set branch; run `just sqlx-prepare` to refresh `.sqlx/` (research R3, FR-006)
+- [ ] T022 [US1] Show the real path uses the proved decision: apply `proofs/planted/us1_02-change-status-accepts-stale.patch` to the working tree, confirm `us2_04_two_concurrent_changes_from_one_version_store_exactly_one` (`just test-repo`) and `us2_04_stale_if_match_is_412_task_changed_with_the_current_task` (`just test`) fail, then `git apply -R` and confirm `git diff -- crates/` shows only T021's change (FR-006)
+- [ ] T023 [US1] Run `just test`, `just test-repo`, `just build`, `just contract`, `just e2e`, and `just perf`; all pass, p95 ≤ 25 ms (SC-004; research R3 cost)
 
-**Checkpoint**: US1 done: stale changes are proved to be rejected on the real path
+**Checkpoint**: US1 done: stale changes are proved to be rejected on the real path, and each
+rule PR-1–PR-3 rejects its planted bugs (T018)
 
 ---
 
@@ -96,14 +106,14 @@ the E2E notice test pass ([quickstart.md](quickstart.md) §2, §3, §5)
 
 ### Statements first (red) for User Story 2
 
-- [ ] T020 [US2] Port the trial statements for PR-4 `Position::new` (`crates/domain/src/task.rs`) and PR-5 `TaskList::can_add`, PR-6 `TaskList::next_position` (`crates/domain/src/task_list.rs`) per [data-model.md](data-model.md#proved-rules), replacing the literals with `SPEC_MAX_TASKS`; with stub bodies, confirm `just verify-proofs` fails
-- [ ] T021 [US2] Write the PR-7 `TaskList::add_task` and PR-8 `TaskList::restore` statements in `crates/domain/src/task_list.rs` per [data-model.md](data-model.md#proved-rules) (needs `vstd` `Vec` specs); with stub bodies, confirm `just verify-proofs` fails
+- [ ] T024 [US2] Port the trial statements for PR-4 `Position::new` (`crates/domain/src/task.rs`) and PR-5 `TaskList::can_add`, PR-6 `TaskList::next_position` (`crates/domain/src/task_list.rs`) per [data-model.md](data-model.md#proved-rules), replacing the literals with `SPEC_MAX_TASKS`, moving each `// FR-xxx` comment from the line above the clause to the end of the clause's first line (within 100 columns); with stub bodies, confirm `just verify-proofs` fails
+- [ ] T025 [US2] Write the PR-7 `TaskList::add_task` and PR-8 `TaskList::restore` statements in `crates/domain/src/task_list.rs` per [data-model.md](data-model.md#proved-rules) (needs `vstd` `Vec` specs), `// FR-xxx` comments on the first line of each clause; with stub bodies, confirm `just verify-proofs` fails
 
 ### Implementation (green) for User Story 2
 
-- [ ] T022 [US2] Restore the real bodies in `crates/domain/src/task.rs` and `crates/domain/src/task_list.rs`, keeping behavior; port the trial's `Position::new` `match` rewrite and the move of `TaskList::create` out of the verified `impl` block; `just verify-proofs` reports 0 errors; `just test` passes with coverage and mutation thresholds (FR-004, FR-005)
-- [ ] T023 [P] [US2] Add planted bugs to `proofs/planted/`: `position-new-accepts-zero.patch`, `can-add-admits-101st.patch`, `next-position-skips-position.patch`, `add-task-appends-when-full.patch`, `restore-accepts-gap.patch`, `restore-accepts-101.patch`; `just verify-planted` rejects all 12 patches so far (FR-008, SC-002)
-- [ ] T024 [US2] Edge-case check: temporarily change `TaskList::MAX_TASKS` to 101 and confirm `just verify-proofs` fails (spec edge case "limit edited in one place"); revert
+- [ ] T026 [US2] Restore the real bodies in `crates/domain/src/task.rs` and `crates/domain/src/task_list.rs`, keeping behavior; port the trial's `Position::new` `match` rewrite and the move of `TaskList::create` out of the verified `impl` block; `just verify-proofs` reports 0 errors; `just test` passes with coverage and mutation thresholds (FR-004, FR-005)
+- [ ] T027 [P] [US2] Add planted bugs to `proofs/planted/`, named per data-model.md `Planted bug.name`: `us2_01-position-new-accepts-zero.patch`, `us2_02-can-add-admits-101st.patch`, `us2_01-next-position-skips-position.patch`, `us2_02-add-task-appends-when-full.patch`, `us2_05-restore-accepts-gap.patch`, `us2_05-restore-accepts-101.patch`; `just verify-planted` rejects all 12 patches so far; time a warm `just verify` locally and, if it exceeds 2 minutes, speed up `scripts/check-planted-bugs.sh` before the CI run (FR-008, SC-002, SC-005)
+- [ ] T028 [US2] Edge-case check: temporarily change `TaskList::MAX_TASKS` to 101 and confirm `just verify-proofs` fails (spec edge case "limit edited in one place"); revert
 
 **Checkpoint**: US2 done: all 8 rules proved, every rule has a planted bug
 
@@ -113,13 +123,12 @@ the E2E notice test pass ([quickstart.md](quickstart.md) §2, §3, §5)
 
 **Goal**: One trusted list, checked in gate 1
 
-**Independent Test**: `scripts/check-trusted-list.sh` passes; renaming a named test makes it
-fail ([quickstart.md](quickstart.md) §6)
+**Independent Test**: the trusted-list tests pass; renaming a named test makes
+`us3_02_every_named_test_exists` fail ([quickstart.md](quickstart.md) §6)
 
-- [ ] T025 [US3] Write `scripts/check-trusted-list.sh` per [contracts/trusted-list.md](contracts/trusted-list.md#check-rules-scriptschecktrusted-listsh) and confirm it fails (exit 1) against a draft `proofs/trusted-list.md` that names one non-existent test; ShellCheck-clean (FR-010)
-- [ ] T026 [US3] Write `proofs/trusted-list.md` with entries TL-1–TL-9 from [data-model.md](data-model.md#trusted-list); the script passes (FR-009)
-- [ ] T027 [US3] Call `scripts/check-trusted-list.sh` from the `lint` recipe in `justfile`; `just lint` passes (FR-010)
-- [ ] T028 [US3] Completeness review: map every part of 001 FR-010, FR-018, FR-023 to a rule PR-1–PR-8 or an entry TL-1–TL-9 and add the map as a short table under the trusted list in `proofs/trusted-list.md` (SC-003)
+- [ ] T029 [US3] Write `ui/tests/repo/trusted-list.test.ts` per [contracts/trusted-list.md](contracts/trusted-list.md#check-rules) and data-model.md `Trusted-list entry` fields: `us3_01_each_entry_states_assumption_reason_and_tests`, `us3_02_every_named_test_exists` (per data-model.md `Trusted-list entry.Covering tests`), `us3_03_every_rule_part_is_proved_or_listed`; confirm they fail with no `proofs/trusted-list.md` (FR-009, FR-010)
+- [ ] T030 [US3] Write `proofs/trusted-list.md` with entries TL-1–TL-9 from [data-model.md](data-model.md#trusted-list), plus any TL entry T015 added; `us3_01` and `us3_02` pass (FR-009)
+- [ ] T031 [US3] Completeness review: map every part of 001 FR-010, FR-018, FR-023 to a rule PR-1–PR-8 or an entry TL-*, as the table `us3_03` reads, under the trusted list in `proofs/trusted-list.md`; `us3_03` passes; `just lint` passes (SC-003, FR-010)
 
 **Checkpoint**: US3 done
 
@@ -129,11 +138,12 @@ fail ([quickstart.md](quickstart.md) §6)
 
 **Goal**: Gate 4 runs on pull requests only when the formal model, CI, or justfile changes
 
-**Independent Test**: CI on a code-only pull request skips gate 4; a model change runs it
-([quickstart.md](quickstart.md) §8)
+**Independent Test**: the `us4_*` tests in `ui/tests/repo/ci-paths.test.ts` pass; on the pull
+request, the `changes` job reasons match ([quickstart.md](quickstart.md) §8)
 
-- [ ] T029 [US4] Add filter `formal` (`specs/*/formal/**`) to `.github/ci-paths.yml`, output `formal` from the `changes` job, and run job `tlc` on `formal`, the `ci` filter, or a push to main in `.github/workflows/ci.yml`; keep the `ci-ok` skip rule; update the reason text and `scripts/ci-summary.sh`; run `just actionlint` and `just zizmor` (research R9, FR-015, FR-016)
-- [ ] T030 [US4] On the 002 pull request, confirm from the `changes` job output that gate 4 is skipped and gate 10 runs for a Rust-only commit, and both run for a commit touching `.github/`; record the run IDs in the task notes (SC-006)
+- [ ] T032 [US4] Add filter `formal` (`specs/*/formal/**`) to `.github/ci-paths.yml`; add input `FORMAL_CHANGED` and output `formal` (true on a push to main, on the `ci` filter, or on the `formal` filter) to `scripts/ci-decide.sh`; output `formal` from the `changes` job and run job `tlc` on `needs.changes.outputs.formal == 'true'` in `.github/workflows/ci.yml`; keep the `ci-ok` skip rule; update the reason text and `scripts/ci-summary.sh`; the `us4_*` tests pass; run `just actionlint`, `just zizmor`, and `just shellcheck` (research R9, FR-015, FR-016)
+- [ ] T033 [US4] With the user's OK: push `002-proved-domain` and open a draft pull request against `main`
+- [ ] T034 [US4] On that pull request, confirm from the `changes` job output that gate 4 is skipped and gate 10 runs for a Rust-only commit, and both run for a commit touching `.github/`; record the run IDs in the task notes (SC-006)
 
 **Checkpoint**: US4 done
 
@@ -141,11 +151,12 @@ fail ([quickstart.md](quickstart.md) §6)
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T031 [P] Update `AGENTS.md`: CI section (gate 10, path filters `proofs` and `formal`), Static analyzers table (Verus row: scope `crates/domain`, config `justfile` pins and `proofs/`), Verus upgrade note (version, SHA-256, Rust toolchain, `vstd` change together; Dependabot does not track them) (research R7)
-- [ ] T032 [P] Add `proofs/README.md`: what `planted/` and `trusted-list.md` hold, how to add a rule's planted bug, and how to run `just verify`
-- [ ] T033 Run every step of [quickstart.md](quickstart.md) and fix any drift
-- [ ] T034 Push the branch, open the 002 pull request, and confirm all gates pass; record gate 10 cold and warm times against SC-005 (2 runs)
-- [ ] T035 With the user's OK: remove the trial worktree (`git worktree remove .claude/worktrees/agent-a4664bf95b616a1dc`), delete branch `worktree-agent-a4664bf95b616a1dc`, the local branch `research-formal-methods`, and `~/.local/verus-trial/`
+- [ ] T035 [P] Update `AGENTS.md`: CI section (gate 10, path filters `proofs` and `formal`, decisions in `scripts/ci-decide.sh`, `just repo-checks` in gate 1), Static analyzers table (Verus row: scope `crates/domain`, config `justfile` pins and `proofs/`), Verus upgrade note (version, SHA-256, Rust toolchain, `vstd` change together; Dependabot does not track them), and a path-filter note (update `picomatch` in `ui/package.json` together with the `dorny/paths-filter` pin, so `ui/tests/repo/ci-paths.test.ts` matches CI) (research R7, R8)
+- [ ] T036 [P] Add `proofs/README.md`: what `planted/` and `trusted-list.md` hold, the `<scenario>-<rule>-<bug>.patch` naming, how to add a rule's planted bug, and how to run `just verify`
+- [ ] T037 Add a "Scenario → automated check" table to [quickstart.md](quickstart.md) covering all 21 acceptance scenarios: proofs plus scenario-named planted bugs (US1 #2, #4, #5; US2 #1–#5), `ui/tests/repo/` tests (US1 #1, #7, #8, #9, #10; US3 #1–#3; US4 #1–#3), and the inherited 001 tests for US1 #3 and #6 (same behavior as 001 US2 #4, so they keep their 001 names, e.g. `us2_04_*`; recorded in the plan's Principle III row) (constitution III)
+- [ ] T038 Run every step of [quickstart.md](quickstart.md) and fix any drift
+- [ ] T039 Confirm all gates pass on the 002 pull request; record gate 10 cold and warm times against SC-005 (2 runs)
+- [ ] T040 With the user's OK: remove the trial worktree (`git worktree remove .claude/worktrees/agent-a4664bf95b616a1dc`), delete branch `worktree-agent-a4664bf95b616a1dc`, the local branch `research-formal-methods`, and `~/.local/verus-trial/`
 
 ---
 
@@ -153,46 +164,50 @@ fail ([quickstart.md](quickstart.md) §6)
 
 ### Phase Dependencies
 
-- **Setup (Phase 1)**: none; T004 after T002; T005 after T001–T004
-- **Foundational (Phase 2)**: after Setup; T007 after T006; T009 after T008
-- **US1 (Phase 3)**: after Foundational
-- **US2 (Phase 4)**: after Foundational; T021 builds on the type specs of T011, so it starts
-  after T011
-- **US3 (Phase 5)**: after Foundational; its entries name tests that exist since 001, so it
-  can run in parallel with US1 and US2; T028 after US1 and US2
-- **US4 (Phase 6)**: after Foundational (it edits the same CI files as T008–T009)
-- **Polish (Phase 7)**: after the stories it documents; T034 after all stories
+- **Setup (Phase 1)**: none; T003–T005 after T001; T004 after T003; T007 after T002 and T005;
+  T008 after T004 and T007
+- **Foundational (Phase 2)**: after Setup; T010 after T009; T012 after T011; T013 after T012
+- **US1 (Phase 3)**: after Foundational (T003–T005 test US1 #9 and #10 but run in Setup,
+  because the tooling they test is shared)
+- **US2 (Phase 4)**: after Foundational; T025 builds on the type specs of T015, so it starts
+  after T015
+- **US3 (Phase 5)**: after Foundational; its entries name tests that exist since 001, so T029
+  and T030 can run in parallel with US1 and US2; T031 after US1 and US2
+- **US4 (Phase 6)**: after Foundational (it edits the same CI files as T011–T013); T034 after
+  T033
+- **Polish (Phase 7)**: after the stories it documents; T039 after all stories and T033
 
 ### Within Each User Story
 
 - Statement with a stub body (red) before the real body (green)
+- Repository-level test (red) before the script or config it checks (green)
 - Planted bugs after the rule is green
-- US1: repository rewrite (T016–T017) only after the safety net is recorded (T015)
+- US1: repository rewrite (T020–T021) only after the safety net is recorded (T019)
 
 ### Parallel Opportunities
 
-- T002 and T003 (different files)
-- T014 (patches) while T015 runs the safety net
-- T023 (patches) while T024 runs
-- US3 (T025–T027) alongside US1 or US2
-- T031 and T032
+- T002, T005, and T006 (different files)
+- T018 (patches) while T019 runs the safety net
+- T027 (patches) while T028 runs
+- US3 (T029–T030) alongside US1 or US2
+- T035 and T036
 
 ---
 
 ## Parallel Example: User Story 1
 
 ```text
-After T013 (rules green):
-  T014 [P] [US1] planted bugs in proofs/planted/
-  T015       [US1] record the safety net and add the failing query-plan test
+After T017 (rules green):
+  T018 [P] [US1] planted bugs in proofs/planted/
+  T019       [US1] record the safety net and add the failing query-plan test
 ```
 
 ## Parallel Example: User Story 3 alongside User Story 2
 
 ```text
 After Phase 2:
-  T020–T024 [US2] crates/domain/src/task.rs, task_list.rs, proofs/planted/
-  T025–T027 [US3] scripts/check-trusted-list.sh, proofs/trusted-list.md, justfile lint
+  T024–T028 [US2] crates/domain/src/task.rs, task_list.rs, proofs/planted/
+  T029–T030 [US3] ui/tests/repo/trusted-list.test.ts, proofs/trusted-list.md
 ```
 
 ---
@@ -201,7 +216,7 @@ After Phase 2:
 
 ### MVP First (User Story 1 Only)
 
-1. Phase 1 and Phase 2: `just verify` green with zero rules, gate 10 in CI
+1. Phase 1 and Phase 2: `just verify` green with zero rules, gate 10 in CI, CI decisions tested
 2. Phase 3: stale-change rule proved and used by real status changes
 3. **Stop and validate**: [quickstart.md](quickstart.md) §2, §3, §5
 
@@ -211,11 +226,11 @@ After Phase 2:
 2. US2 → the remaining FR-010 and FR-023 rules
 3. US3 → the trusted list in gate 1
 4. US4 → TLC only when the model changes
-5. Polish → docs, CI timings, cleanup
+5. Polish → docs, scenario map, CI timings, cleanup
 
 ## Notes
 
-- Commit only when the user runs `/speckit-git-commit`
-- No new Python; scripts are Bash and pass ShellCheck
+- Commit only when the user runs `/speckit-git-commit`; push only with the user's OK
+- No new Python; scripts are Bash and pass ShellCheck; repository checks are TypeScript
 - Run tests only through `just` recipes
 - Stop at any checkpoint to validate a story independently

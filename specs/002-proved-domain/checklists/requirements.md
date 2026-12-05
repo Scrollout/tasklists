@@ -38,6 +38,8 @@
   check and the model check as gates. The tool name (Verus) appears only in the input and in
   Assumptions, as constitution Principle XI requires
 - Requirement-to-scenario map: FR-001/002 → US1 #1–4; FR-003 → US1 #5; FR-004 → US2 #1;
-  FR-005 → US2 #2; FR-006 → US1 #6, US2 #1–2; FR-007/008 → US1 #2, US2 #4; FR-009/010 → US3;
-  FR-011 → SC-004; FR-012–014 → US1 #1–2, #8; FR-015/016 → US4; FR-017 → US1 #7;
-  FR-018 → US1 #8
+  FR-005 → US2 #2, #5; FR-006 → US1 #6, US2 #1–2; FR-007/008 → US1 #2, US2 #4; FR-009/010 →
+  US3; FR-011 → US1 #9; FR-012 → US1 #8; FR-013 → US1 #1; FR-014 → US1 #10; FR-015/016 → US4;
+  FR-017 → US1 #7; FR-018 → US1 #8; FR-019 → US1 #7
+- Every edge case is covered by a requirement; stored lists over 100 tasks or with gaps → FR-005
+  (added after `/speckit-analyze`)

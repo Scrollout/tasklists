@@ -11,8 +11,8 @@ re-check a planted bug per rule on every relevant CI run, and list what stays un
 the tests that cover it. First target: the stale-change decision. Real status changes stop
 deciding "stale" in SQL; the repository locks the task, the proved `Task::change_status`
 decides, then the repository writes (research R3). New gate 10 (`just verify`) runs through
-the path filter; gate 4 (TLC) runs only when the formal model, CI configuration, or justfile
-changes. List users see no change.
+the path filter; on pull requests, gate 4 (TLC) runs only when the formal model, CI
+configuration, or justfile changes; pushes to main run every gate. List users see no change.
 
 ## Technical Context
 
@@ -55,7 +55,7 @@ One note: see Principle V.
 | Check | Result | Evidence |
 |-------|--------|----------|
 | P1 is an end-to-end tracer through UI → API → Features → Domain → Repository | Pass | US1: status click → `PUT …/status` → `set_task_status` → proved `Task::change_status` → locked read and write in PostgreSQL → `412` and notice ([data-model.md](data-model.md#decision-flow-of-a-real-status-change-fr-006)) |
-| Every FR, edge case, and P1 fault traces to a test | Pass | Spec checklist maps FR-001–FR-018 to scenarios; proofs, planted bugs, and trusted-list tests in [data-model.md](data-model.md); [quickstart.md](quickstart.md) |
+| Every FR, edge case, and P1 fault traces to a test | Pass | Spec checklist maps FR-001–FR-019 to scenarios (FR-011 → US1 #9, FR-014 → US1 #10, stored-list edge case → FR-005); proofs, planted bugs, and trusted-list tests in [data-model.md](data-model.md); [quickstart.md](quickstart.md) |
 | Layer and crate dependencies follow Principle IV | Pass | `domain` gains only optional `vstd` and `verus-trusted` (no I/O); `verus-trusted` depends on `vstd` only; `scripts/check-layers.sh` gains a rule: no crate depends on `verus-trusted` or `vstd` except optionally `domain` |
 | TLA+ model present, or "No formal model needed" | Pass | No new model needed: domain state and transitions are unchanged. 001 `Mark` states an atomic check-and-set; the locked transaction implements it (research R3) |
 | Each domain rule is proved (XI), or on the trusted list | Pass | 8 rules PR-1–PR-8; 9 entries TL-1–TL-9 ([data-model.md](data-model.md)) |
@@ -69,10 +69,10 @@ One note: see Principle V.
 | Principle | Result | How this plan complies |
 |-----------|--------|------------------------|
 | I. Tracer-First | Pass | P1 (stale change) runs through every layer; P2–P4 extend the same crates, gate, and filter |
-| II. Traceable Requirements | Pass | 18 FRs with scenarios; faults (proof fails, planted bug passes, tool missing, stale patch) each have an **If** … **then** FR or a contract rule |
-| III. Test-First | Pass | Each statement first, with Verus failing against a stub body, then the real body (XI). Repository rewrite: existing `status_cas.rs` and `us2_04`/`us2_05` tests stay green before and after; the new lock query gets a query-plan test first |
+| II. Traceable Requirements | Pass | 19 FRs with scenarios; each fault on the P1 path has an **If** … **then** FR: proof fails (FR-007), tool missing or not finishing (FR-014), planted bug passes (FR-017), planted bug no longer applies (FR-019) |
+| III. Test-First | Pass | Each statement first, with Verus failing against a stub body, then the real body (XI). Repository rewrite: existing `status_cas.rs` and `us2_04`/`us2_05` tests stay green before and after; the new lock query gets a query-plan test first. Repository-level checks are Vitest tests in `ui/tests/repo/`, written first and named after scenarios (`us1_01`, `us1_07`–`us1_10`, `us3_0*`, `us4_0*`). US1 #3 and #6 restate 001 US2 #4 and are covered by the inherited 001 tests under their 001 names (`us2_04_*`); map in quickstart.md (T037) |
 | IV. Layered Architecture | Pass | Decision moves from SQL into `domain`; `repository` keeps storage only |
-| V. Formally Verified Domain | Pass, note | Model unchanged and still valid. Gate 4 now runs through the `formal` path filter on pull requests (research R9); pushes to main run it as before. Spec FR-015/SC-006 read as pull requests: flagged for `/speckit-analyze` |
+| V. Formally Verified Domain | Pass, note | Model unchanged and still valid. Gate 4 now runs through the `formal` path filter on pull requests (research R9); pushes to main run it as before. Spec FR-015, FR-018, and SC-006 scoped to pull requests |
 | VI. Contract-First API | Pass | No change; `412`/`428` semantics unchanged |
 | VII. Resource Efficiency | Pass | Success path: 2 statements instead of 1; stale path: 1 instead of 2; row lock held for one short transaction |
 | VIII. Container-Native | Pass | No runtime change |
@@ -125,9 +125,20 @@ proofs/
 └── trusted-list.md                # TL-1–TL-9 (new)
 scripts/
 ├── check-planted-bugs.sh          # new; ShellCheck-clean
-├── check-trusted-list.sh          # new; runs in just lint
+├── ci-decide.sh                   # new: gate decisions, moved out of ci.yml
+├── verus-tools.sh                 # new: pinned Verus download, checksum, toolchain
 └── check-layers.sh                # + verus-trusted/vstd rule
-justfile                           # pins; verus-tools, verify, verify-proofs, verify-planted
+ui/
+├── package.json                   # + picomatch 2.3.1, @types/picomatch (devDependencies)
+├── vitest.config.ts               # excludes tests/repo/**
+├── vitest.repo.config.ts          # new: node environment, tests/repo/** (just repo-checks)
+└── tests/repo/
+    ├── ci-paths.test.ts           # new: us1_01, us1_08_*, us4_0*_*
+    ├── planted-runner.test.ts     # new: us1_07_*
+    ├── shipped-build.test.ts      # new: us1_09
+    ├── trusted-list.test.ts       # new: us3_01–us3_03
+    └── verus-tools.test.ts        # new: us1_10_*
+justfile                           # pins; verus-tools, verify, verify-proofs, verify-planted, repo-checks
 .github/
 ├── ci-paths.yml                   # + proofs, formal filters
 └── workflows/ci.yml               # + verify job (gate 10); tlc condition; ci-ok needs
@@ -142,14 +153,18 @@ the PR-2, PR-4–PR-6 annotations.
 
 ## Implementation Order
 
-1. Tooling: pins, `verus-tools`, `verify-proofs`, `verus-trusted`, `domain::verus_specs`
-   (gate runs green with zero rules)
-2. P1: PR-1 statement first (fails), then `change_status` body; PR-2, PR-3; planted bugs;
+Matches the phases of [tasks.md](tasks.md).
+
+1. Tooling: `just repo-checks`; tests first, then pins, `verus-tools`, `verify-proofs`,
+   `verus-trusted`, `domain::verus_specs` (gate runs green with zero rules)
+2. Foundation: `verify-planted`; `ui/tests/repo/ci-paths.test.ts` first, then
+   `scripts/ci-decide.sh` and the `proofs` filter; gate 10 in CI
+3. P1: PR-1 statement first (fails), then `change_status` body; PR-2, PR-3; planted bugs;
    repository rewrite (R3) under the existing tests
-3. P2: PR-4–PR-8, planted bugs
-4. Gate 10 in CI, `verify-planted`, `formal` and `proofs` filters
-5. P3: trusted list and its check in `just lint`
-6. `AGENTS.md`; full CI run; remove the trial worktree
+4. P2: PR-4–PR-8, planted bugs
+5. P3: trusted list and `ui/tests/repo/trusted-list.test.ts` in `just lint`
+6. P4: `formal` filter for gate 4
+7. `AGENTS.md`, scenario map, full CI run on the pull request; remove the trial worktree
 
 ## Complexity Tracking
 

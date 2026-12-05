@@ -1,11 +1,14 @@
 # Contract: `proofs/trusted-list.md`
 
 One list of everything the proofs assume and do not prove (FR-009). Checked by
-`scripts/check-trusted-list.sh` in `just lint`, gate 1 (FR-010).
+`ui/tests/repo/trusted-list.test.ts` (Vitest), run by `just repo-checks` inside `just lint`, gate 1
+(FR-010). Gate 1 runs on every change, documentation-only changes included.
 
 ## Format
 
-A title, one short paragraph, then one Markdown table with exactly these columns:
+A title, one short paragraph, the entries table, then the completeness table.
+
+**Entries table**: exactly these columns (data-model.md `Trusted-list entry` fields):
 
 | Column | Content |
 |--------|---------|
@@ -15,21 +18,25 @@ A title, one short paragraph, then one Markdown table with exactly these columns
 | Why not proved | One of: database behavior, I/O and SQL, HTTP layer, UI, assumed library fact, tool trust |
 | Covering tests | One or more test names in backticks, separated by commas |
 
+**Completeness table**: columns `001 FR`, `Part`, `Covered by`; `Covered by` names one or more
+`PR-<n>` (proved rule) or `TL-<n>` (entry) IDs.
+
 Initial entries: [data-model.md](../data-model.md#trusted-list).
 
-## Check rules (`scripts/check-trusted-list.sh`)
+## Check rules
 
-- Every backticked name in the last column MUST match one test:
+Tests in `ui/tests/repo/trusted-list.test.ts`, named after spec US3 scenarios:
+
+- `us3_01_each_entry_states_assumption_reason_and_tests`: every entry row has all 5 columns
+  filled, an ID of the form `TL-<n>`, and a reason from the allowed list
+- `us3_02_every_named_test_exists`: every backticked name in `Covering tests` matches one test:
   - Rust: `fn <name>` in `crates/*/tests/**/*.rs` or in a `#[cfg(test)]` module under
     `crates/*/src`
-  - UI: `test('<name>'` in `ui/e2e/**/*.ts` or `ui/src/**/*.test.ts`
+  - UI: `test('<name>'` in `ui/e2e/**/*.ts` or `ui/tests/**/*.test.ts`
   - Tool trust: a path to an existing script (e.g. `scripts/check-planted-bugs.sh`)
-- On a missing name: print `trusted-list: TL-<n> names missing test <name>` and exit 1
-- On a malformed table (wrong columns, empty test column): exit 2 with the line number
-- The script reads files only; it runs no tests. Each test runs in its own gate.
+  - On a missing name, the failure message is `TL-<n> names missing test <name>`
+- `us3_03_every_rule_part_is_proved_or_listed`: the completeness table lists 001 FR-010,
+  FR-018, and FR-023, each with at least one row, and every `PR-<n>` or `TL-<n>` it names exists
+  (`PR-<n>` in [data-model.md](../data-model.md#proved-rules), `TL-<n>` in the entries table)
 
-## Completeness rule (review, not script)
-
-Every part of 001 FR-010, FR-018, and FR-023 is either a proved rule
-([data-model.md](../data-model.md#proved-rules)) or a trusted-list entry (spec US3, SC-003).
-`/speckit-converge` checks this.
+The tests read files only; they run no other tests. Each named test runs in its own gate.

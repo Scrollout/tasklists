@@ -59,9 +59,15 @@ Initial entries for `proofs/trusted-list.md` (format: [contracts/trusted-list.md
 
 - **Proved rule**: ID, function, statement, spec FR, 001 FR, planted bugs. Lives in the code as
   the `verus_spec` attribute; the catalog above is the plan's index of it.
-- **Planted bug**: a patch in `proofs/planted/`, named `<rule>-<bug>.patch`; targets one rule;
-  the proof check MUST reject it (FR-008, FR-017).
-- **Trusted-list entry**: ID, assumption, requirement, reason, covering tests; every test name
-  MUST exist (FR-010).
+- **Planted bug**: a patch in `proofs/planted/`; targets one rule; the proof check MUST reject
+  it (FR-008, FR-017).
+  - `name`: `<scenario>-<rule>-<bug>.patch`, e.g. `us1_02-change-status-accepts-stale.patch`;
+    `<scenario>` is the spec scenario it tests (constitution III)
+- **Trusted-list entry**: one row of `proofs/trusted-list.md`.
+  - `ID`: `TL-<n>`, never reused
+  - `Assumption`, `001 FR`, `Why not proved`: required; reason from the allowed list in
+    [contracts/trusted-list.md](contracts/trusted-list.md#format)
+  - `Covering tests`: one or more test names; every name MUST exist (FR-010), checked by
+    `us3_02_every_named_test_exists` in `ui/tests/repo/trusted-list.test.ts`
 - **Gate 10**: `just verify` = proof check + planted-bug re-check; runs through the `proofs`
   path filter (FR-012, FR-018).
