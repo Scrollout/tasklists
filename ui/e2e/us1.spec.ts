@@ -174,6 +174,14 @@ test('us1_12_unknown_list_shows_not_found', async ({ page }) => {
   await expect(listTitleInput(page)).toBeVisible();
 });
 
+test('us1_12_address_that_is_no_list_id_shows_not_found', async ({ page }) => {
+  await openList(page, 'not-a-list-id');
+  await expect(page.getByText(m.list_not_found())).toBeVisible();
+  await expect(page.getByRole('button', { name: m.try_again() })).toHaveCount(0);
+  await page.getByRole('link', { name: m.create_new_list() }).click();
+  await expect(listTitleInput(page)).toBeVisible();
+});
+
 test('us1_16_same_task_submission_twice_stores_one', async ({ page }) => {
   const listId = await createListViaUi(page, aListTitle());
   const title = aTaskTitle();

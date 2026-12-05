@@ -127,3 +127,16 @@ export function problemResponse(
     { status, headers: { 'Content-Type': 'application/problem+json' } },
   );
 }
+
+/** A generic problem (`about:blank`), as the API sends for e.g. `408` request timeouts. */
+export function blankProblemResponse(status: number): Response {
+  return new Response(JSON.stringify({ type: 'about:blank', title: 'error', status }), {
+    status,
+    headers: { 'Content-Type': 'application/problem+json' },
+  });
+}
+
+/** A response without a problem body, as a proxy sends for `502` or `504`. */
+export function bareResponse(status: number): Response {
+  return new Response('error', { status, headers: { 'Content-Type': 'text/html' } });
+}

@@ -8,6 +8,8 @@ import { m } from '../src/lib/paraglide/messages.js';
 import {
   aTask,
   aTaskTitle,
+  bareResponse,
+  blankProblemResponse,
   graphemeEdgeCasesTitle,
   jsonResponse,
   problemResponse,
@@ -127,6 +129,23 @@ describe('AddTaskForm', () => {
     await screen.findByText(m.saving_failed());
     expect(input.value).toBe(text);
     expect(describedText(input)).toContain(m.saving_failed());
+  });
+
+  it.each([
+    ['a request timeout (408 about:blank)', () => blankProblemResponse(HTTP_STATUS.requestTimeout)],
+    ['a proxy error (502 without a problem body)', () => bareResponse(HTTP_STATUS.badGateway)],
+    [
+      'a proxy timeout (504 without a problem body)',
+      () => bareResponse(HTTP_STATUS.gatewayTimeout),
+    ],
+  ])('shows "saving failed" on %s and keeps the text', async (_, response) => {
+    stubFetch(response);
+    const { input, submit } = setup();
+    const text = aTaskTitle();
+    await userEvent.type(input, text);
+    await submit();
+    await screen.findByText(m.saving_failed());
+    expect(input.value).toBe(text);
   });
 
   it('shows "saving failed" on a network failure and keeps the text', async () => {

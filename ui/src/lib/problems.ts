@@ -14,9 +14,14 @@ export function slugOf(typeUri: unknown): ProblemSlug | 'unknown' {
 export const HTTP_STATUS = {
   ok: 200,
   created: 201,
+  badRequest: 400,
   notFound: 404,
+  requestTimeout: 408,
   conflict: 409,
   unprocessable: 422,
   tooManyRequests: 429,
+  internalServerError: 500,
+  badGateway: 502,
   serviceUnavailable: 503,
+  gatewayTimeout: 504,
 } as const;

@@ -18,13 +18,16 @@
   let tasks = $state<Task[]>([]);
   const ordered = $derived([...tasks].sort((a, b) => a.position - b.position));
 
+  /** A read that names no list: an unknown ID (`404`) or an address that is no list ID (`400`). */
+  const NOT_A_LIST = new Set(['list-not-found', 'malformed-request']);
+
   async function load() {
     view = { kind: 'loading' };
     const result = await getList(page.params.listId ?? '');
     if (result.kind === 'ok') {
       tasks = result.data.tasks;
       view = { kind: 'loaded', title: result.data.title };
-    } else if (result.kind === 'problem' && result.problem.slug === 'list-not-found') {
+    } else if (result.kind === 'problem' && NOT_A_LIST.has(result.problem.slug)) {
       view = { kind: 'not-found' };
     } else {
       view = { kind: 'failed' };

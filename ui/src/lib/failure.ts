@@ -1,6 +1,7 @@
 import type { ApiResult } from '$lib/api/client';
 import { MAX_TASKS } from '$lib/generated/limits';
 import { m } from '$lib/paraglide/messages.js';
+import { HTTP_STATUS } from '$lib/problems';
 
 const FALLBACK_WAIT_SECONDS = 1;
 
@@ -30,6 +31,12 @@ export function writeFailureMessage(
     case 'storage-unavailable':
       return m.saving_failed();
     default:
-      return m.request_rejected();
+      return isTransient(problem.status) ? m.saving_failed() : m.request_rejected();
   }
+}
+
+/** Request timeouts and server or proxy errors: the change may not be stored, and a retry with
+ * the same idempotency key cannot store it twice. */
+function isTransient(status: number): boolean {
+  return status === HTTP_STATUS.requestTimeout || status >= HTTP_STATUS.internalServerError;
 }

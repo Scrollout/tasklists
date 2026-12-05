@@ -43,6 +43,14 @@ describe('list page', () => {
     expect(screen.queryByText(m.empty_list())).toBeNull();
   });
 
+  it('shows list-not-found for an address that is not a list ID (400 malformed-request)', async () => {
+    stubFetch(() => problemResponse('malformed-request', HTTP_STATUS.badRequest));
+    render(ListPage);
+    expect(await screen.findByText(m.list_not_found())).toBeTruthy();
+    expect(screen.getByRole('link', { name: m.create_new_list() }).getAttribute('href')).toBe('/');
+    expect(screen.queryByRole('button', { name: m.try_again() })).toBeNull();
+  });
+
   it('shows loading-failed with a retry button on 503, never the empty-list message', async () => {
     stubFetch(() => problemResponse('storage-unavailable', HTTP_STATUS.serviceUnavailable));
     render(ListPage);
