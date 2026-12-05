@@ -7,6 +7,7 @@
   import Notice from '$lib/components/Notice.svelte';
   import TaskItem from '$lib/components/TaskItem.svelte';
   import { m } from '$lib/paraglide/messages.js';
+  import { rememberList } from '$lib/your-lists';
 
   type View =
     | { kind: 'loading' }
@@ -25,6 +26,8 @@
     view = { kind: 'loading' };
     const result = await getList(page.params.listId ?? '');
     if (result.kind === 'ok') {
+      // Opening a list remembers it in this browser (FR-025).
+      rememberList(result.data, new Date());
       tasks = result.data.tasks;
       view = { kind: 'loaded', title: result.data.title };
     } else if (result.kind === 'problem' && NOT_A_LIST.has(result.problem.slug)) {

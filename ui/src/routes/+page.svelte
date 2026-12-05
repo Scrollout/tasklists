@@ -2,6 +2,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import CreateListForm from '$lib/components/CreateListForm.svelte';
+  import YourLists from '$lib/components/YourLists.svelte';
   import { m } from '$lib/paraglide/messages.js';
 </script>
 
@@ -11,3 +12,4 @@
 
 <h1>{m.home_heading()}</h1>
 <CreateListForm onCreated={(list) => goto(resolve('/lists/[listId]', { listId: list.id }))} />
+<YourLists />

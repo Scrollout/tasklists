@@ -2,6 +2,7 @@
   import { createList, type TaskList } from '$lib/api/client';
   import { LIST_TITLE_MAX_GRAPHEMES } from '$lib/generated/limits';
   import { m } from '$lib/paraglide/messages.js';
+  import { rememberList } from '$lib/your-lists';
   import TitleForm from './TitleForm.svelte';
 
   interface Props {
@@ -9,6 +10,12 @@
   }
 
   let { onCreated }: Props = $props();
+
+  /** Remembers the new list in this browser (FR-025), then hands it on. */
+  function created(list: TaskList) {
+    rememberList(list, new Date());
+    onCreated(list);
+  }
 </script>
 
 <TitleForm
@@ -16,5 +23,5 @@
   buttonLabel={m.create_list_button()}
   max={LIST_TITLE_MAX_GRAPHEMES}
   send={createList}
-  onSuccess={onCreated}
+  onSuccess={created}
 />
