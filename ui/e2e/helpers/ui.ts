@@ -48,3 +48,19 @@ export function messageWithNumber(render: (n: number) => string): RegExp {
   const escaped = render(sentinel).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(escaped.replace(String(sentinel), '(\\d+)'));
 }
+
+/** The status checkbox of the task titled `title`. */
+export const taskCheckbox = (page: Page, title: string): Locator =>
+  taskItem(page, title).getByRole('checkbox');
+
+/** Asserts the task titled `title` is shown with `status`, as text and as checkbox state. */
+export async function expectTaskStatus(
+  page: Page,
+  title: string,
+  status: 'open' | 'done',
+): Promise<void> {
+  const label = status === 'done' ? m.status_done() : m.status_open();
+  await expect(taskItem(page, title).getByText(label, { exact: true })).toBeVisible();
+  if (status === 'done') await expect(taskCheckbox(page, title)).toBeChecked();
+  else await expect(taskCheckbox(page, title)).not.toBeChecked();
+}

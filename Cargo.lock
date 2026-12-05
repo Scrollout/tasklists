@@ -48,6 +48,7 @@ dependencies = [
  "features",
  "metrics",
  "metrics-exporter-prometheus",
+ "regex",
  "repository",
  "reqwest",
  "serde",
@@ -723,6 +724,7 @@ dependencies = [
  "proptest",
  "testkit",
  "thiserror",
+ "time",
  "tokio",
 ]
 

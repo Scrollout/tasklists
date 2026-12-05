@@ -85,4 +85,25 @@ describe('list page', () => {
     await waitFor(() => expect(screen.getByRole('listitem').textContent).toContain(title));
     expect(screen.queryByText(m.empty_list())).toBeNull();
   });
+
+  it('shows a changed task in the same position with its new status', async () => {
+    const first = aTask({ position: 1 });
+    const second = aTask({ position: 2 });
+    const done = { ...first, status: 'done' as const, version: first.version + 1 };
+    stubFetch((request) =>
+      request.method === 'PUT'
+        ? jsonResponse(HTTP_STATUS.ok, done)
+        : jsonResponse(HTTP_STATUS.ok, aList({ tasks: [first, second] })),
+    );
+    render(ListPage);
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: m.mark_done({ title: first.title }) }),
+    );
+    await screen.findByRole('checkbox', { name: m.mark_open({ title: first.title }) });
+    const items = screen.getAllByRole('listitem');
+    expect(items[0].textContent).toContain(first.title);
+    expect(items[0].textContent).toContain(m.status_done());
+    expect(items[1].textContent).toContain(second.title);
+    expect(items[1].textContent).toContain(m.status_open());
+  });
 });

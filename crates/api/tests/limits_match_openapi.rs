@@ -1,6 +1,7 @@
 //! Principle IX: each limit in the OpenAPI document equals its domain constant.
 
-use domain::{ListTitle, TaskList, TaskTitle};
+use domain::{ListTitle, TaskList, TaskTitle, Version};
+use regex::Regex;
 use serde_yaml::Value;
 
 fn openapi() -> Value {
@@ -40,4 +41,39 @@ fn task_limit_matches_the_domain() {
         as_usize(&schema(&doc, "Task")["properties"]["position"]["maximum"]),
         TaskList::MAX_TASKS
     );
+}
+
+#[test]
+fn version_limit_matches_the_domain() {
+    let doc = openapi();
+    assert_eq!(
+        schema(&doc, "Task")["properties"]["version"]["maximum"].as_u64(),
+        Some(u64::from(Version::MAX.get()))
+    );
+    assert_eq!(
+        schema(&doc, "Task")["properties"]["version"]["minimum"].as_u64(),
+        Some(u64::from(Version::INITIAL.get()))
+    );
+}
+
+#[test]
+fn if_match_pattern_spans_exactly_the_version_range() {
+    let doc = openapi();
+    let parameters = doc["paths"]["/lists/{listId}/tasks/{taskId}/status"]["put"]["parameters"]
+        .as_sequence()
+        .unwrap();
+    let if_match = parameters
+        .iter()
+        .find(|parameter| parameter["name"].as_str() == Some("If-Match"))
+        .unwrap();
+    let pattern = Regex::new(if_match["schema"]["pattern"].as_str().unwrap()).unwrap();
+    let quoted = |n: u64| format!("\"{n}\"");
+    let max = u64::from(Version::MAX.get());
+    let min = u64::from(Version::INITIAL.get());
+    for accepted in [min, min + 1, max / 2, max - 1, max] {
+        assert!(pattern.is_match(&quoted(accepted)), "{accepted}");
+    }
+    for rejected in [min - 1, max + 1, max * 2] {
+        assert!(!pattern.is_match(&quoted(rejected)), "{rejected}");
+    }
 }
