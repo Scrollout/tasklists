@@ -70,7 +70,8 @@ lint:
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     {{docker_ro}} {{gitleaks_image}} git --no-banner --redact /work
-    ui/node_modules/.bin/commitlint --config commitlint.config.mjs --from "$(git merge-base main HEAD)" --to HEAD
+    # Pull-request checkouts have `origin/main` but no local `main`; local clones may have no remote.
+    ui/node_modules/.bin/commitlint --config commitlint.config.mjs --from "$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)" --to HEAD
 
 # Fails if .sqlx/ query metadata is stale (needs a migrated database: started here).
 sqlx-check:
