@@ -3,8 +3,10 @@
 use std::sync::Arc;
 
 use axum::Router;
+use axum::extract::Request;
 use axum::http::{HeaderName, HeaderValue, StatusCode, header};
-use axum::middleware::{from_fn, from_fn_with_state};
+use axum::middleware::{Next, from_fn, from_fn_with_state};
+use axum::response::Response;
 use axum::routing::{any, get, post, put};
 use domain::ports::{Clock, ListIdGenerator, TaskIdGenerator};
 use repository::{Database, PgTaskListRepository};
@@ -27,6 +29,17 @@ const CONTENT_SECURITY_POLICY: &str =
     "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'";
 /// List addresses are access secrets (FR-022): never send them as a referrer.
 const REFERRER_POLICY: &str = "no-referrer";
+
+/// Browsers use HTTPS only for a year after the first HTTPS response (ASVS V3.4.1). Over plain
+/// HTTP browsers ignore the header (RFC 6797 section 8.1). No `includeSubDomains` and no
+/// `preload`: both commit domains this repository does not know.
+const STRICT_TRANSPORT_SECURITY: &str = "max-age=31536000";
+/// Added to the policy of `/api/` responses: opened directly, they run no script and get an
+/// opaque origin (ASVS V3.2.1). The UI's `fetch` calls are not affected: the sandbox applies to
+/// the response document, not to the page that requested it.
+const API_SANDBOX: &str = "sandbox";
+/// Path prefix of every API response.
+const API_PREFIX: &str = "/api";
 
 /// Shared state of every handler.
 #[derive(Clone)]
@@ -84,6 +97,37 @@ impl AppState {
     }
 }
 
+/// Router of the internal metrics listener: `GET /metrics` only. Never bind it to a published
+/// address (ASVS V8.2.1, research R6).
+pub fn metrics_router() -> Router {
+    Router::new().route("/metrics", get(telemetry::metrics_endpoint))
+}
+
+/// Appends `sandbox` to the Content Security Policy of `/api/` responses.
+async fn sandbox_api(request: Request, next: Next) -> Response {
+    let api = {
+        let path = request.uri().path();
+        path == API_PREFIX || path.starts_with("/api/")
+    };
+    let mut response = next.run(request).await;
+    if api {
+        let policy = response
+            .headers()
+            .get(header::CONTENT_SECURITY_POLICY)
+            .and_then(|value| value.to_str().ok())
+            .map_or_else(
+                || API_SANDBOX.to_owned(),
+                |existing| format!("{existing}; {API_SANDBOX}"),
+            );
+        if let Ok(value) = HeaderValue::from_str(&policy) {
+            response
+                .headers_mut()
+                .insert(header::CONTENT_SECURITY_POLICY, value);
+        }
+    }
+    response
+}
+
 /// The router. Middleware, outermost first: security headers → request ID → trace
 /// → metrics → problem bodies → timeout → body limit (`413`) → cache headers → routes. Metrics sit
 /// outside the timeout and body limit, so `408` and `413` are counted. Security headers come first
@@ -109,13 +153,13 @@ pub fn router(state: AppState) -> Router {
         .route("/api/{*rest}", any(routes::not_found))
         .route("/health/live", get(health::live))
         .route("/health/ready", get(health::ready))
-        .route("/metrics", get(telemetry::metrics_endpoint))
         .nest_service(
             static_files::IMMUTABLE_ROUTE,
             static_files::immutable_service(&config.static_dir),
         )
         .fallback_service(static_files::service(&config.static_dir))
         .layer(from_fn(static_files::cache_control))
+        .layer(from_fn(static_files::html_charset))
         .layer(RequestBodyLimitLayer::new(config.request_body_limit_bytes))
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,
@@ -143,5 +187,10 @@ pub fn router(state: AppState) -> Router {
             header::CONTENT_SECURITY_POLICY,
             HeaderValue::from_static(CONTENT_SECURITY_POLICY),
         ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::STRICT_TRANSPORT_SECURITY,
+            HeaderValue::from_static(STRICT_TRANSPORT_SECURITY),
+        ))
+        .layer(from_fn(sandbox_api))
         .with_state(state)
 }

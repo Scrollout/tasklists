@@ -9,6 +9,9 @@ use serde_yaml::Value;
 
 /// Built by compose from `POSTGRES_PASSWORD`; never set directly.
 const COMPOSED_VARIABLE: &str = "DATABASE_URL";
+/// Fixed by compose for the container network, like `DATABASE_URL`: not a second default, since
+/// `.env` cannot change it. Other containers scrape `/metrics` here; no host port publishes it.
+const CONTAINER_TOPOLOGY: &[(&str, &str)] = &[("METRICS_ADDR", "0.0.0.0:9090")];
 const API_SERVICES: &[&str] = &["api", "api-test", "api-contract"];
 
 fn repo_file(name: &str) -> String {
@@ -36,7 +39,10 @@ fn compose_forwards_every_variable_without_a_default() {
             .get(name)
             .and_then(Value::as_str)
             .unwrap_or_else(|| panic!("x-api-env lacks {name}"));
-        if name != COMPOSED_VARIABLE {
+        let topology = CONTAINER_TOPOLOGY.iter().find(|(known, _)| *known == name);
+        if let Some((_, expected)) = topology {
+            assert_eq!(value, *expected, "{name} is fixed by the container network");
+        } else if name != COMPOSED_VARIABLE {
             assert_eq!(
                 value,
                 pass_through(name),

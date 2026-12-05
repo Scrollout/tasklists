@@ -39,6 +39,8 @@ pub struct Config {
     pub database_url: String,
     /// `LISTEN_ADDR`.
     pub listen_addr: SocketAddr,
+    /// `METRICS_ADDR`: the internal listener that serves `/metrics`; never publish its port.
+    pub metrics_addr: SocketAddr,
     /// `STATIC_DIR`: the UI build.
     pub static_dir: PathBuf,
     /// `DB_POOL_MAX`.
@@ -78,6 +80,7 @@ const SECONDS_PER_HOUR: u64 = 3600;
 
 impl Config {
     pub const DEFAULT_LISTEN_ADDR: &str = "0.0.0.0:8080";
+    pub const DEFAULT_METRICS_ADDR: &str = "127.0.0.1:9090";
     pub const DEFAULT_STATIC_DIR: &str = "/app/ui";
     pub const DEFAULT_DB_POOL_MAX: u32 = 10;
     pub const DEFAULT_DB_ACQUIRE_TIMEOUT_MS: u64 = 2000;
@@ -129,6 +132,7 @@ impl Config {
         Ok(Self {
             database_url: env.database_url("DATABASE_URL")?,
             listen_addr: env.parsed("LISTEN_ADDR", Self::DEFAULT_LISTEN_ADDR)?,
+            metrics_addr: env.parsed("METRICS_ADDR", Self::DEFAULT_METRICS_ADDR)?,
             static_dir: PathBuf::from(env.text("STATIC_DIR", Self::DEFAULT_STATIC_DIR)),
             db_pool_max: env.positive("DB_POOL_MAX", Self::DEFAULT_DB_POOL_MAX)?,
             db_acquire_timeout: Duration::from_millis(

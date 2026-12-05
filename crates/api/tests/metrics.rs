@@ -19,7 +19,7 @@ fn extension_method(index: usize) -> Method {
 
 async fn request_series(server: &TestServer) -> Vec<String> {
     let body = client()
-        .get(server.url("/metrics"))
+        .get(server.metrics_url("/metrics"))
         .send()
         .await
         .unwrap()
@@ -173,4 +173,44 @@ async fn arbitrary_methods_do_not_add_series() {
         "raw methods leaked into labels: {after:?}"
     );
     assert_eq!(before.len(), after.len(), "series grew: {after:?}");
+}
+
+#[tokio::test]
+async fn the_public_listener_does_not_serve_metrics() {
+    let dir = empty_static_dir();
+    let config = test_config(UNREACHABLE_DATABASE_URL, dir.path(), &[]);
+    let server = TestServer::start(state(config, &Injected::seeded(45))).await;
+
+    let response = client().get(server.url("/metrics")).send().await.unwrap();
+
+    assert_eq!(response.status(), 404);
+    assert!(
+        !response.text().await.unwrap().contains(REQUESTS_METRIC),
+        "metrics leaked on the public listener"
+    );
+}
+
+#[tokio::test]
+async fn the_metrics_listener_serves_only_metrics_as_utf8_text() {
+    let dir = empty_static_dir();
+    let config = test_config(UNREACHABLE_DATABASE_URL, dir.path(), &[]);
+    let server = TestServer::start(state(config, &Injected::seeded(46))).await;
+
+    let response = client()
+        .get(server.metrics_url("/metrics"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/plain; version=0.0.4; charset=utf-8"
+    );
+
+    let other = client()
+        .get(server.metrics_url("/health/live"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(other.status(), 404);
 }

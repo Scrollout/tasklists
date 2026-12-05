@@ -41,6 +41,9 @@ x-api-env: &api-env
   DATABASE_URL: postgres://tasklists@db:5432/tasklists
   PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
   LISTEN_ADDR: ${LISTEN_ADDR:-}
+  # Fixed by the container network, like DATABASE_URL (not a default): other containers scrape
+  # /metrics here; no host port publishes it.
+  METRICS_ADDR: 0.0.0.0:9090
   STATIC_DIR: ${STATIC_DIR:-}
   DB_POOL_MAX: ${DB_POOL_MAX:-}
   DB_ACQUIRE_TIMEOUT_MS: ${DB_ACQUIRE_TIMEOUT_MS:-}
@@ -172,6 +175,8 @@ services:
         condition: service_healthy
     environment:
       BASE_URL: http://api-test:8080
+      # The internal metrics listener; no host port publishes it.
+      METRICS_URL: http://api-test:9090
     volumes:
       - ./tests/load:/scripts:ro
       - ./openapi:/openapi:ro

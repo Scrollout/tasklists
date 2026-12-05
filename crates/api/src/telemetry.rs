@@ -152,7 +152,7 @@ pub async fn metrics_endpoint() -> Response {
     let mut response = metrics_handle().render().into_response();
     response.headers_mut().insert(
         header::CONTENT_TYPE,
-        HeaderValue::from_static("text/plain; version=0.0.4"),
+        HeaderValue::from_static("text/plain; version=0.0.4; charset=utf-8"),
     );
     response
 }

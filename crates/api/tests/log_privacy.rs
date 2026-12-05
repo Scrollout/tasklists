@@ -38,6 +38,7 @@ async fn request_logs_never_contain_a_list_id() {
         .envs(common::coverage_env())
         .env("DATABASE_URL", &postgres.url)
         .env("LISTEN_ADDR", &listen)
+        .env("METRICS_ADDR", "127.0.0.1:0")
         .env("STATIC_DIR", dir.path())
         .env("LOG_LEVEL", LOG_FILTER)
         .stdout(Stdio::piped())

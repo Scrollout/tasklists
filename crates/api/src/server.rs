@@ -21,7 +21,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
 use tower::ServiceExt;
 
-use crate::app::{AppState, router};
+use crate::app::{AppState, metrics_router, router};
 use crate::config::Config;
 use crate::telemetry;
 
@@ -124,6 +124,8 @@ pub async fn run(config: Config) -> Result<(), RunError> {
 
     let listener = TcpListener::bind(config.listen_addr).await?;
     tracing::info!(address = %config.listen_addr, "listening");
+    let metrics_listener = TcpListener::bind(config.metrics_addr).await?;
+    tracing::info!(address = %config.metrics_addr, "serving metrics");
 
     let (signalled, mut on_signal) = watch::channel(false);
     let shutdown = async move {
@@ -131,6 +133,16 @@ pub async fn run(config: Config) -> Result<(), RunError> {
         tracing::info!("shutting down");
         let _ = signalled.send(true);
     };
+    let mut metrics_stop = on_signal.clone();
+    tokio::spawn(async move {
+        let stopped = serve(metrics_listener, metrics_router(), async move {
+            let _ = metrics_stop.wait_for(|signalled| *signalled).await;
+        })
+        .await;
+        if let Err(error) = stopped {
+            tracing::error!(%error, "metrics listener failed");
+        }
+    });
     let header_read_timeout = config.header_read_timeout;
     let grace = config.shutdown_grace;
     let deadline = async move {

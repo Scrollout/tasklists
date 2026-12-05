@@ -124,7 +124,9 @@ pub fn state(config: Config, injected: &Injected) -> AppState {
 /// An HTTP server running the app on a free local port, stopped on drop.
 pub struct TestServer {
     pub base: String,
-    shutdown: Option<tokio::sync::oneshot::Sender<()>>,
+    /// The internal listener that serves `/metrics`.
+    pub metrics_base: String,
+    shutdown: Option<tokio::sync::watch::Sender<bool>>,
 }
 
 impl TestServer {
@@ -133,19 +135,38 @@ impl TestServer {
             .await
             .unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
-        let (tx, rx) = tokio::sync::oneshot::channel::<()>();
+        let metrics_listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0)))
+            .await
+            .unwrap();
+        let metrics_base = format!("http://{}", metrics_listener.local_addr().unwrap());
+        let (tx, rx) = tokio::sync::watch::channel(false);
         let router = api::app::router(state);
+        let mut main_stop = rx.clone();
         tokio::spawn(async move {
-            api::server::serve(listener, router, async {
-                let _ = rx.await;
+            api::server::serve(listener, router, async move {
+                let _ = main_stop.wait_for(|stop| *stop).await;
+            })
+            .await
+            .unwrap();
+        });
+        let mut metrics_stop = rx;
+        tokio::spawn(async move {
+            api::server::serve(metrics_listener, api::app::metrics_router(), async move {
+                let _ = metrics_stop.wait_for(|stop| *stop).await;
             })
             .await
             .unwrap();
         });
         Self {
             base,
+            metrics_base,
             shutdown: Some(tx),
         }
+    }
+
+    /// `path` on the internal metrics listener.
+    pub fn metrics_url(&self, path: &str) -> String {
+        format!("{}{path}", self.metrics_base)
     }
 
     pub fn url(&self, path: &str) -> String {
@@ -156,7 +177,7 @@ impl TestServer {
 impl Drop for TestServer {
     fn drop(&mut self) {
         if let Some(tx) = self.shutdown.take() {
-            let _ = tx.send(());
+            let _ = tx.send(true);
         }
     }
 }

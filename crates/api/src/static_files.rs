@@ -120,3 +120,20 @@ pub async fn cache_control(request: Request, next: Next) -> Response {
     }
     response
 }
+
+/// Middleware: `text/html` carries `charset=utf-8`, so no client guesses the encoding
+/// (ASVS V4.1.1). `ServeDir` and `ServeFile` send the bare media type.
+pub async fn html_charset(request: Request, next: Next) -> Response {
+    let mut response = next.run(request).await;
+    let bare_html = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .is_some_and(|value| value.as_bytes().eq_ignore_ascii_case(b"text/html"));
+    if bare_html {
+        response.headers_mut().insert(
+            header::CONTENT_TYPE,
+            HeaderValue::from_static("text/html; charset=utf-8"),
+        );
+    }
+    response
+}

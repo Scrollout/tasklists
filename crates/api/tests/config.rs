@@ -30,6 +30,10 @@ fn defaults_equal_research_r12() {
         config.listen_addr,
         "0.0.0.0:8080".parse::<SocketAddr>().unwrap()
     );
+    assert_eq!(
+        config.metrics_addr,
+        "127.0.0.1:9090".parse::<SocketAddr>().unwrap()
+    );
     assert_eq!(config.static_dir, PathBuf::from("/app/ui"));
     assert_eq!(config.db_pool_max, 10);
     assert_eq!(config.db_acquire_timeout, Duration::from_millis(2000));
@@ -53,6 +57,7 @@ fn each_invalid_value_names_its_variable() {
     let invalid = [
         ("DATABASE_URL", "not-a-url"),
         ("LISTEN_ADDR", "x"),
+        ("METRICS_ADDR", "x"),
         ("DB_POOL_MAX", "0"),
         ("DB_ACQUIRE_TIMEOUT_MS", "-1"),
         ("DB_STATEMENT_TIMEOUT_MS", "soon"),
@@ -90,6 +95,7 @@ fn values_override_defaults() {
         ("RATE_LIMIT_MAX_CHANGES", "1000"),
         ("RATE_LIMIT_CLIENT_IP_HEADER", "X-Forwarded-For"),
         ("LISTEN_ADDR", "127.0.0.1:9000"),
+        ("METRICS_ADDR", "0.0.0.0:9191"),
     ])
     .unwrap();
     assert_eq!(config.rate_limit_max_changes, 1000);
@@ -98,6 +104,7 @@ fn values_override_defaults() {
         Some("x-forwarded-for")
     );
     assert_eq!(config.listen_addr.port(), 9000);
+    assert_eq!(config.metrics_addr.to_string(), "0.0.0.0:9191");
 }
 
 /// Exit code for configuration errors (research R12).

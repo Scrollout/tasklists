@@ -37,6 +37,7 @@ async fn sigterm_drains_in_flight_requests_then_exits() {
         .envs(common::coverage_env())
         .env("DATABASE_URL", &postgres.url)
         .env("LISTEN_ADDR", &listen)
+        .env("METRICS_ADDR", "127.0.0.1:0")
         .env("STATIC_DIR", dir.path())
         .env("LOG_LEVEL", LOG_FILTER)
         .stdout(Stdio::piped())

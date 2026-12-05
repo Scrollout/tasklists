@@ -5,6 +5,7 @@ import http from 'k6/http';
 import { check } from 'k6';
 
 export const BASE_URL = __ENV.BASE_URL || 'http://api-test:8080';
+export const METRICS_URL = __ENV.METRICS_URL || 'http://api-test:9090';
 export const API = `${BASE_URL}/api/v1`;
 
 export const HTTP_OK = 200;
@@ -74,9 +75,12 @@ export function getList(listId) {
   return http.get(`${API}/lists/${listId}`, { tags: { name: 'getList' } });
 }
 
-/** `process_resident_memory_bytes` from `/metrics`, or `NaN` if it is missing. */
+/**
+ * `process_resident_memory_bytes` from `/metrics` on the internal metrics listener (the public
+ * port answers 404), or `NaN` if it is missing.
+ */
 export function residentMemoryBytes() {
-  const response = http.get(`${BASE_URL}/metrics`, { tags: { name: 'metrics' } });
+  const response = http.get(`${METRICS_URL}/metrics`, { tags: { name: 'metrics' } });
   const line = response.body
     .split('\n')
     .find((text) => text.startsWith('process_resident_memory_bytes '));
