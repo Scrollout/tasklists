@@ -95,6 +95,27 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
   - 0 rows updated → read the task: missing → `404`; otherwise → `412` with the current task
     in the problem body, so the UI shows the current status and the notice (FR-018).
   - Missing `If-Match` → `428`.
+  - Validation order of `PUT …/status`; a request with several faults gets the first problem:
+    1. rate limit (`429`)
+    2. `Idempotency-Key` missing (`400` `idempotency-key-missing`), repeated or not a UUID
+       (`400` `malformed-request`)
+    3. body not a JSON object, unknown field, or unknown status (`400` `malformed-request`)
+    4. malformed `listId` or `taskId` (`400` `malformed-request`)
+    5. `If-Match` missing (`428`); repeated or malformed (`400` `malformed-request`)
+    6. task lookup and compare-and-set (`404`, `412`)
+
+    So no `If-Match` plus a bad body is `400`, not `428`. `428` says "send the precondition";
+    a client with a broken request fixes the request first. Pinned in
+    `crates/api/tests/status_http.rs`.
+  - `Idempotency-Key` and `If-Match` are each sent once. A repeated header is `400`
+    `malformed-request`: the server does not pick one of several values.
+  - Limit: `Version::MAX` is `i32::MAX` (2,147,483,647), the largest value of the `integer`
+    column. A task at `Version::MAX` has no next version, so a change answers `412`
+    `task-changed` with `currentTask` at the same version. Accepted, not handled: reaching it
+    takes 2,147,483,646 accepted changes to one task. At the limit of 30 writes per minute per
+    client address (R5), one address needs over 130 years; the UI never retries a `412`
+    by itself. No terminal problem type exists. If a deployment drops the rate limit: widen
+    the column and `Version` first.
 - **Rationale**:
   - Matches constitution Principle VI exactly.
   - A version counter, not the status, decides staleness. US2 scenario 5 (task changed and
@@ -173,7 +194,7 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
     | Type | Status | Spec |
     |------|--------|------|
     | `validation-failed` (with `errors[]`: field, code, limit) | 422 | FR-003, FR-004, FR-006, FR-007 |
-    | `malformed-request` (bad JSON, unknown field, bad ID) | 400 | Principle VI |
+    | `malformed-request` (bad JSON, unknown field, bad ID, bad or repeated header) | 400 | Principle VI |
     | `idempotency-key-missing` | 400 | FR-015 |
     | `idempotency-key-reused` | 422 | FR-015 |
     | `list-not-found` | 404 | FR-012 |
@@ -252,6 +273,10 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
   - Availability check at start: write and remove a probe key inside `try/catch`. If it fails, or
     stored JSON does not parse or fails validation: hide the section and skip all writes.
   - Never sent to the API.
+  - Two tabs: `rememberList` reads the stored array and writes it back in one synchronous
+    call, but `localStorage` has no atomic read-modify-write across tabs. If two tabs write in
+    the same instant, one entry can be lost. Accepted: the entry is cosmetic and the list stays
+    reachable by its URL. No `storage`-event handling.
 - **Rationale**: browser-only storage meets FR-028 with no server state and no privacy impact.
 - **Alternatives considered**:
   - IndexedDB: rejected; async API and more code for ≤ 50 small records.

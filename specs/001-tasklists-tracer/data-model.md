@@ -34,7 +34,7 @@ uses `task_count`. Both paths apply the same domain rule, `TaskList::can_add(tas
 | `title` | `TaskTitle` | Trimmed; 1–200 grapheme clusters; no U+0000; repeats allowed | FR-002, FR-006–FR-008, FR-030 |
 | `position` | `Position` (1..=100) | `previous task_count + 1`; never changes | FR-010 |
 | `status` | `TaskStatus` enum: `Open`, `Done` | New task → `Open` | FR-005, FR-017, FR-020 |
-| `version` | `Version` (u32, ≥ 1) | Starts at 1; +1 per accepted status change | FR-018, R4 |
+| `version` | `Version` (u32, 1..=`i32::MAX`) | Starts at 1; +1 per accepted status change; at `Version::MAX` no change is accepted (limit in R4) | FR-018, R4 |
 | `created_at`, `updated_at` | `Timestamp` | From the injected `Clock` | — |
 
 **Behavior**:
@@ -190,3 +190,5 @@ Rules:
   nothing (FR-029).
 - Invalid or repeated entries are dropped on load; at most 50 are kept, most recent first.
 - Never sent to the API (FR-028).
+- Two tabs writing at once can drop one entry: `localStorage` has no atomic read-modify-write.
+  The entry is cosmetic and the list stays reachable by its URL. Accepted (research R10).
