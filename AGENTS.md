@@ -30,6 +30,18 @@ Example:
 - Avoid: "I think it might be a good idea to maybe split this requirement."
 - Prefer: "If a requirement has two triggers: split it."
 
+## CI
+
+Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the same `just` recipe as a local run.
+
+- Gate 6 (`image`) builds the API image once and pushes it to `ghcr.io/<owner>/<repo>:sha-<git sha>`
+- Gates 7–9 pull `...@sha256:<digest>` and never rebuild: they set `API_IMAGE` (read by `compose.yaml` and the justfile)
+- If a pull request cannot push packages (fork, Dependabot): the image travels as the `api-image` artifact
+- Path filter: `.github/ci-paths.yml` is the only list; a change under `.github/` or to `justfile` runs every gate
+- Required check: `CI result (required check)` (job `ci-ok`); skipped gates pass only through the path filter
+- Tool versions: `taiki-e/install-action` entries in `ci.yml`; update them there
+- If a gate needs a new variable: add it to the justfile with a local default, not to the workflow only
+
 ## Editor Setup
 
 Implements "Tooling parity" in the constitution: editor, pre-commit, and CI report the same findings.

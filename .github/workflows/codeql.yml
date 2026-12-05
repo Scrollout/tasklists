@@ -1,0 +1,52 @@
+# CodeQL code scanning (advanced setup): GitHub's default setup cannot select Rust, so this
+# workflow replaces it. Results appear under Security → Code scanning.
+name: CodeQL code scanning
+
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('CodeQL · PR #{0} · {1}', github.event.pull_request.number, github.head_ref)
+  || format('CodeQL · {0} · {1} · run {2}', github.event_name, github.ref_name, github.run_number) }}
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1" # weekly, so new queries also run on unchanged code
+
+permissions:
+  contents: read # check out the repository
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL · Analyze ${{ matrix.language }} (results in Security → Code scanning)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the repository
+      security-events: write # upload CodeQL results
+    strategy:
+      fail-fast: false
+      matrix:
+        # build-mode none: every language here is analyzed from source, without a build.
+        language: [actions, javascript-typescript, python, rust]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Initialize CodeQL for ${{ matrix.language }}
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze ${{ matrix.language }} and upload results
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

@@ -27,7 +27,9 @@ tla_version := "v1.8.0"
 tla_sha256 := "05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e"
 model_dir := "/specs/001-tasklists-tracer/formal"
 
-api_image := "tasklists-api:latest"
+# Image under test. CI gates 7-9 set API_IMAGE to the registry reference pinned by digest (the image
+# gate 6 built and checked); compose.yaml reads the same variable, so nothing is rebuilt there.
+api_image := env("API_IMAGE", "tasklists-api:latest")
 # Test thresholds (constitution Principle III): line coverage and domain mutation score, percent.
 coverage_core_min := "90"
 coverage_all_min := "80"
@@ -77,7 +79,7 @@ env-file:
     [[ -f .env ]] || cp .env.example .env
 
 # CI gate 1: format, lint, static analysis, SQL location, layers, secrets, sqlx metadata, commit
-# messages. Needs cargo-machete@0.10.1 (`cargo install --locked`, as in ci.yml).
+# messages. Needs cargo-machete@0.10.1 and sqlx-cli (versions: .github/workflows/ci.yml).
 lint:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings

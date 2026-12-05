@@ -1,85 +1,652 @@
-# CI: the nine constitution gates, in order, each through a `just` recipe.
-name: ci
+# CI: the nine constitution gates as parallel jobs, each through the same `just` recipes as local runs.
+#
+#   changes ─┬─ lint  (gate 1)
+#            ├─ test  (gates 2-3)
+#            ├─ tlc   (gate 4)
+#            ├─ repo  (gate 5)
+#            └─ image (gate 6: build once, check, push by digest)
+#                 ├─ contract (gate 7) ─┐   gates 7-9 pull the image by digest and
+#                 ├─ e2e      (gate 8) ─┼─  never rebuild it (Principle X)
+#                 └─ perf     (gate 9) ─┘
+#   ci-ok: the single required check; it fails unless every gate passed or the path filter skipped it.
+#
+# Path filter: .github/ci-paths.yml is the only list. A change under .github/ or to the justfile
+# runs every gate; pushes to main run every gate; documentation-only pull requests skip gates 2-9
+# (gate 1 always runs: commit messages and secrets apply to every change).
+#
+# Tools come as prebuilt binaries (taiki-e/install-action, exact versions). sqlx-cli has no
+# prebuilt binary: it is compiled once and cached by version.
+#
+# Image handoff (gate 6 -> gates 7-9): pushed to ghcr.io/<owner>/<repo>:sha-<git sha>; consumers pull
+# `...@sha256:<digest>`. Pull requests from forks and Dependabot cannot write packages: the image
+# travels as the `api-image` artifact (docker save); scripts/use-image.sh compares its image ID.
+name: CI
+
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('CI · PR #{0} · {1}', github.event.pull_request.number, github.head_ref)
+  || format('CI · {0} · {1} · run {2}', github.event_name, github.ref_name, github.run_number) }}
 
 on:
   pull_request:
   push:
     branches: [main]
 
-permissions:
-  contents: read # check out the repository
-  actions: read # download the `main` budget baseline artifact (gate 9)
+# Least privilege: every job declares what it needs.
+permissions: {}
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Cancel superseded pull request runs; never cancel a run on main (it stores the budget baseline).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
   SQLX_OFFLINE: "true"
+  # sqlx-cli matches the sqlx crate in Cargo.lock.
+  SQLX_CLI_VERSION: "0.8.6"
+
+defaults:
+  run:
+    # `bash` here means `bash --noprofile --norc -eo pipefail`: a gate piped through `tee` still
+    # fails when its command fails.
+    shell: bash
 
 jobs:
-  gates:
-    name: Nine gates
+  changes:
+    name: Changes · Decide which gates run (path filter .github/ci-paths.yml)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 5
+    permissions:
+      contents: read # check out the repository
+      pull-requests: read # list the files of the pull request
+    outputs:
+      heavy: ${{ steps.decide.outputs.heavy }}
+      reason: ${{ steps.decide.outputs.reason }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
-          # No later step pushes; the token stays out of .git/config.
           persist-credentials: false
 
-      - name: Rust toolchain (from rust-toolchain.toml)
+      - name: List changed paths against the filter
+        id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: .github/ci-paths.yml
+          # Every pattern of a filter must match: the `code` filter excludes documentation by negation.
+          predicate-quantifier: every
+
+      - name: Decide
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          CI_CHANGED: ${{ steps.filter.outputs.ci }}
+          CODE_CHANGED: ${{ steps.filter.outputs.code }}
+        run: |
+          if [[ "$EVENT" != "pull_request" ]]; then
+            heavy=true reason="push to main: every gate runs"
+          elif [[ "$CI_CHANGED" == "true" ]]; then
+            heavy=true reason="CI configuration or justfile changed: every gate runs"
+          elif [[ "$CODE_CHANGED" == "true" ]]; then
+            heavy=true reason="code changed: every gate runs"
+          else
+            heavy=false reason="documentation and specification changes only: gates 2-9 skipped"
+          fi
+          echo "$reason"
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: Gate 1 · Format and lint (just lint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out the repository with history (commit messages, secrets)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
         run: rustup show active-toolchain
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - name: Set up Node.js from ui/.nvmrc
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: ui/.nvmrc
           cache: npm
           cache-dependency-path: ui/package-lock.json
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Restore the Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: lint
 
-      - name: Tools
-        run: |
-          cargo install --locked just cargo-nextest cargo-deny
-          cargo install --locked cargo-llvm-cov@0.9.3 cargo-mutants@27.1.0 cargo-machete@0.10.1
-          cargo install --locked sqlx-cli --no-default-features --features postgres,rustls
+      - name: Install just, cargo-deny, cargo-machete (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0,cargo-deny@0.22.3,cargo-machete@0.10.1
+          fallback: none
 
-      - name: UI dependencies and generated code
+      - name: Restore sqlx-cli (no prebuilt binary exists)
+        id: sqlx_cli
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/bin/sqlx
+            ~/.cargo/bin/cargo-sqlx
+          key: sqlx-cli-${{ env.SQLX_CLI_VERSION }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Compile sqlx-cli (first run per version only)
+        if: steps.sqlx_cli.outputs.cache-hit != 'true'
+        run: cargo install --locked sqlx-cli --version "$SQLX_CLI_VERSION" --no-default-features --features postgres,rustls
+
+      - name: Install UI dependencies and generate code (just generate)
         run: just generate
 
-      - name: Environment
-        run: cp .env.example .env
+      - name: Prepare the environment file and log folder
+        run: cp .env.example .env && mkdir -p target/ci
 
-      - name: Gate 1 - format and lint
-        run: just lint
+      - name: Run gate 1 · format and lint (just lint)
+        id: gate
+        run: |
+          { just lint; } 2>&1 | tee target/ci/gate-1.log
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh lint target/ci
+
+  test:
+    name: Gates 2–3 · Tests, coverage, mutation score (just test)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain
+
+      - name: Set up Node.js from ui/.nvmrc
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ui/.nvmrc
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Restore the Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: test
+
+      - name: Install just, nextest, llvm-cov, cargo-mutants (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0,cargo-nextest@0.9.152,cargo-llvm-cov@0.9.3,cargo-mutants@27.1.0
+          fallback: none
+
+      - name: Install UI dependencies and generate code (just generate)
+        run: just generate
+
+      - name: Prepare the log folder
+        run: mkdir -p target/ci
 
       # `just test` ends with the gate 3 coverage and mutation thresholds.
-      - name: Gates 2 and 3 - tests, coverage, and mutation score
-        run: just test
-
-      - name: Gate 4 - TLC model checking
-        run: just tlc
-
-      - name: Gate 5 - repository integration tests
-        run: just test-repo
-
-      - name: Gate 6 - container build and image checks
-        run: just build && just image-check
-
-      - name: Gate 7 - contract tests
-        run: just contract
-
-      - name: Gate 8 - E2E and accessibility
+      - name: Run gates 2–3 · tests, coverage, mutation score (just test)
+        id: gate
         run: |
-          npx --prefix ui playwright install --with-deps chromium
-          just e2e
-          just e2e-pseudo
+          { just test; } 2>&1 | tee target/ci/gate-23.log
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh test target/ci
+
+  tlc:
+    name: Gate 4 · TLC model checking (just tlc)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install just (prebuilt; TLC runs in a container, no Rust toolchain)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Prepare the environment file and log folder
+        run: cp .env.example .env && mkdir -p target/ci
+
+      - name: Run gate 4 · TLC model checking (just tlc)
+        id: gate
+        run: |
+          { just tlc; } 2>&1 | tee target/ci/gate-4.log
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh tlc target/ci
+
+  repo:
+    name: Gate 5 · Repository integration tests (just test-repo)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain
+
+      - name: Restore the Rust build cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: repo
+
+      - name: Install just (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Prepare the log folder
+        run: mkdir -p target/ci
+
+      - name: Run gate 5 · repository integration tests (just test-repo)
+        id: gate
+        run: |
+          { just test-repo; } 2>&1 | tee target/ci/gate-5.log
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh repo target/ci
+
+  image:
+    name: Gate 6 · Build image, Trivy, size, structure test (just image-check)
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read # check out the repository
+      packages: write # push the image to ghcr.io (this job only)
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+      ref: ${{ steps.publish.outputs.ref }}
+      digest: ${{ steps.publish.outputs.digest }}
+      image_id: ${{ steps.facts.outputs.image_id }}
+    env:
+      LOCAL_TAG: tasklists-api:latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install just (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Choose the handoff (registry, or artifact for pull requests that cannot push)
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          if [[ "$EVENT" == "pull_request" && ( "$HEAD_REPO" != "$GITHUB_REPOSITORY" || "$ACTOR" == "dependabot[bot]" ) ]]; then
+            mode=artifact
+          else
+            mode=registry
+          fi
+          echo "handoff: $mode"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Prepare the log folder
+        run: mkdir -p target/ci
+
+      # One build for the whole run. The GitHub Actions cache keeps the cargo-chef dependency layers
+      # between runs (BuildKit cache mounts are not part of it). Plain image: no provenance or SBOM
+      # attestation, so `docker push` of the loaded image is the image that was checked.
+      - name: Build the API image once (Buildx, GitHub Actions layer cache)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          tags: ${{ env.LOCAL_TAG }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=api-image
+          cache-to: type=gha,mode=max,scope=api-image,ignore-error=true
+          provenance: false
+          sbom: false
+
+      - name: Run gate 6 · image checks (just image-check)
+        id: gate
+        run: |
+          { just image-check; } 2>&1 | tee target/ci/gate-6.log
+
+      - name: Record image size, ID, and budget
+        id: facts
+        run: |
+          {
+            echo "image_id=$(docker image inspect --format '{{.Id}}' "$LOCAL_TAG")"
+            echo "size=$(docker image inspect --format '{{.Size}}' "$LOCAL_TAG")"
+            echo "budget=$(just --evaluate image_budget_bytes)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Sign in to the container registry
+        if: steps.mode.outputs.mode == 'registry'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Only the image that passed the checks is pushed. The tag is the git SHA (Principle X);
+      # consumers use the digest, not the tag.
+      - name: Push ghcr.io/<owner>/<repo>:sha-<git sha> and record the digest
+        id: publish
+        if: steps.mode.outputs.mode == 'registry'
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="$repo:sha-$SHA"
+          docker tag "$LOCAL_TAG" "$tag"
+          docker push "$tag" | tee target/ci/push.log
+          digest=$(sed -n 's/.*digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' target/ci/push.log | tail -1)
+          [[ -n "$digest" ]] || { echo "::error::no digest in the push output"; exit 1; }
+          {
+            echo "tag=$tag"
+            echo "digest=$digest"
+            echo "ref=$repo@$digest"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Save the image for jobs that cannot pull it from the registry
+        if: steps.mode.outputs.mode == 'artifact'
+        run: |
+          mkdir -p "$RUNNER_TEMP/api-image"
+          docker save --output "$RUNNER_TEMP/api-image/api-image.tar" "$LOCAL_TAG"
+
+      - name: Upload the image artifact (api-image)
+        if: steps.mode.outputs.mode == 'artifact'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: api-image
+          path: ${{ runner.temp }}/api-image/api-image.tar
+          retention-days: 1
+          compression-level: 0
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          IMAGE_MODE: ${{ steps.mode.outputs.mode }}
+          IMAGE_TAG: ${{ steps.publish.outputs.tag }}
+          IMAGE_REF: ${{ steps.publish.outputs.ref }}
+          IMAGE_DIGEST: ${{ steps.publish.outputs.digest }}
+          IMAGE_ID: ${{ steps.facts.outputs.image_id }}
+          IMAGE_SIZE: ${{ steps.facts.outputs.size }}
+          IMAGE_BUDGET: ${{ steps.facts.outputs.budget }}
+        run: scripts/ci-summary.sh image target/ci
+
+  contract:
+    name: Gate 7 · Contract tests against the gate 6 image (just contract)
+    needs: [changes, image]
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the repository
+      packages: read # pull the image by digest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install just (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Sign in to the container registry
+        if: needs.image.outputs.mode == 'registry'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Download the image artifact (fork and Dependabot pull requests)
+        if: needs.image.outputs.mode == 'artifact'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api-image
+          path: ${{ runner.temp }}/api-image
+
+      # Pulls ...@sha256:<digest> (or loads the artifact and verifies its ID) and exports API_IMAGE,
+      # which compose.yaml and the justfile read. No `docker compose build` runs in this job.
+      - name: Use the image from gate 6 (pinned by digest, not rebuilt)
+        env:
+          MODE: ${{ needs.image.outputs.mode }}
+          REF: ${{ needs.image.outputs.ref }}
+          IMAGE_ID: ${{ needs.image.outputs.image_id }}
+          ARCHIVE_DIR: ${{ runner.temp }}/api-image
+        run: scripts/use-image.sh >> "$GITHUB_ENV"
+
+      - name: Prepare the environment file and log folder
+        run: cp .env.example .env && mkdir -p target/ci
+
+      - name: Run gate 7 · contract tests (just contract)
+        id: gate
+        run: |
+          { just contract; } 2>&1 | tee target/ci/gate-7.log
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh contract target/ci
+
+      - name: Stop containers
+        if: always()
+        run: just down
+
+  e2e:
+    name: Gate 8 · E2E, accessibility, pseudo-locale on the gate 6 image (just e2e, e2e-pseudo)
+    needs: [changes, image]
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the repository
+      packages: read # pull the image by digest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js from ui/.nvmrc
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: ui/.nvmrc
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install just (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Install UI dependencies and generate code (just generate)
+        run: just generate
+
+      - name: Restore the Playwright browsers
+        id: playwright_cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('ui/package-lock.json') }}
+
+      # With a cache hit this installs only the system libraries; the browser download is skipped.
+      - name: Install Chromium and its system libraries
+        run: npx --prefix ui playwright install --with-deps chromium
+
+      - name: Sign in to the container registry
+        if: needs.image.outputs.mode == 'registry'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Download the image artifact (fork and Dependabot pull requests)
+        if: needs.image.outputs.mode == 'artifact'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api-image
+          path: ${{ runner.temp }}/api-image
+
+      # Pulls ...@sha256:<digest> (or loads the artifact and verifies its ID) and exports API_IMAGE,
+      # which compose.yaml and the justfile read. No `docker compose build` runs in this job.
+      - name: Use the image from gate 6 (pinned by digest, not rebuilt)
+        env:
+          MODE: ${{ needs.image.outputs.mode }}
+          REF: ${{ needs.image.outputs.ref }}
+          IMAGE_ID: ${{ needs.image.outputs.image_id }}
+          ARCHIVE_DIR: ${{ runner.temp }}/api-image
+        run: scripts/use-image.sh >> "$GITHUB_ENV"
+
+      - name: Prepare the environment file and log folder
+        run: cp .env.example .env && mkdir -p target/ci
+
+      - name: Run gate 8 · E2E and pseudo-locale (just e2e, just e2e-pseudo)
+        id: gate
+        run: |
+          { just e2e && just e2e-pseudo; } 2>&1 | tee target/ci/gate-8.log
+
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report
+          path: |
+            ui/playwright-report
+            ui/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh e2e target/ci
+
+      - name: Stop containers
+        if: always()
+        run: just down
+
+  perf:
+    name: Gate 9 · Load tests and resource budgets on the gate 6 image (just perf)
+    needs: [changes, image]
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read # check out the repository
+      packages: read # pull the image by digest
+      actions: read # download the `main` budget baseline artifact
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install just (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Sign in to the container registry
+        if: needs.image.outputs.mode == 'registry'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Download the image artifact (fork and Dependabot pull requests)
+        if: needs.image.outputs.mode == 'artifact'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api-image
+          path: ${{ runner.temp }}/api-image
+
+      # Pulls ...@sha256:<digest> (or loads the artifact and verifies its ID) and exports API_IMAGE,
+      # which compose.yaml and the justfile read. No `docker compose build` runs in this job.
+      - name: Use the image from gate 6 (pinned by digest, not rebuilt)
+        env:
+          MODE: ${{ needs.image.outputs.mode }}
+          REF: ${{ needs.image.outputs.ref }}
+          IMAGE_ID: ${{ needs.image.outputs.image_id }}
+          ARCHIVE_DIR: ${{ runner.temp }}/api-image
+        run: scripts/use-image.sh >> "$GITHUB_ENV"
+
+      - name: Prepare the environment file and log folder
+        run: cp .env.example .env && mkdir -p target/ci
 
       # Principle VII: a regression over 10% against main fails, even within budget.
-      - name: Budget baseline from main
+      - name: Download the budget baseline from main
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -93,10 +660,12 @@ jobs:
             echo "no successful main run yet: no baseline"
           fi
 
-      - name: Gate 9 - load tests and resource budgets
-        run: just perf
+      - name: Run gate 9 · load tests and resource budgets (just perf)
+        id: gate
+        run: |
+          { just perf; } 2>&1 | tee target/ci/gate-9.log
 
-      - name: Store budget results
+      - name: Store budget results (perf-budgets)
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -104,6 +673,81 @@ jobs:
           path: target/perf/summary.json
           if-no-files-found: ignore
 
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh perf target/ci
+
       - name: Stop containers
         if: always()
         run: just down
+
+  ci-ok:
+    name: CI result (required check)
+    needs: [changes, lint, test, tlc, repo, image, contract, e2e, perf]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # check out the summary script
+    steps:
+      - name: Check out the summary script
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Write the overview summary
+        continue-on-error: true
+        env:
+          RESULT_CHANGES: ${{ needs.changes.result }}
+          RESULT_LINT: ${{ needs.lint.result }}
+          RESULT_TEST: ${{ needs.test.result }}
+          RESULT_TLC: ${{ needs.tlc.result }}
+          RESULT_REPO: ${{ needs.repo.result }}
+          RESULT_IMAGE: ${{ needs.image.result }}
+          RESULT_CONTRACT: ${{ needs.contract.result }}
+          RESULT_E2E: ${{ needs.e2e.result }}
+          RESULT_PERF: ${{ needs.perf.result }}
+          PATHS_HEAVY: ${{ needs.changes.outputs.heavy }}
+          PATHS_REASON: ${{ needs.changes.outputs.reason }}
+          IMAGE_REF: ${{ needs.image.outputs.ref }}
+        run: scripts/ci-summary.sh overview
+
+      # `skipped` passes only when the path filter skipped the heavy gates.
+      - name: Fail unless every gate passed or the path filter skipped it
+        env:
+          RESULT_CHANGES: ${{ needs.changes.result }}
+          RESULT_LINT: ${{ needs.lint.result }}
+          RESULT_TEST: ${{ needs.test.result }}
+          RESULT_TLC: ${{ needs.tlc.result }}
+          RESULT_REPO: ${{ needs.repo.result }}
+          RESULT_IMAGE: ${{ needs.image.result }}
+          RESULT_CONTRACT: ${{ needs.contract.result }}
+          RESULT_E2E: ${{ needs.e2e.result }}
+          RESULT_PERF: ${{ needs.perf.result }}
+          PATHS_HEAVY: ${{ needs.changes.outputs.heavy }}
+        run: |
+          status=0
+          check() { # <label> <result> <may be skipped: true|false>
+            if [[ "$2" == "success" || ( "$2" == "skipped" && "$3" == "true" ) ]]; then
+              echo "ok      $1: $2"
+            else
+              echo "FAILED  $1: $2"
+              status=1
+            fi
+          }
+          skip_ok=false
+          [[ "$PATHS_HEAVY" == "false" ]] && skip_ok=true
+          check "changes" "$RESULT_CHANGES" false
+          check "gate 1 lint" "$RESULT_LINT" false
+          check "gates 2-3 test" "$RESULT_TEST" "$skip_ok"
+          check "gate 4 tlc" "$RESULT_TLC" "$skip_ok"
+          check "gate 5 repo" "$RESULT_REPO" "$skip_ok"
+          check "gate 6 image" "$RESULT_IMAGE" "$skip_ok"
+          check "gate 7 contract" "$RESULT_CONTRACT" "$skip_ok"
+          check "gate 8 e2e" "$RESULT_E2E" "$skip_ok"
+          check "gate 9 perf" "$RESULT_PERF" "$skip_ok"
+          exit "$status"
