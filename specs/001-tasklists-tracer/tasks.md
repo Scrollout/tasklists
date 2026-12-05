@@ -1,0 +1,348 @@
+---
+
+description: "Task list for feature 001-tasklists-tracer"
+---
+
+# Tasks: Tasklists Tracer
+
+**Input**: Design documents from `/specs/001-tasklists-tracer/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [contracts/openapi.yaml](contracts/openapi.yaml),
+[quickstart.md](quickstart.md), [formal/Tasklists.tla](formal/Tasklists.tla)
+
+**Tests**: Required. Constitution Principle III (Test-First) is non-negotiable: write each test
+task first, run it, and confirm it fails before starting the implementation tasks it covers.
+
+**Organization**: Tasks are grouped by user story so each story can be built and tested on its
+own. US1 is the end-to-end tracer (Principle I); US2 and US3 extend it.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependency on an unfinished task)
+- **[Story]**: User story the task belongs to (US1, US2, US3)
+- Field constraints are cited from [data-model.md](data-model.md) as `Entity.field`; the
+  data model is the canonical definition
+
+## Path Conventions
+
+Paths follow [plan.md](plan.md#project-structure): Rust crates in `crates/`, the SvelteKit app
+in `ui/`, load and container tests in `tests/`, the living API contract in `openapi/`.
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: Workspace, tooling, containers, and CI skeleton
+
+- [ ] T001 Create the Cargo workspace in `Cargo.toml`: members `crates/domain`, `crates/features`, `crates/repository`, `crates/api`; `[profile.release]` with `lto = "fat"`, `codegen-units = 1`, `opt-level = 3`, `strip = true`; `[workspace.lints]` with `unsafe_code = "forbid"` and Clippy `pedantic`
+- [ ] T002 [P] Pin the toolchain in `rust-toolchain.toml`: current stable, components `rustfmt`, `clippy`, `llvm-tools-preview`, target `x86_64-unknown-linux-musl`
+- [ ] T003 [P] Create `crates/domain/Cargo.toml` and `crates/domain/src/lib.rs`: dependencies limited to `uuid` (features `v4`, `v7`), `unicode-segmentation`, `time`, `thiserror`; Clippy `unwrap_used` and `expect_used` denied for this crate
+- [ ] T004 [P] Create `crates/features/Cargo.toml` and `crates/features/src/lib.rs`: depends on `domain` only; Cargo feature `testing` exposes the in-memory fake to other crates' tests
+- [ ] T005 [P] Create `crates/repository/Cargo.toml` and `crates/repository/src/lib.rs`: depends on `domain`, `sqlx` (features `postgres`, `runtime-tokio`, `uuid`, `time`, `json`, `macros`, `migrate`), `sha2`, `tokio`; dev-dependencies `testcontainers`, `proptest`, `tokio`
+- [ ] T006 [P] Create `crates/api/Cargo.toml` and `crates/api/src/main.rs` (binary name `tasklists`): depends on `domain`, `features`, `repository`, `axum`, `tokio`, `tower-http`, `serde`, `serde_json`, `tracing`, `tracing-subscriber`, `metrics`, `metrics-exporter-prometheus`; dev-dependencies `reqwest`, `serde_yaml`, `assert_cmd`, `testcontainers`
+- [ ] T007 [P] Configure `deny.toml`: license allow-list, advisories as errors, `[bans]` with `sqlx` wrappers `["repository"]` and `axum` wrappers `["api"]` (plan, Principle IX)
+- [ ] T008 [P] Add `clippy.toml`, `rustfmt.toml`, and `.editorconfig` at the repository root
+- [ ] T009 [P] Add linter configs at the repository root: `.sqlfluff` (dialect `postgres`), `.spectral.yaml` (`extends: ["spectral:oas"]`), `.hadolint.yaml`, `.gitleaks.toml`
+- [ ] T010 [P] Copy `specs/001-tasklists-tracer/contracts/openapi.yaml` to `openapi/openapi.yaml`; from here on, change only `openapi/openapi.yaml` (plan, Structure Decision)
+- [ ] T011 Scaffold the SvelteKit app in `ui/`: `ui/package.json` (`engines`, scripts `generate`, `build`, `check`, `lint`, `test`, `e2e`), `ui/svelte.config.js` (`adapter-static`, `fallback: 'index.html'`, `kit.csp` mode `hash`), `ui/vite.config.ts`, `ui/tsconfig.json` (`strict: true`), `ui/eslint.config.js` (`@typescript-eslint/no-magic-numbers`, ignoring `0`, `1`, `-1`), `ui/.prettierrc` (research R9)
+- [ ] T012 [P] Set up Paraglide JS in `ui/project.inlang/settings.json` (base locale `en`, locales `en`, `en-XA`); create `ui/messages/en.json`; write `ui/scripts/pseudo-locale.ts` that generates `ui/messages/en-XA.json` from `en.json` with bracketed, accented text (research R9)
+- [ ] T013 [P] Write `ui/scripts/generate-limits.ts`: read `openapi/openapi.yaml`, emit `ui/src/lib/generated/limits.ts` with `LIST_TITLE_MAX_GRAPHEMES` and `TASK_TITLE_MAX_GRAPHEMES` (from `x-max-graphemes`) and `MAX_TASKS` (from `maxItems`); run `openapi-typescript` to emit `ui/src/lib/generated/api.d.ts`; add `ui/src/lib/generated/` and `ui/messages/en-XA.json` to `.gitignore`
+- [ ] T014 Write the `justfile` with recipes `generate`, `build`, `up`, `down`, `down-clean`, `seed`, `lint`, `test`, `test-repo`, `tlc`, `image-check`, `contract`, `e2e`, `e2e-pseudo`, `perf` as listed in [quickstart.md](quickstart.md#5-automated-validation)
+- [ ] T015 [P] Write `scripts/check-sql-location.sh` (fail on `SELECT`, `INSERT`, `UPDATE`, `DELETE` in `*.rs`, `*.ts`, `*.svelte` outside `crates/repository/`) and `scripts/check-layers.sh` (fail if `cargo tree -p domain` includes `tokio`, `sqlx`, or `axum`, or if `features` depends on `repository` or `api`); call both from `just lint`
+- [ ] T016 [P] Configure `lefthook.yml` (pre-commit: format, lint, `gitleaks protect --staged`; commit-msg: commitlint) and `commitlint.config.mjs` (Conventional Commits; `@commitlint/cli` and `@commitlint/config-conventional` in `ui/package.json` devDependencies)
+- [ ] T017 Write the multi-stage `Dockerfile` and `.dockerignore` per research R13: stage `ui-build` (`npm ci`, `npm run generate`, `npm run build`, Brotli and gzip precompression), stages `rust-planner` and `rust-build` (`cargo-chef`, target `x86_64-unknown-linux-musl`, `SQLX_OFFLINE=true`, `--locked`), runtime `gcr.io/distroless/static:nonroot` pinned by digest with only `/app/tasklists` and `/app/ui`
+- [ ] T018 Write `compose.yaml` and `.env.example` per research R12 and R13: service `api` (`cpus: 1`, `mem_limit: 128m`, `read_only: true`, `cap_drop: [ALL]`, tmpfs `/tmp`, health check `["/app/tasklists", "healthcheck"]`), service `db` (`postgres:18-alpine` pinned by digest, `mem_limit: 256m`, `shared_buffers=32MB`, `max_connections=20`, named volume); profiles `dev` (one-shot seed loader), `test` and `perf` (set `RATE_LIMIT_CLIENT_IP_HEADER=X-Forwarded-For`; `perf` adds k6), `contract` (Schemathesis), `tlc` (TLC in `eclipse-temurin` JRE)
+- [ ] T019 [P] Write `tests/container/structure-test.yaml`: assert `cargo`, `rustc`, `node`, `npm`, `sh`, and `/src` are absent, `/app/tasklists` exists, and the image user is non-root (Principle X)
+- [ ] T020 [P] Write the CI workflow `.github/workflows/ci.yml` running the 9 constitution gates in order through `just` recipes
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: Contract fix, domain basics, config, problem responses, health, static UI serving,
+database connection, UI shell, and test harnesses
+
+**⚠️ CRITICAL**: No user story work starts until this phase is complete
+
+### Tests for the foundation (write first, confirm they fail)
+
+- [ ] T021 Add a `413` response with problem type `payload-too-large` to every write operation in `openapi/openapi.yaml` (gap found during task generation: the 16 KiB body limit in research R12 had no documented response); re-run Spectral with zero errors
+- [ ] T022 [P] Write failing tests for `Config` in `crates/api/tests/config.rs`: empty environment → error naming `DATABASE_URL`; each invalid value (e.g. `RATE_LIMIT_MAX_CHANGES=0`, `LISTEN_ADDR=x`) → error naming the variable; defaults equal research R12; the binary exits with code `2` on a config error (`assert_cmd`)
+- [ ] T023 [P] Write failing tests for problem responses in `crates/api/tests/problems.rs`: every type in `problem_types` serializes as `application/problem+json` with `type`, `title`, `status`; a 16 KiB + 1 byte body → `413` `payload-too-large`; malformed JSON → `400` `malformed-request`
+- [ ] T024 [P] Write failing tests for health in `crates/api/tests/health.rs`: `/health/live` → `200`; `/health/ready` → `200` with the database up and `503` with it stopped (`testcontainers`)
+- [ ] T025 [P] Write failing tests for static UI serving in `crates/api/tests/static_files.rs`: Brotli or gzip file chosen by `Accept-Encoding`; unknown non-API path → `index.html`; `/_app/immutable/*` → `Cache-Control: public, max-age=31536000, immutable`; `index.html` → `no-cache`; CSP, `X-Content-Type-Options`, and `Referrer-Policy` on every response; unknown `/api/*` path → `404` problem JSON
+- [ ] T026 [P] Write a failing shutdown test in `crates/api/tests/shutdown.rs`: on `SIGTERM`, an in-flight request completes and the process exits within `SHUTDOWN_GRACE_SECONDS`
+- [ ] T027 [P] Write the repository test helper `crates/repository/tests/common/mod.rs`: start PostgreSQL 18 with `testcontainers`, run migrations, return a pool; helpers to stop and restart the container for storage-failure tests
+- [ ] T028 [P] Write the Playwright setup: `ui/playwright.config.ts` (base URL `http://localhost:8080`, `compose.yaml` with profile `test`, a unique `X-Forwarded-For` per test via `extraHTTPHeaders` so each test has its own rate-limit bucket), `ui/e2e/helpers/db.ts` (`stopDatabase`, `startDatabase` via `docker compose stop|start db`), `ui/e2e/helpers/a11y.ts` (axe-core check expecting zero violations)
+- [ ] T029 [P] Write the Vitest setup in `ui/vitest.config.ts` and `ui/tests/setup.ts` (jsdom, Testing Library)
+
+### Implementation for the foundation
+
+- [ ] T030 [P] Implement IDs in `crates/domain/src/ids.rs`: `ListId` (UUIDv4, [data-model.md](data-model.md) `TaskList.id`), `TaskId` (UUIDv7, `Task.id`), and `IdempotencyKey::parse` (data-model.md `IdempotencyKey`)
+- [ ] T031 [P] Implement `Timestamp` (UTC) in `crates/domain/src/time.rs`, the `Clock`, `ListIdGenerator`, and `TaskIdGenerator` ports in `crates/domain/src/ports.rs`, and shared errors in `crates/domain/src/errors.rs` (data-model.md, Ports)
+- [ ] T032 Implement `Config` in `crates/api/src/config.rs` per research R12 (makes the `config.rs` tests pass)
+- [ ] T033 [P] Implement `crates/api/src/problem.rs` and `crates/api/src/problem_types.rs`: every problem type from research R7 plus `payload-too-large`, under `https://tasklists.example/problems/` (single source, Principle IX)
+- [ ] T034 [P] Implement `crates/api/src/telemetry.rs`: JSON `tracing` logs on stdout with a request ID per request (`x-request-id`, generated if absent); Prometheus `/metrics` with request rate, errors, latency, and RSS
+- [ ] T035 Implement database setup in `crates/repository/src/lib.rs`: `connect` builds the pool (`DB_POOL_MAX`, `DB_ACQUIRE_TIMEOUT_MS`, per-connection `statement_timeout` from `DB_STATEMENT_TIMEOUT_MS`), `migrate` runs `sqlx::migrate!("./migrations")`, `ping` checks readiness; connection, timeout, and I/O errors map to `StorageUnavailable` (research R8)
+- [ ] T036 Implement `crates/api/src/static_files.rs` per research R9 (makes the `static_files.rs` tests pass)
+- [ ] T037 Implement `crates/api/src/routes/health.rs`, the `healthcheck` subcommand in `crates/api/src/main.rs`, and the router in `crates/api/src/app.rs` with middleware order request ID → trace → timeout → body limit (`413`) → security headers → routes (makes the `health.rs` and `problems.rs` tests pass)
+- [ ] T038 Implement startup and shutdown in `crates/api/src/main.rs`: load `Config` (exit `2` on error), connect, migrate, serve on `LISTEN_ADDR`, drain on `SIGTERM` within `SHUTDOWN_GRACE_SECONDS` (makes the `shutdown.rs` test pass)
+- [ ] T039 [P] Implement the UI shell: `ui/src/app.html`, `ui/src/routes/+layout.ts` (`prerender = true`, `ssr = false`), `ui/src/routes/+layout.svelte` (locale from `?lang=`), `ui/src/lib/api/client.ts` (`openapi-fetch` client that turns problem JSON into a typed result), `ui/src/lib/components/Notice.svelte` (`aria-live="polite"`)
+- [ ] T040 Run `just tlc` on `specs/001-tasklists-tracer/formal/Tasklists.tla` and confirm zero violations before story work starts (Principle V)
+
+**Checkpoint**: `just build && just up` → `/health/ready` returns `200`; `/` serves the UI shell;
+`just lint` passes
+
+---
+
+## Phase 3: User Story 1 - Create a list, add a task, see it after reload (Priority: P1) 🎯 MVP
+
+**Goal**: The end-to-end tracer: entry → validation → save → display → reload, with every P1
+failure handled (FR-001 to FR-016, FR-021 to FR-024)
+
+**Independent Test**: Create a list, add a task, reload, and see both; then run each failure
+scenario (US1 scenarios 1–23) and see its message with the entered text kept
+
+### Tests for User Story 1 (write first, confirm they fail) ⚠️
+
+- [ ] T041 [P] [US1] Write property tests for title rules (invariant I9) in `crates/domain/tests/title_properties.rs` covering data-model.md `ListTitle` (`TaskList.title`) and `TaskTitle` (`Task.title`): arbitrary Unicode including whitespace and ZWJ emoji sequences; boundaries at 100/101 and 200/201 graphemes; "é" and "👍" count as 1
+- [ ] T042 [P] [US1] Write property tests for `TaskList::add_task` (invariants I1–I3) in `crates/domain/tests/task_list_properties.rs` covering data-model.md `TaskList.tasks`, `Task.position`, `Task.status`, and `Task.version`: 0–150 adds → length ≤ 100, positions exactly 1..n, extra adds → `ListFull`, every new task `Open` with version 1
+- [ ] T043 [P] [US1] Write use-case tests in `crates/features/tests/create_list.rs`: created, title errors (`Required`, `TooLong`), replayed key, key reused with another body, storage unavailable
+- [ ] T044 [P] [US1] Write use-case tests in `crates/features/tests/add_task.rs`: added at the end, title errors, list not found, list full at 100, replayed key, storage unavailable
+- [ ] T045 [P] [US1] Write use-case tests in `crates/features/tests/get_list.rs`: found with tasks in position order, not found, storage unavailable
+- [ ] T046 [P] [US1] Write repository tests in `crates/repository/tests/lists_and_tasks.rs`: create and read a list; tasks read in position order; repeated titles stored as separate rows (FR-008); add to an unknown list → `NotFound` and no row (invariant I4)
+- [ ] T047 [P] [US1] Write concurrency tests in `crates/repository/tests/concurrency.rs`: 2–20 concurrent adds to one list → each stored once, positions 1..n (US1-18; invariants I1, I3); concurrent adds to a list with 99 tasks → exactly one succeeds, others `ListFull` (US1-22; invariants I2, I6); `proptest` over random concurrent batches near the limit
+- [ ] T048 [P] [US1] Write idempotency tests in `crates/repository/tests/idempotency.rs`: same key and body → stored response, one row; 1–5 concurrent deliveries of one key → one row (invariant I5); same key with another body → `KeyReused`; a rejected or failed request leaves no key row; the sweeper deletes expired keys in batches of at most 1,000
+- [ ] T049 [P] [US1] Write storage-failure tests in `crates/repository/tests/storage_failure.rs`: database stopped → `StorageUnavailable` within `DB_ACQUIRE_TIMEOUT_MS`; after restart, nothing from the failed request is stored
+- [ ] T050 [P] [US1] Write the address-guessing test (SC-007) in `crates/repository/tests/address_guessing.rs`: store 10,000 lists, query 1,000,000 random UUIDv4 values in batches of 10,000 with `= ANY($1)`, expect 0 hits
+- [ ] T051 [P] [US1] Write the limits test (Principle IX) in `crates/api/tests/limits_match_openapi.rs`: `x-max-graphemes` of `ListTitle` and `TaskTitle` and `maxItems` of `TaskList.tasks` in `openapi/openapi.yaml` equal `ListTitle::MAX_GRAPHEMES`, `TaskTitle::MAX_GRAPHEMES`, and `TaskList::MAX_TASKS`
+- [ ] T052 [P] [US1] Write HTTP tests for lists in `crates/api/tests/lists_http.rs`: `POST /api/v1/lists` → `201` with `Location` and empty `tasks`; trimmed title stored; `422` `validation-failed` with codes `required` and `too-long` (`limit: 100`); `400` for missing `Idempotency-Key`, unknown field, and bad JSON; replay returns the same body; `GET /api/v1/lists/{listId}` → `200` with strong `ETag`; unknown or malformed ID → `404` or `400`; database stopped → `503` `storage-unavailable` with `Retry-After`
+- [ ] T053 [P] [US1] Write HTTP tests for adding tasks in `crates/api/tests/tasks_http.rs`: `POST /api/v1/lists/{listId}/tasks` → `201` with `Location`, status `open`, version 1, next position; `422` codes with `limit: 200`; `404` `list-not-found`; `409` `list-full` at 100 tasks; replay returns the same body
+- [ ] T054 [P] [US1] Write rate-limit tests in `crates/api/tests/rate_limit.rs`: with an injected clock, 30 writes accepted then rejected; the window slides; 100 writes within 60 s → exactly 30 accepted (SC-008); `retryAfterSeconds` = oldest accepted + 60 s − now, rounded up; key table capped at `RATE_LIMIT_MAX_CLIENTS` with sweep and least-recently-active eviction; over HTTP the 31st write → `429` `rate-limited` with `Retry-After`; `GET` never limited; client address read from `RATE_LIMIT_CLIENT_IP_HEADER` only when set
+- [ ] T055 [P] [US1] Write UI unit tests in `ui/tests/graphemes.test.ts` (counts with `Intl.Segmenter`, matches the server examples) and `ui/tests/submission.test.ts` (new `Idempotency-Key` for new text; same key when resubmitting unchanged text after a failure or lost response; new key after success)
+- [ ] T056 [P] [US1] Write component tests in `ui/tests/CreateListForm.test.ts` and `ui/tests/AddTaskForm.test.ts`: live counter against generated limits; on `422`, `409`, `429`, or `503` the entered text stays and the matching message shows, linked with `aria-describedby`; on success the task field clears
+- [ ] T057 [P] [US1] Write component tests for the list page in `ui/tests/ListPage.test.ts`: empty-list message; tasks in order; list-not-found message with a link home; loading-failed message with a retry button and no empty-list message
+- [ ] T058 [P] [US1] Write E2E tests in `ui/e2e/us1.spec.ts`: one test per US1 acceptance scenario 1–23, named `us1_<NN>_<slug>` (e.g. `us1_06_task_shown_after_reload`); scenarios 13–15 use `stopDatabase`/`startDatabase`; scenarios 18 and 22 use two browser contexts; every test runs the axe-core check
+- [ ] T059 [P] [US1] Write the Schemathesis config in `tests/contract/schemathesis.toml` for `createList`, `getList`, and `addTask` (generated `Idempotency-Key` per request; run with profile `contract` and a raised `RATE_LIMIT_MAX_CHANGES` so fuzzing is not throttled)
+
+### Implementation for User Story 1
+
+- [ ] T060 [P] [US1] Implement `ListTitle` and `TaskTitle` in `crates/domain/src/title.rs` per data-model.md `ListTitle`, `TaskTitle`, `TaskList.title`, and `Task.title`, with constants `MAX_GRAPHEMES` (makes `title_properties.rs` pass)
+- [ ] T061 [P] [US1] Implement `Task`, `TaskStatus`, and `Version` in `crates/domain/src/task.rs` per data-model.md `Task.id`, `Task.list_id`, `Task.title`, `Task.position`, `Task.status`, `Task.version`, `Task.created_at`, and `Task.updated_at` (creation only; status changes come in US2)
+- [ ] T062 [US1] Implement `TaskList` in `crates/domain/src/task_list.rs` per data-model.md `TaskList.id`, `TaskList.title`, `TaskList.created_at`, and `TaskList.tasks`: `create`, `add_task`, `can_add`, constant `MAX_TASKS` (makes `task_list_properties.rs` pass)
+- [ ] T063 [US1] Add the `TaskListRepository` port to `crates/domain/src/ports.rs` with `create_list`, `get_list`, `add_task` (each write takes an `IdempotencyKey` and a request fingerprint) and outcomes `Created`, `Replayed`, `NotFound`, `ListFull`, `KeyReused`, plus `Err(StorageUnavailable)` (data-model.md, Ports)
+- [ ] T064 [P] [US1] Write migration `crates/repository/migrations/0001_create_task_lists.sql` per data-model.md `task_lists.id`, `task_lists.title`, `task_lists.task_count`, and `task_lists.created_at`
+- [ ] T065 [P] [US1] Write migration `crates/repository/migrations/0002_create_tasks.sql` per data-model.md `tasks.id`, `tasks.list_id`, `tasks.position`, `tasks.title`, `tasks.status`, `tasks.version`, `tasks.created_at`, and `tasks.updated_at`, with `UNIQUE (list_id, position)`
+- [ ] T066 [P] [US1] Write migration `crates/repository/migrations/0003_create_idempotency_keys.sql` per data-model.md `idempotency_keys.key`, `idempotency_keys.fingerprint`, `idempotency_keys.response_status`, `idempotency_keys.response_body`, and `idempotency_keys.created_at`, with an index on `created_at`
+- [ ] T067 [P] [US1] Write the US1 query files in `crates/repository/queries/`: `insert_idempotency_key.sql`, `select_idempotency_key.sql`, `complete_idempotency_key.sql`, `insert_list.sql`, `select_list.sql`, `select_tasks_by_list.sql`, `lock_list_for_add.sql`, `insert_task.sql`, `increment_task_count.sql`, `delete_expired_idempotency_keys.sql` (data-model.md, Queries)
+- [ ] T068 [US1] Implement key handling in `crates/repository/src/idempotency.rs` per research R3: claim with `ON CONFLICT DO NOTHING` as the first statement, replay on the same fingerprint (SHA-256 of method, path, body), `KeyReused` otherwise, store only successful responses (data-model.md `idempotency_keys.fingerprint`, `idempotency_keys.response_body`)
+- [ ] T069 [US1] Implement `create_list`, `get_list`, and `add_task` in `crates/repository/src/pg_task_list_repository.rs`: one transaction per use case; `add_task` locks the list row, checks `TaskList::can_add`, inserts at `task_count + 1`, increments `task_count` (research R2) (makes the US1 repository tests pass)
+- [ ] T070 [US1] Implement the expiry sweeper in `crates/repository/src/sweeper.rs`: every 10 minutes delete keys older than `IDEMPOTENCY_TTL_HOURS` in batches of at most 1,000 (research R3)
+- [ ] T071 [P] [US1] Write dev seed data in `crates/repository/seeds/demo.sql` (two lists with a few tasks; loaded only by the `dev` profile)
+- [ ] T072 [US1] Generate offline query metadata with `cargo sqlx prepare --workspace` into `crates/repository/.sqlx/` and commit it
+- [ ] T073 [US1] Implement the in-memory repository fake in `crates/features/src/testing.rs` with the same outcomes as the PostgreSQL adapter
+- [ ] T074 [P] [US1] Implement the use case in `crates/features/src/create_list.rs` (makes `create_list.rs` tests pass)
+- [ ] T075 [P] [US1] Implement the use case in `crates/features/src/get_list.rs` (makes `get_list.rs` tests pass)
+- [ ] T076 [P] [US1] Implement the use case in `crates/features/src/add_task.rs` (makes `add_task.rs` tests pass)
+- [ ] T077 [P] [US1] Implement the sliding-window limiter in `crates/api/src/rate_limit.rs` per research R5 (makes the `rate_limit.rs` unit tests pass)
+- [ ] T078 [P] [US1] Implement request extractors in `crates/api/src/extract.rs`: `Idempotency-Key` (missing → `idempotency-key-missing`), JSON bodies with unknown fields rejected (`malformed-request`), request fingerprint
+- [ ] T079 [US1] Implement `crates/api/src/routes/lists.rs`: `POST /api/v1/lists` (`201`, `Location`) and `GET /api/v1/lists/{listId}` (`200`, strong `ETag`), mapping outcomes to the problem types in `problem_types.rs`
+- [ ] T080 [US1] Implement `POST /api/v1/lists/{listId}/tasks` in `crates/api/src/routes/tasks.rs` (`201`, `Location`; `404`, `409`, `422` mappings)
+- [ ] T081 [US1] Wire US1 into `crates/api/src/app.rs` and `crates/api/src/main.rs`: routes, rate limiter on `POST` and `PUT`, sweeper task, OS-random `ListIdGenerator` (UUIDv4, research R1), UUIDv7 `TaskIdGenerator`, system `Clock` (makes `lists_http.rs`, `tasks_http.rs`, and `rate_limit.rs` HTTP tests pass)
+- [ ] T082 [P] [US1] Add US1 messages to `ui/messages/en.json`: form labels, counters, empty-list, list-not-found, title-required, title-too-long, list-full, too-many-requests (with seconds), saving-failed, loading-failed, try-again
+- [ ] T083 [P] [US1] Implement `ui/src/lib/graphemes.ts` and `ui/src/lib/submission.ts` (makes `graphemes.test.ts` and `submission.test.ts` pass)
+- [ ] T084 [P] [US1] Implement `ui/src/lib/components/CreateListForm.svelte` (limit from `ui/src/lib/generated/limits.ts`; on `201` navigate to `/lists/{id}`)
+- [ ] T085 [P] [US1] Implement `ui/src/lib/components/AddTaskForm.svelte` and a display-only `ui/src/lib/components/TaskItem.svelte` (title and status)
+- [ ] T086 [US1] Implement the home page `ui/src/routes/+page.svelte` with `CreateListForm`
+- [ ] T087 [US1] Implement the list page `ui/src/routes/lists/[listId]/+page.svelte`: load via `getList`; title, ordered tasks, empty-list message, list-not-found, loading-failed with retry; `AddTaskForm` appends the returned task (makes `ListPage.test.ts` pass)
+- [ ] T088 [US1] Run `just e2e` for `ui/e2e/us1.spec.ts` and `just contract` for the US1 operations; fix until all 23 scenarios pass, then run [quickstart.md](quickstart.md) sections 1–3
+
+**Checkpoint**: US1 works end to end in containers; this is the MVP and the tracer
+
+---
+
+## Phase 4: User Story 2 - Mark a task as done or open (Priority: P2)
+
+**Goal**: Status changes with conflict detection (FR-017 to FR-021)
+
+**Independent Test**: On a list from US1, mark a task done, reload, mark it open, reload; then
+change one task from two browsers and see the "changed by another user" notice (US2 scenarios
+1–6)
+
+### Tests for User Story 2 (write first, confirm they fail) ⚠️
+
+- [ ] T089 [P] [US2] Write property tests for status changes (invariants I7, I8) in `crates/domain/tests/task_status_properties.rs` covering data-model.md `Task.status` and `Task.version`: random sequences of fresh and stale changes; at most one accepted change per version; `version = 1 + accepted changes`; same-status change accepted and versioned
+- [ ] T090 [P] [US2] Write use-case tests in `crates/features/tests/set_task_status.rs`: changed, stale version → `Stale` with the current task, list or task not found, replayed key, storage unavailable
+- [ ] T091 [P] [US2] Write repository tests in `crates/repository/tests/status_cas.rs`: compare-and-set success; two concurrent changes from one version → one succeeds (US2-4); change and change back, then a change from the first version → rejected (US2-5); replayed key after a lost response → stored `200`; a `412` leaves no key row; `proptest` over random interleavings (invariant I7)
+- [ ] T092 [P] [US2] Write HTTP tests in `crates/api/tests/status_http.rs`: `PUT /api/v1/lists/{listId}/tasks/{taskId}/status` → `200` with version + 1; stale `If-Match` → `412` `task-changed` with `currentTask`; missing `If-Match` → `428`; malformed `If-Match` → `400`; unknown task → `404` `task-not-found`; database stopped → `503`; the request counts toward the rate limit
+- [ ] T093 [P] [US2] Write component tests in `ui/tests/TaskItem.test.ts`: checkbox toggles status; `412` → shows `currentTask` status and the "changed by another user" notice; `503` → previous status stays and saving-failed shows with try-again
+- [ ] T094 [P] [US2] Write E2E tests in `ui/e2e/us2.spec.ts`: one test per US2 scenario 1–6, named `us2_<NN>_<slug>`; scenarios 4 and 5 use two browser contexts; scenario 6 uses `stopDatabase`; every test runs the axe-core check
+- [ ] T095 [P] [US2] Extend `tests/contract/schemathesis.toml` to cover `setTaskStatus`
+
+### Implementation for User Story 2
+
+- [ ] T096 [US2] Implement `Task::change_status` in `crates/domain/src/task.rs` per data-model.md `Task.status`, `Task.version`, `Task.updated_at`, and the `Version` value object (makes `task_status_properties.rs` pass)
+- [ ] T097 [US2] Add `set_task_status` and the `Stale(Task)` outcome to the `TaskListRepository` port in `crates/domain/src/ports.rs`, and support them in `crates/features/src/testing.rs`
+- [ ] T098 [P] [US2] Write query files `crates/repository/queries/update_task_status.sql` (compare-and-set on data-model.md `tasks.version`, setting `tasks.status` and `tasks.updated_at`) and `crates/repository/queries/select_task.sql`
+- [ ] T099 [US2] Implement `set_task_status` in `crates/repository/src/pg_task_list_repository.rs` per research R4, with key handling from `idempotency.rs`; refresh `crates/repository/.sqlx/` (makes `status_cas.rs` pass)
+- [ ] T100 [US2] Implement the use case in `crates/features/src/set_task_status.rs` (makes `set_task_status.rs` tests pass)
+- [ ] T101 [US2] Implement `PUT /api/v1/lists/{listId}/tasks/{taskId}/status` in `crates/api/src/routes/tasks.rs`: parse `If-Match: "<n>"` into `Version`; map outcomes to `200`, `412` with `currentTask`, `428`, `404` `task-not-found` (makes `status_http.rs` pass)
+- [ ] T102 [P] [US2] Add US2 messages to `ui/messages/en.json`: mark done, mark open, changed-by-another-user
+- [ ] T103 [US2] Make `ui/src/lib/components/TaskItem.svelte` interactive: labeled checkbox, `If-Match` from the task's `version`, `Idempotency-Key` via `submission.ts`, notice and revert handling (makes `TaskItem.test.ts` pass)
+- [ ] T104 [US2] Run `just e2e` for `ui/e2e/us2.spec.ts` and `just contract` for `setTaskStatus`; fix until all 6 scenarios pass and `ui/e2e/us1.spec.ts` still passes
+
+**Checkpoint**: US1 and US2 both pass their E2E suites
+
+---
+
+## Phase 5: User Story 3 - Return to your lists from the home page (Priority: P3)
+
+**Goal**: "Your lists" kept only in the browser (FR-025 to FR-029)
+
+**Independent Test**: Create a list and open another from its link in one browser, close the tab,
+open the home page, and see both lists newest first; a second browser shows neither (US3
+scenarios 1–6)
+
+### Tests for User Story 3 (write first, confirm they fail) ⚠️
+
+- [ ] T105 [P] [US3] Write unit tests in `ui/tests/your-lists.test.ts` covering the data-model.md browser storage entry fields `id`, `title`, and `lastUsedAt` under key `tasklists.yourLists.v1`: insert or move to front; at most 50 entries, least recently used dropped; storage that throws, unparsable JSON, or invalid entries → unavailable, nothing written; no network calls
+- [ ] T106 [P] [US3] Write component tests in `ui/tests/YourLists.test.ts`: hidden with no entries or no storage; entries newest first; each links to `/lists/{id}`
+- [ ] T107 [P] [US3] Write E2E tests in `ui/e2e/us3.spec.ts`: one test per US3 scenario 1–6, named `us3_<NN>_<slug>`; scenario 4 uses a second browser context; scenario 6 uses `page.addInitScript` to make `localStorage` throw; every test runs the axe-core check
+
+### Implementation for User Story 3
+
+- [ ] T108 [US3] Implement `ui/src/lib/your-lists.ts` per research R10 and the data-model.md browser storage entry fields `id`, `title`, and `lastUsedAt` (makes `your-lists.test.ts` pass)
+- [ ] T109 [P] [US3] Implement `ui/src/lib/components/YourLists.svelte` (makes `YourLists.test.ts` pass) and add its messages to `ui/messages/en.json`
+- [ ] T110 [US3] Record lists in `ui/src/lib/components/CreateListForm.svelte` (after `201`) and `ui/src/routes/lists/[listId]/+page.svelte` (after `200`); show `YourLists` in `ui/src/routes/+page.svelte`
+- [ ] T111 [US3] Run `just e2e` for `ui/e2e/us3.spec.ts`; fix until all 6 scenarios pass and the US1 and US2 suites still pass
+
+**Checkpoint**: All three stories pass their E2E suites
+
+---
+
+## Phase 6: Polish & Cross-Cutting Concerns
+
+**Purpose**: Budgets, quality gates, and validation across all stories
+
+- [ ] T112 [P] Write the pseudo-locale E2E test in `ui/e2e/pseudo-locale.spec.ts`: open each page and state with `?lang=en-XA`; fail on any visible text without pseudo-locale markers
+- [ ] T113 [P] Write the k6 script `tests/load/sc002.js` (SC-002: 50 virtual users on distinct `X-Forwarded-For` values, one add every 2 s each; 95% of adds ≤ 1 s)
+- [ ] T114 [P] Write the k6 script `tests/load/sc003.js` (SC-003: 50 adds to one empty list within one second, 100 trials; exactly 50 tasks each time)
+- [ ] T115 [P] Write the k6 script `tests/load/budgets.js` (constitution VII: 500 req/s mixed read/write on 1 vCPU, p95 ≤ 25 ms, p99 ≤ 100 ms; RSS from `/metrics` ≤ 30 MiB idle and ≤ 64 MiB under load; start → ready ≤ 1 s)
+- [ ] T116 [P] Write `scripts/check-ui-budget.sh` (initial JavaScript ≤ 50 KB gzip from the build output) and add a Lighthouse CI run (`@lhci/cli`, performance ≥ 95) to `just perf`
+- [ ] T117 [P] Write `scripts/compare-budgets.sh`: fail on a regression > 10% against the `main` baseline stored as a CI artifact; call it from `just perf` and `.github/workflows/ci.yml`
+- [ ] T118 Set coverage and mutation thresholds in the `justfile` `test` recipe: `cargo-llvm-cov` ≥ 90% lines for `domain` and `features`, ≥ 80% overall; `cargo-mutants` on `domain` ≥ 80%
+- [ ] T119 Complete the `justfile` `image-check` recipe: Trivy with zero HIGH or CRITICAL findings, image ≤ 25 MB, `container-structure-test` with `tests/container/structure-test.yaml`
+- [ ] T120 [P] Create `specs/001-tasklists-tracer/walkthroughs.md` with a results table for SC-006 and SC-009 (date, participants, successes, problems observed)
+- [ ] T121 Run every `just` recipe in [quickstart.md](quickstart.md#5-automated-validation) and the manual checks in sections 2–4; all exit `0`
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Setup (Phase 1)**: no dependencies
+- **Foundational (Phase 2)**: depends on Setup; blocks all user stories
+- **US1 (Phase 3)**: depends on Foundational
+- **US2 (Phase 4)**: depends on US1 (status changes act on tasks that US1 creates and shows)
+- **US3 (Phase 5)**: depends on US1 (records lists created and opened in US1's pages); does not
+  depend on US2
+- **Polish (Phase 6)**: depends on all stories
+
+### Story Order
+
+```text
+Setup → Foundational → US1 (MVP, tracer) ─┬─→ US2 ─┐
+                                          └─→ US3 ─┴─→ Polish
+```
+
+US2 and US3 touch different files except `ui/messages/en.json` (append-only); they can run in
+parallel after US1.
+
+### Within Each Story
+
+- Tests first; run them and confirm they fail (Principle III)
+- Domain → ports → migrations and queries → repository → features → API → UI
+- `cargo sqlx prepare` after every query change
+- Run the story's E2E suite before moving on
+
+---
+
+## Parallel Examples
+
+### User Story 1: tests
+
+```text
+Task: "Property tests for title rules in crates/domain/tests/title_properties.rs"
+Task: "Property tests for TaskList::add_task in crates/domain/tests/task_list_properties.rs"
+Task: "Concurrency tests in crates/repository/tests/concurrency.rs"
+Task: "Idempotency tests in crates/repository/tests/idempotency.rs"
+Task: "HTTP tests for lists in crates/api/tests/lists_http.rs"
+Task: "Rate-limit tests in crates/api/tests/rate_limit.rs"
+Task: "Component tests in ui/tests/CreateListForm.test.ts and ui/tests/AddTaskForm.test.ts"
+Task: "E2E tests in ui/e2e/us1.spec.ts"
+```
+
+### User Story 1: implementation
+
+```text
+Task: "Migrations 0001, 0002, 0003 in crates/repository/migrations/"
+Task: "US1 query files in crates/repository/queries/"
+Task: "Use cases create_list.rs, get_list.rs, add_task.rs in crates/features/src/"
+Task: "Sliding-window limiter in crates/api/src/rate_limit.rs"
+Task: "CreateListForm.svelte, AddTaskForm.svelte, TaskItem.svelte in ui/src/lib/components/"
+```
+
+### User Story 2
+
+```text
+Task: "Property tests in crates/domain/tests/task_status_properties.rs"
+Task: "Repository tests in crates/repository/tests/status_cas.rs"
+Task: "HTTP tests in crates/api/tests/status_http.rs"
+Task: "Component tests in ui/tests/TaskItem.test.ts"
+```
+
+### User Story 3
+
+```text
+Task: "Unit tests in ui/tests/your-lists.test.ts"
+Task: "Component tests in ui/tests/YourLists.test.ts"
+Task: "E2E tests in ui/e2e/us3.spec.ts"
+```
+
+---
+
+## Implementation Strategy
+
+### MVP First (US1 only)
+
+1. Complete Phase 1 (Setup) and Phase 2 (Foundational)
+2. Complete Phase 3 (US1): the tracer through every layer, in containers
+3. **Stop and validate**: all 23 US1 scenarios pass; quickstart sections 1–3 pass
+4. Demo
+
+### Incremental Delivery
+
+1. Setup + Foundational → skeleton serves `/health/ready` and the UI shell
+2. US1 → tracer and MVP
+3. US2 → status changes and conflicts
+4. US3 → "Your lists"
+5. Polish → budgets and all CI gates green
+
+### Commits
+
+- Commit after each task or logical group, using Conventional Commits
+  (e.g. `test(repository): add concurrency tests for add_task`)
+- Commit failing tests separately from the code that makes them pass
+
+---
+
+## Notes
+
+- [P] tasks touch different files and have no dependency on unfinished tasks
+- [Story] labels map tasks to user stories for traceability
+- Test names follow scenario IDs (`us<N>_<NN>_<slug>`), so each acceptance scenario maps to one
+  test (Principle III)
+- Invariants I1–I9 come from [data-model.md](data-model.md#invariants); the TLA+ model already
+  checks I1–I8 and runs again in CI (`just tlc`)
