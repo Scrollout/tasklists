@@ -298,7 +298,11 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
   - Resource budgets unchanged, or a constitution amendment proposed
   - New SQL, limits, config, UI text, and error identifiers follow Principle IX
   - Every new artifact is produced at image build time (Principle X)
-- CI MUST pass every gate before merge, in this order:
+- CI MUST pass every gate before merge. The numbers name the gates, not a sequence: gates
+  without a dependency MAY run in parallel jobs; gates 7–9 MUST run against the image that
+  gate 6 built and checked, pulled by digest (Principle X: one image per commit, tagged with
+  the git SHA). CI MAY skip a gate only through one path-filter list kept in one place; a
+  change to CI configuration or the justfile MUST run every gate:
   1. Format and lint via `just lint` (Rust, TypeScript, Svelte, SQL, OpenAPI, Dockerfiles,
      Compose, commit messages), SQL-location check, `gitleaks`, `cargo sqlx prepare --check`
   2. Unit, property, and use-case tests
@@ -326,4 +330,4 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.3.3 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
+**Version**: 3.3.4 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
