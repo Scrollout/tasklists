@@ -94,8 +94,8 @@ domain or repository.
 | I1 | A list's `task_count` equals its number of tasks | `CountMatchesTasks` | random add sequences on `TaskList`; repository: concurrent adds | FR-016 |
 | I2 | A list never has more than 100 tasks | `WithinLimit` | add 0–150 tasks; `len ≤ 100`, extra → `ListFull` | FR-023 |
 | I3 | Positions in a list are exactly 1..n | `PositionsContiguous` | random adds, including concurrent adds in the repository | FR-010 |
-| I4 | Every task belongs to exactly one existing list | `TasksOnlyInExistingLists` | add to unknown list → `NotFound`, no row | FR-012 |
-| I5 | One idempotency key creates at most one list or task | `OneTaskPerKey` | replay each write 1–5 times, concurrently; one row | FR-015 |
+| I4 | Every task belongs to exactly one existing list | `TasksOnlyInExistingLists` | repository: random create and add sequences with existing and unknown list IDs; unknown → `NotFound`, no row | FR-012 |
+| I5 | One idempotency key creates at most one list or task | `OneTaskPerKey` | repository: random key batches, each delivered 1–5 times concurrently; one row per key | FR-015 |
 | I6 | Only one add per list runs at a time | `LockHeldByOneAdd` | repository: N concurrent adds near the limit → exactly `100 − count` succeed | FR-016, FR-023 |
 | I7 | No two accepted status changes are based on the same version | `NoLostUpdate` | random interleavings of stale and fresh changes; accepted ≤ 1 per version | FR-018 |
 | I8 | `version = 1 + accepted changes`; clients never hold a future version | `VersionMatchesHistory` | random change sequences | FR-017, FR-020 |

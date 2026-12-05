@@ -72,7 +72,7 @@ Dockerfile); evergreen desktop and mobile browsers
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitution v3.3.1. Result before research: **pass**. Result after design: **pass**.
+Constitution v3.3.2. Result before research: **pass**. Result after design: **pass**.
 No deviations.
 
 ### Required per-feature confirmations (Development Workflow & Quality Gates)
@@ -97,7 +97,7 @@ No deviations.
 | III. Test-First | Pass | One test level per layer (research R14); acceptance tests named after scenarios; clocks and ID generators injected |
 | IV. Layered Architecture | Pass | Crates `domain`, `features`, `repository`, `api`; UI uses only the public API; newtypes for IDs, titles, versions |
 | Standards: IDs | Pass | Task IDs UUIDv7 (default); list IDs UUIDv4, because list addresses act as access secrets (FR-022, research R1) |
-| V. Formally Verified Domain | Pass | Model written in this plan; invariants I1–I8 each map to an FR and a property test ([data-model.md](data-model.md#invariants)); 2 clients; bounded constants; deadlock checking on |
+| V. Formally Verified Domain | Pass | Model written in this plan; invariants I1–I8 each map to an FR and a property test in the domain or, for storage invariants (I4–I6), the repository ([data-model.md](data-model.md#invariants)); 2 clients; bounded constants; deadlock checking on |
 | VI. Contract-First API | Pass | `/api/v1`; RFC 9457 problems; `ETag` on read, `If-Match` on status write, `412`/`428`; `Idempotency-Key` on every write; unknown fields rejected; generated UI client. No collection endpoint exists: a list's tasks are embedded and capped at 100 (`maxItems`), so cursor pagination does not apply |
 | VII. Resource Efficiency | Pass | Row lock instead of serializable retries; in-process limiter bounded to 10,000 clients (≈ 2.4 MB); index-backed queries only; release profile per constitution; precompressed static files |
 | VIII. Container-Native | Pass | All services, including `db` and profile tools, run non-root with a read-only root filesystem, `cap_drop: ALL`, CPU and memory limits, and digest-pinned images; API image is distroless static; health and metrics endpoints, `SIGTERM` drain ≤ 10 s, health check through the binary (no shell) |
