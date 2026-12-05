@@ -417,19 +417,19 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 
 **Purpose**: Open findings from the SonarQube scan of 2026-12-05 16:43 (`just sonar`). The quality gate fails on 5 new findings (new findings = 0 required). Fix T158–T164; record T165–T169 as exceptions with reasons in `sonar-project.properties` (`sonar.issue.ignore.multicriteria`), so they stay reviewable in the repository. Re-scan when done; the gate MUST pass
 
-- [ ] T158 Make the assertion in `ui/tests/AddTaskForm.test.ts:101` ("shows list not found on 404") explicit, e.g. `expect(await screen.findByText(m.list_not_found())).toBeVisible()`, per SonarQube typescript:S2699 (BLOCKER)
-- [ ] T159 Remove the `void` operator in `countGraphemes` (`ui/src/lib/graphemes.ts:7`): count segments without an unused loop variable, e.g. `Array.from(segmenter.segment(text.trim())).length`, per SonarQube typescript:S3735 (HIGH)
-- [ ] T160 Split the 104-character line at `crates/api/src/server.rs:32` to 100 characters or fewer, per SonarQube community-rust:LineLength and `rustfmt.toml` `max_width` (new code)
-- [ ] T161 Split the 110-character line at `crates/api/src/server.rs:140` to 100 characters or fewer, per SonarQube community-rust:LineLength (new code)
-- [ ] T162 Split the 102-character line at `crates/api/src/app.rs:89` to 100 characters or fewer, per SonarQube community-rust:LineLength (new code)
-- [ ] T163 Split the 111-character line at `crates/api/src/telemetry.rs:85` to 100 characters or fewer, per SonarQube community-rust:LineLength (new code)
-- [ ] T164 Replace `!(tasksPerList <= MAX_TASKS_PER_LIST)` at `tests/load/budgets.js:91` with an explicit check that keeps the missing-limit case: `Number.isNaN(MAX_TASKS_PER_LIST) || tasksPerList > MAX_TASKS_PER_LIST`, per SonarQube javascript:S1940 (new code)
-- [ ] T165 Record a SonarQube exception for javascript:S8786 at `tests/load/budgets.js:35`: the regex reads `maxItems` once from the trusted, small `openapi/openapi.yaml` when k6 starts (new code)
-- [ ] T166 Record a SonarQube exception for typescript:S8786 at `ui/scripts/pseudo-locale.ts:68`: `/(\{[^}]*\})/` runs in linear time and only at build time on the project's own message catalog
-- [ ] T167 Record a SonarQube exception for javascript:S5332 in `tests/load/**`: k6 calls the API inside the compose network over HTTP by design; TLS is T142
-- [ ] T168 Record a SonarQube exception for typescript:S1607 at `ui/e2e/pseudo-locale.spec.ts:28`: the conditional `test.skip` already gives its reason ("runs only in `just e2e-pseudo`")
-- [ ] T169 Record a SonarQube exception for Web:PageWithoutTitleCheck at `ui/src/app.html`: each route sets its own `<title>` through `svelte:head`; a template title would duplicate it
-- [ ] T170 Catch lines over 100 characters in `just lint` before SonarQube does (`rustfmt` does not split string literals): add a check (e.g. a Clippy lint or a short script) that fails on Rust lines longer than `rustfmt.toml` `max_width`, per Constitution Tooling parity
+- [X] T158 Make the assertion in `ui/tests/AddTaskForm.test.ts:101` ("shows list not found on 404") explicit, e.g. `expect(await screen.findByText(m.list_not_found())).toBeVisible()`, per SonarQube typescript:S2699 (BLOCKER)
+- [X] T159 Remove the `void` operator in `countGraphemes` (`ui/src/lib/graphemes.ts:7`): count segments without an unused loop variable, e.g. `Array.from(segmenter.segment(text.trim())).length`, per SonarQube typescript:S3735 (HIGH)
+- [X] T160 Split the 104-character line at `crates/api/src/server.rs:32` to 100 characters or fewer, per SonarQube community-rust:LineLength and `rustfmt.toml` `max_width` (new code)
+- [X] T161 Split the 110-character line at `crates/api/src/server.rs:140` to 100 characters or fewer, per SonarQube community-rust:LineLength (new code)
+- [X] T162 Split the 102-character line at `crates/api/src/app.rs:89` to 100 characters or fewer, per SonarQube community-rust:LineLength (new code)
+- [X] T163 Split the 111-character line at `crates/api/src/telemetry.rs:85` to 100 characters or fewer, per SonarQube community-rust:LineLength (new code)
+- [X] T164 Replace `!(tasksPerList <= MAX_TASKS_PER_LIST)` at `tests/load/budgets.js:91` with an explicit check that keeps the missing-limit case: `Number.isNaN(MAX_TASKS_PER_LIST) || tasksPerList > MAX_TASKS_PER_LIST`, per SonarQube javascript:S1940 (new code)
+- [X] T165 Record a SonarQube exception for javascript:S8786 at `tests/load/budgets.js:35`: the regex reads `maxItems` once from the trusted, small `openapi/openapi.yaml` when k6 starts (new code)
+- [X] T166 Record a SonarQube exception for typescript:S8786 at `ui/scripts/pseudo-locale.ts:68`: `/(\{[^}]*\})/` runs in linear time and only at build time on the project's own message catalog
+- [X] T167 Record a SonarQube exception for javascript:S5332 in `tests/load/**`: k6 calls the API inside the compose network over HTTP by design; TLS is T142
+- [X] T168 Record a SonarQube exception for typescript:S1607 at `ui/e2e/pseudo-locale.spec.ts:28`: the conditional `test.skip` already gives its reason ("runs only in `just e2e-pseudo`")
+- [X] T169 Record a SonarQube exception for Web:PageWithoutTitleCheck at `ui/src/app.html`: each route sets its own `<title>` through `svelte:head`; a template title would duplicate it
+- [X] T170 Catch lines over 100 characters in `just lint` before SonarQube does (`rustfmt` does not split string literals): add a check (e.g. a Clippy lint or a short script) that fails on Rust lines longer than `rustfmt.toml` `max_width`, per Constitution Tooling parity
 
 ## Phase 12: CI Findings
 
