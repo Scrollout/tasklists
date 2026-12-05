@@ -15,6 +15,8 @@ use testkit::{a_list, a_task_title};
 
 /// Most concurrent adds in one batch.
 const MAX_CONCURRENT: usize = 20;
+/// Adds beyond `MAX_TASKS` in the from-empty race.
+const EXTRA_ADDS: usize = MAX_CONCURRENT;
 /// Cases for the near-limit property; each case fills a list in PostgreSQL.
 const CASES: u32 = 12;
 
@@ -118,6 +120,33 @@ fn us1_22_concurrent_adds_to_a_list_with_99_tasks_add_exactly_one() {
             count_tasks_by_list(&db, list).await,
             i64::try_from(TaskList::MAX_TASKS).unwrap()
         );
+    });
+}
+
+/// Research R2: the list row lock serializes adds, so racing from an empty list stores exactly
+/// `MAX_TASKS` tasks at positions 1..=`MAX_TASKS`, and every other add reports a full list.
+#[test]
+fn concurrent_adds_from_an_empty_list_stop_at_the_limit() {
+    run(async {
+        let db = shared_db().await;
+        let repo = db.task_lists();
+        let ids = Arc::new(Ids::seeded(203));
+        let list = list_with_tasks(&repo, &ids, 0).await;
+        let outcomes = concurrent_adds(&repo, &ids, list, TaskList::MAX_TASKS + EXTRA_ADDS).await;
+        let created = outcomes
+            .iter()
+            .filter(|o| matches!(o, AddTaskOutcome::Created(_)))
+            .count();
+        let full = outcomes
+            .iter()
+            .filter(|o| **o == AddTaskOutcome::ListFull)
+            .count();
+        assert_eq!(created, TaskList::MAX_TASKS);
+        assert_eq!(full, EXTRA_ADDS);
+        let limit = i64::try_from(TaskList::MAX_TASKS).unwrap();
+        assert_eq!(positions(&db, list).await, (1..=limit).collect::<Vec<_>>());
+        assert_eq!(task_count_column(&db, list).await, limit);
+        assert_eq!(count_tasks_by_list(&db, list).await, limit);
     });
 }
 
