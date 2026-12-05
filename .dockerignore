@@ -1,0 +1,25 @@
+# Only sources needed by the build stages reach the build context.
+.git/
+.github/
+.claude/
+.specify/
+.cache/
+docs/
+specs/
+tests/
+target/
+**/node_modules/
+ui/build/
+ui/.svelte-kit/
+ui/src/lib/generated/
+ui/src/lib/paraglide/
+ui/messages/en-XA.json
+ui/test-results/
+ui/playwright-report/
+coverage/
+Dockerfile*
+.dockerignore
+*.log
+*.log.*
+.env
+.env.*

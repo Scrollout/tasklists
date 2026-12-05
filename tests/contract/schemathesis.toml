@@ -1,0 +1,48 @@
+# Schemathesis contract tests (constitution Principle VI) for the US1 operations: createList,
+# getList, addTask. Run with `just contract`: compose profile `contract` starts `api-contract`,
+# a copy of the API with a raised RATE_LIMIT_MAX_CHANGES, so fuzzing is not throttled.
+# hooks.py gives every request a fresh Idempotency-Key.
+#
+# Out of scope here:
+#   - setTaskStatus: US2 (task T096 enables it)
+#   - live, ready: path-level `servers: [/]` outside /api/v1; covered by crates/api/tests/health.rs
+
+base-url = "http://api-contract:8080/api/v1"
+workers = 2
+continue-on-failure = true
+
+[reports]
+directory = "/tmp/schemathesis"
+
+[phases.examples]
+enabled = true
+
+[phases.coverage]
+enabled = true
+
+[phases.fuzzing]
+enabled = true
+
+[phases.stateful]
+enabled = true
+
+# Schema-valid titles may still break limits JSON Schema cannot express: the grapheme limit
+# (`x-max-graphemes` → 422 validation-failed) and the body size (16 KiB → 413). Both are
+# documented responses, so accept them for schema-valid data.
+[checks.positive_data_acceptance]
+expected-statuses = ["2xx", "404", "409", "413", "422", "429"]
+
+[generation]
+max-examples = 100
+
+[[operations]]
+include-operation-id = "setTaskStatus"
+enabled = false
+
+[[operations]]
+include-operation-id = "live"
+enabled = false
+
+[[operations]]
+include-operation-id = "ready"
+enabled = false

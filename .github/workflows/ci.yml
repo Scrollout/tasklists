@@ -1,0 +1,82 @@
+# CI: the nine constitution gates, in order, each through a `just` recipe.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  SQLX_OFFLINE: "true"
+
+jobs:
+  gates:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Rust toolchain (from rust-toolchain.toml)
+        run: rustup show active-toolchain
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ui/package.json
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Tools
+        run: |
+          cargo install --locked just cargo-nextest cargo-deny
+          cargo install --locked sqlx-cli --no-default-features --features postgres,rustls
+
+      - name: UI dependencies and generated code
+        run: just generate
+
+      - name: Environment
+        run: cp .env.example .env
+
+      - name: Gate 1 - format and lint
+        run: just lint
+
+      - name: Gate 2 - unit, property, and use-case tests
+        run: just test
+
+      # Gate 3 (coverage and mutation thresholds) joins `just test` with task T119.
+
+      - name: Gate 4 - TLC model checking
+        run: just tlc
+
+      - name: Gate 5 - repository integration tests
+        run: just test-repo
+
+      - name: Gate 6 - container build and image checks
+        run: just build && just image-check
+
+      - name: Gate 7 - contract tests
+        run: just contract
+
+      - name: Gate 8 - E2E and accessibility
+        run: |
+          npx --prefix ui playwright install --with-deps chromium
+          just e2e
+          just e2e-pseudo
+
+      - name: Gate 9 - load tests and resource budgets
+        run: just perf
+
+      - name: Stop containers
+        if: always()
+        run: just down

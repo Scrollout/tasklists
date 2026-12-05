@@ -1,0 +1,58 @@
+# container-structure-test for the API image (constitution Principle X): release artifacts only.
+schemaVersion: 2.0.0
+
+fileExistenceTests:
+  - name: API binary
+    path: /app/tasklists
+    shouldExist: true
+    isExecutableBy: any
+  - name: UI build
+    path: /app/ui/index.html
+    shouldExist: true
+  - name: no cargo
+    path: /usr/local/cargo/bin/cargo
+    shouldExist: false
+  - name: no rustc
+    path: /usr/local/cargo/bin/rustc
+    shouldExist: false
+  - name: no cargo on PATH dirs
+    path: /usr/bin/cargo
+    shouldExist: false
+  - name: no rustc on PATH dirs
+    path: /usr/bin/rustc
+    shouldExist: false
+  - name: no node
+    path: /usr/local/bin/node
+    shouldExist: false
+  - name: no node in /usr/bin
+    path: /usr/bin/node
+    shouldExist: false
+  - name: no npm
+    path: /usr/local/bin/npm
+    shouldExist: false
+  - name: no npm in /usr/bin
+    path: /usr/bin/npm
+    shouldExist: false
+  - name: no shell
+    path: /bin/sh
+    shouldExist: false
+  - name: no busybox
+    path: /bin/busybox
+    shouldExist: false
+  - name: no source directory
+    path: /src
+    shouldExist: false
+  - name: no crates source
+    path: /app/crates
+    shouldExist: false
+  - name: no UI source
+    path: /app/ui/src
+    shouldExist: false
+  - name: no node_modules
+    path: /app/ui/node_modules
+    shouldExist: false
+
+metadataTest:
+  user: nonroot:nonroot
+  entrypoint: ["/app/tasklists"]
+  exposedPorts: ["8080"]
