@@ -295,6 +295,62 @@ async fn missing_idempotency_key_is_400() {
     );
 }
 
+/// Validation order of a status change (research R4): the `Idempotency-Key`, then the body,
+/// then the path IDs, then `If-Match`. A request with several faults reports the first.
+#[tokio::test]
+async fn a_bad_body_without_if_match_is_400_not_428() {
+    let fx = Fixture::new(4015).await;
+    let task = fx.task().await;
+    let response = fx
+        .put(&fx.status_url(&task), "closed")
+        .header("idempotency-key", key(&fx.injected))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 400);
+    assert_eq!(
+        problem(response).await["type"],
+        problem_types::MALFORMED_REQUEST.uri
+    );
+    assert_eq!(fx.read(&task).await, task);
+}
+
+#[tokio::test]
+async fn a_malformed_id_without_if_match_is_400_not_428() {
+    let fx = Fixture::new(4016).await;
+    let mut task = fx.task().await;
+    task["id"] = Value::from(a_malformed_id());
+    let response = fx
+        .put(&fx.status_url(&task), DONE)
+        .header("idempotency-key", key(&fx.injected))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 400);
+    assert_eq!(
+        problem(response).await["type"],
+        problem_types::MALFORMED_REQUEST.uri
+    );
+}
+
+#[tokio::test]
+async fn a_second_idempotency_key_is_400() {
+    let fx = Fixture::new(4017).await;
+    let task = fx.task().await;
+    let response = fx
+        .put(&fx.status_url(&task), DONE)
+        .header("idempotency-key", key(&fx.injected))
+        .header("idempotency-key", key(&fx.injected))
+        .header("if-match", if_match(&task["version"]))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 400);
+    let body = problem(response).await;
+    assert_eq!(body["type"], problem_types::MALFORMED_REQUEST.uri);
+    assert_eq!(fx.read(&task).await, task);
+}
+
 #[tokio::test]
 async fn unknown_status_or_field_is_400() {
     let fx = Fixture::new(4008).await;

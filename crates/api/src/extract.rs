@@ -23,24 +23,29 @@ pub struct Write<T> {
     pub fingerprint: RequestFingerprint,
 }
 
-/// Reads the `Idempotency-Key` header: missing → `idempotency-key-missing`; not a UUID →
-/// `malformed-request`.
+/// Reads the `Idempotency-Key` header: missing → `idempotency-key-missing`; not a UUID, or sent
+/// more than once → `malformed-request`.
 ///
 /// # Errors
 ///
 /// The problem to return.
 pub fn idempotency_key(headers: &HeaderMap) -> Result<IdempotencyKey, Problem> {
-    let value = headers
-        .get(IDEMPOTENCY_KEY)
+    let mut values = headers.get_all(IDEMPOTENCY_KEY).iter();
+    let value = values
+        .next()
         .ok_or_else(|| Problem::new(&problem_types::IDEMPOTENCY_KEY_MISSING))?;
+    let malformed = || {
+        Problem::new(&problem_types::MALFORMED_REQUEST)
+            .with_detail("Idempotency-Key must be one UUID")
+    };
+    if values.next().is_some() {
+        return Err(malformed());
+    }
     value
         .to_str()
         .ok()
         .and_then(|text| IdempotencyKey::parse(text).ok())
-        .ok_or_else(|| {
-            Problem::new(&problem_types::MALFORMED_REQUEST)
-                .with_detail("Idempotency-Key must be a UUID")
-        })
+        .ok_or_else(malformed)
 }
 
 /// Most digits of a version in `If-Match`: `Version::MAX` has 10.
