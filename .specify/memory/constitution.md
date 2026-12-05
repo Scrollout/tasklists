@@ -86,7 +86,8 @@ Vertical feature slices keep each use case readable in one place.
   (e.g. task belongs to exactly one list; task positions in a list are unique and contiguous;
   a stale version never overwrites a newer one)
 - Each invariant MUST trace to at least one Functional Requirement and to at least one
-  property-based test asserting the same invariant on the Rust domain
+  property-based test asserting the same invariant in Rust code: the domain, or the repository
+  for invariants that depend on storage (e.g. locking, uniqueness, idempotency keys)
 - Concurrent behavior MUST be modeled with at least two concurrent clients
   (e.g. two clients editing the same task → one succeeds, one gets a conflict)
 - TLC MUST run in CI on bounded constants (e.g. ≤ 3 lists, ≤ 4 tasks, ≤ 2 clients),
@@ -324,4 +325,4 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.3.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
+**Version**: 3.3.2 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
