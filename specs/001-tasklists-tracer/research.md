@@ -67,7 +67,8 @@ The stack itself is fixed by the constitution (v3.3.2); entries below only decid
 - **UI rule**: generate a new key when the user submits new text; reuse the key when the user
   resubmits the same text after a failure or a lost response.
 - **Retention**: keys expire after 24 hours (`IDEMPOTENCY_TTL_HOURS`); a background task
-  deletes expired keys every 10 minutes in batches of at most 1,000 rows.
+  deletes expired keys every `IDEMPOTENCY_SWEEP_INTERVAL_SECONDS` in batches of at most
+  `IDEMPOTENCY_SWEEP_BATCH_SIZE` rows (R12).
 - **Rationale**: a lost response followed by a retry is indistinguishable from a double click at
   the HTTP level. Only a key shared by both requests makes "store once" provable. Storing the
   key in the same transaction keeps change and key consistent.
@@ -283,6 +284,8 @@ The stack itself is fixed by the constitution (v3.3.2); entries below only decid
   | `RATE_LIMIT_MAX_CLIENTS` | `10000` | Memory bound |
   | `RATE_LIMIT_CLIENT_IP_HEADER` | (unset) | Trusted client-address header |
   | `IDEMPOTENCY_TTL_HOURS` | `24` | Key retention |
+  | `IDEMPOTENCY_SWEEP_INTERVAL_SECONDS` | `600` | Expiry sweep period (R3) |
+  | `IDEMPOTENCY_SWEEP_BATCH_SIZE` | `1000` | Rows deleted per sweep batch (R3) |
   | `LOG_LEVEL` | `info` | Log filter |
 
 - **Rationale**: the load tests (SC-002, SC-003) need a different client-address source and the

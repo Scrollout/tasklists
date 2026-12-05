@@ -162,7 +162,7 @@ Only successful responses are stored; a rejected or failed request rolls back it
 | `increment_task_count.sql` | Bump `task_count` | PK |
 | `update_task_status.sql` | Compare-and-set on `version` | PK |
 | `select_task.sql` | Read a task after a failed compare-and-set | PK |
-| `delete_expired_idempotency_keys.sql` | Expiry sweep, batches of 1,000; cutoff passed as `$1` from the injected `Clock` | `(created_at)` |
+| `delete_expired_idempotency_keys.sql` | Expiry sweep, batches of `IDEMPOTENCY_SWEEP_BATCH_SIZE`; cutoff passed as `$1` from the injected `Clock` | `(created_at)` |
 
 ### Seeds (dev profile only)
 
