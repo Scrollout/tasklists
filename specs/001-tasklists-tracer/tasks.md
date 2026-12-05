@@ -351,3 +351,19 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
   test (Principle III)
 - Invariants I1–I9 come from [data-model.md](data-model.md#invariants); the TLA+ model already
   checks I1–I8 and runs again in CI (`just tlc`)
+
+---
+
+## Phase 7: Convergence
+
+**Purpose**: Gaps found by `/speckit-converge` (scope: US1, T001–T089); constitution findings first
+
+- [X] T125 CRITICAL: Define problem types once: list every problem `type` URI (including the generic `about:blank` types used for unknown routes) in `openapi/openapi.yaml` (e.g. an `enum` on `Problem.type`), add a test in `crates/api/tests/` asserting it equals `api::problem_types::ALL`, and generate the UI slugs and base URI into `ui/src/lib/generated/` from the OpenAPI document instead of the hand-written list in `ui/src/lib/problems.ts` per Constitution IX (Error identifiers) (contradicts)
+- [X] T126 CRITICAL: Keep runtime config defaults only in `Config`: remove `${LOG_LEVEL:-info}` from `compose.yaml`, forward every API variable to the `api`, `api-test`, and `api-contract` services as `${VAR:-}` (empty counts as unset), and list the API variables in `.env.example` without values so `.env` no longer restates defaults that compose never passed through per Constitution IX (Runtime config) (contradicts)
+- [X] T127 CRITICAL: Bound metric label cardinality in `crates/api/src/telemetry.rs`: map the request method to the standard methods plus `other`, with a failing test first that sends requests with arbitrary extension methods and asserts the `/metrics` series count stays fixed per Constitution VII (bounded caches) (contradicts)
+- [X] T128 CRITICAL: Replace the blank-title literal `"   "` copied across `crates/api/tests/lists_http.rs`, `crates/features/tests/create_list.rs`, `ui/e2e/us1.spec.ts`, and `ui/tests/graphemes.test.ts` (and the `""` title in `crates/api/tests/rate_limit.rs`) with builders: `testkit::a_blank_title()` and `aBlankTitle()` in `ui/tests/builders.ts` and `ui/e2e/helpers/builders.ts` per Constitution IX (Test data) (contradicts)
+- [X] T129 CRITICAL: Move the `/proc/self/status` read in `crates/api/src/telemetry.rs` `metrics_endpoint` off the async worker thread (`tokio::task::spawn_blocking` or `tokio::fs`) per Constitution VII (blocking work) (contradicts)
+- [X] T130 CRITICAL: Name the numeric literals in `crates/testkit/src/lib.rs` (SplitMix64 shifts and multipliers, the UUID byte split, the edge-case interleave step, the whitespace weight, the inner-length margin) as constants per Constitution IX (Magic numbers) (contradicts)
+- [X] T131 Build the API image for `linux/arm64` from the same Dockerfile: choose the musl target from `TARGETARCH` in the `rust-chef`, `rust-build`, and runtime stages, add `aarch64-unknown-linux-musl` to `rust-toolchain.toml`, and check `docker buildx build --platform linux/arm64` per plan: Target Platform (partial)
+- [X] T132 Record the U+0000 title rule in the feature artifacts: run `/speckit-clarify` so `spec.md` (FR-002 or Edge Cases) and `data-model.md` (`ListTitle`, `TaskTitle`) state that titles containing U+0000 are rejected with `422` `validation-failed` code `invalid-character`, and add the code to `contracts/openapi.yaml` as the design record per FR-002, US1/AC3, US1/AC8 (unrequested)
+- [X] T133 Align the documented middleware order with the code: T037 lists security headers innermost, but T025 requires them on every response (including `413` and `408`), so the implementation runs them outermost; state the implemented order (security headers → request ID → trace → problem bodies → timeout → body limit → cache headers → metrics → routes) in research.md R9 per plan: T037 middleware order (contradicts)
