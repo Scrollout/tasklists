@@ -34,6 +34,11 @@
     }
   }
 
+  /** Shows the stored task in place: same position, new status and version (FR-017, FR-020). */
+  function replaceTask(changed: Task) {
+    tasks = tasks.map((task) => (task.id === changed.id ? changed : task));
+  }
+
   onMount(load);
 </script>
 
@@ -57,7 +62,7 @@
   {:else}
     <ol class="tasks">
       {#each ordered as task (task.id)}
-        <TaskItem {task} />
+        <TaskItem {task} onChanged={replaceTask} />
       {/each}
     </ol>
   {/if}

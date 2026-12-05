@@ -5,12 +5,16 @@ import { HTTP_STATUS } from '$lib/problems';
 
 const FALLBACK_WAIT_SECONDS = 1;
 
-/** User-facing message for a failed write (`titleMax` is the field's grapheme limit). */
+/**
+ * User-facing message for a failed write. `titleMax` is the field's grapheme limit;
+ * `savingFailed` says what is kept when nothing was stored (the entered text by default).
+ */
 export function writeFailureMessage(
   result: Exclude<ApiResult<unknown>, { kind: 'ok' }>,
   titleMax: number,
+  savingFailed: () => string = m.saving_failed,
 ): string {
-  if (result.kind === 'network') return m.saving_failed();
+  if (result.kind === 'network') return savingFailed();
   const { problem } = result;
   switch (problem.slug) {
     case 'validation-failed': {
@@ -28,10 +32,12 @@ export function writeFailureMessage(
       return m.list_full({ max: MAX_TASKS });
     case 'list-not-found':
       return m.list_not_found();
+    case 'task-changed':
+      return m.changed_by_another_user();
     case 'storage-unavailable':
-      return m.saving_failed();
+      return savingFailed();
     default:
-      return isTransient(problem.status) ? m.saving_failed() : m.request_rejected();
+      return isTransient(problem.status) ? savingFailed() : m.request_rejected();
   }
 }
 

@@ -3,7 +3,7 @@
 
 use axum::http::StatusCode;
 use domain::ports::{ResponseEncoder, StoredResponse};
-use domain::{Task, TaskList, Timestamp};
+use domain::{Task, TaskList, TaskStatus, Timestamp};
 use serde::{Deserialize, Serialize};
 use time::format_description::well_known::Rfc3339;
 
@@ -12,6 +12,30 @@ use time::format_description::well_known::Rfc3339;
 #[serde(deny_unknown_fields)]
 pub struct TitleRequest {
     pub title: String,
+}
+
+/// `TaskStatus`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StatusDto {
+    Open,
+    Done,
+}
+
+impl From<StatusDto> for TaskStatus {
+    fn from(status: StatusDto) -> Self {
+        match status {
+            StatusDto::Open => Self::Open,
+            StatusDto::Done => Self::Done,
+        }
+    }
+}
+
+/// `SetTaskStatusRequest`: unknown fields are rejected.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatusRequest {
+    pub status: StatusDto,
 }
 
 /// `Task`.
@@ -102,6 +126,19 @@ impl ResponseEncoder<Task> for CreatedTaskEncoder {
     fn encode(&self, task: &Task) -> StoredResponse {
         StoredResponse {
             status: StatusCode::CREATED.as_u16(),
+            body: to_json(&TaskDto::from(task)),
+        }
+    }
+}
+
+/// Encodes a changed task as its `200` response.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ChangedTaskEncoder;
+
+impl ResponseEncoder<Task> for ChangedTaskEncoder {
+    fn encode(&self, task: &Task) -> StoredResponse {
+        StoredResponse {
+            status: StatusCode::OK.as_u16(),
             body: to_json(&TaskDto::from(task)),
         }
     }

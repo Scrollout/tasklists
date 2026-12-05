@@ -3,11 +3,16 @@
 //! `add_task` locks the list row, checks `TaskList::can_add` against `task_count`, inserts at
 //! `task_count + 1`, and increments `task_count` (research R2), so concurrent adds to one list
 //! run one after another and the 100-task limit cannot be raced.
+//!
+//! `set_task_status` is a compare-and-set on the task version (research R4): the update applies
+//! only if the version is still the one the client loaded. A concurrent change of the same row
+//! waits on its row lock and then fails the version check, so no update is lost (invariant I7).
 
 use domain::ports::{
-    AddTaskOutcome, CreateListOutcome, NewTask, ResponseEncoder, TaskListRepository, WriteRequest,
+    AddTaskOutcome, CreateListOutcome, NewTask, ResponseEncoder, SetTaskStatusOutcome,
+    StatusChange, TaskListRepository, WriteRequest,
 };
-use domain::{ListId, StorageUnavailable, Task, TaskList};
+use domain::{ListId, StorageUnavailable, Task, TaskId, TaskList};
 use sqlx::PgPool;
 
 use crate::idempotency::{self, Claim};
@@ -115,6 +120,66 @@ impl PgTaskListRepository {
         tx.commit().await?;
         Ok(AddTaskOutcome::Created(task))
     }
+
+    async fn set_task_status_tx(
+        &self,
+        list_id: ListId,
+        task_id: TaskId,
+        change: StatusChange,
+        write: &WriteRequest,
+        encoder: &dyn ResponseEncoder<Task>,
+    ) -> Result<SetTaskStatusOutcome, sqlx::Error> {
+        let mut tx = self.pool.begin().await?;
+        match idempotency::claim(&mut tx, write).await? {
+            Claim::Replay(response) => return Ok(SetTaskStatusOutcome::Replayed(response)),
+            Claim::Reused => return Ok(SetTaskStatusOutcome::KeyReused),
+            Claim::New => {}
+        }
+        // Rejections return early; dropping the transaction rolls back the key row.
+        // A version with no successor, or one the column cannot hold, is never the stored
+        // version: the compare-and-set fails and the change is stale.
+        let versions = change.expected.next().and_then(|next| {
+            Some((
+                rows::version_column(change.expected).ok()?,
+                rows::version_column(next).ok()?,
+            ))
+        });
+        let updated = match versions {
+            Some((expected, next)) => {
+                sqlx::query_file_as!(
+                    TaskRow,
+                    "queries/update_task_status.sql",
+                    task_id.as_uuid(),
+                    list_id.as_uuid(),
+                    expected,
+                    change.status.as_str(),
+                    next,
+                    change.at.as_offset_date_time(),
+                )
+                .fetch_optional(&mut *tx)
+                .await?
+            }
+            None => None,
+        };
+        let Some(updated) = updated else {
+            let current = sqlx::query_file_as!(
+                TaskRow,
+                "queries/select_task.sql",
+                task_id.as_uuid(),
+                list_id.as_uuid(),
+            )
+            .fetch_optional(&mut *tx)
+            .await?;
+            return match current {
+                Some(current) => Ok(SetTaskStatusOutcome::Stale(current.into_task()?)),
+                None => Ok(SetTaskStatusOutcome::NotFound),
+            };
+        };
+        let task = updated.into_task()?;
+        idempotency::complete(&mut tx, write.key, &encoder.encode(&task)).await?;
+        tx.commit().await?;
+        Ok(SetTaskStatusOutcome::Changed(task))
+    }
 }
 
 impl TaskListRepository for PgTaskListRepository {
@@ -141,6 +206,19 @@ impl TaskListRepository for PgTaskListRepository {
         encoder: &dyn ResponseEncoder<Task>,
     ) -> Result<AddTaskOutcome, StorageUnavailable> {
         self.add_task_tx(list_id, task, write, encoder)
+            .await
+            .map_err(storage_unavailable)
+    }
+
+    async fn set_task_status(
+        &self,
+        list_id: ListId,
+        task_id: TaskId,
+        change: StatusChange,
+        write: &WriteRequest,
+        encoder: &dyn ResponseEncoder<Task>,
+    ) -> Result<SetTaskStatusOutcome, StorageUnavailable> {
+        self.set_task_status_tx(list_id, task_id, change, write, encoder)
             .await
             .map_err(storage_unavailable)
     }

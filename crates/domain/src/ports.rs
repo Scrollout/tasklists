@@ -5,7 +5,7 @@ use std::future::Future;
 
 use crate::errors::StorageUnavailable;
 use crate::ids::{IdempotencyKey, ListId, TaskId};
-use crate::task::Task;
+use crate::task::{Task, TaskStatus, Version};
 use crate::task_list::TaskList;
 use crate::time::Timestamp;
 use crate::title::TaskTitle;
@@ -99,6 +99,31 @@ pub enum AddTaskOutcome {
     KeyReused,
 }
 
+/// A requested status change: the new status, the version the client last loaded, and when
+/// the request was received (research R4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatusChange {
+    pub status: TaskStatus,
+    /// The client's `If-Match` version; the change applies only if it is still current.
+    pub expected: Version,
+    pub at: Timestamp,
+}
+
+/// Outcome of a status change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SetTaskStatusOutcome {
+    /// Stored now, with the next version.
+    Changed(Task),
+    /// The key was used before with the same request: the stored response.
+    Replayed(StoredResponse),
+    /// No task with this ID in this list.
+    NotFound,
+    /// The task changed since `expected`: the current task (FR-018).
+    Stale(Task),
+    /// The key was used before with a different request.
+    KeyReused,
+}
+
 /// Storage of task lists and their tasks. Each method is one transaction; a rejected or failed
 /// write stores nothing, including its idempotency key (research R3).
 pub trait TaskListRepository: Send + Sync {
@@ -124,4 +149,17 @@ pub trait TaskListRepository: Send + Sync {
         write: &WriteRequest,
         encoder: &dyn ResponseEncoder<Task>,
     ) -> impl Future<Output = Result<AddTaskOutcome, StorageUnavailable>> + Send;
+
+    /// Applies `change` to the task `task_id` of the list `list_id` under `write.key`, as a
+    /// compare-and-set on the version (research R4). The new version comes from
+    /// [`Task::change_status`] or, without loading the task, [`Version::next`] of
+    /// `change.expected`: the same rule.
+    fn set_task_status(
+        &self,
+        list_id: ListId,
+        task_id: TaskId,
+        change: StatusChange,
+        write: &WriteRequest,
+        encoder: &dyn ResponseEncoder<Task>,
+    ) -> impl Future<Output = Result<SetTaskStatusOutcome, StorageUnavailable>> + Send;
 }

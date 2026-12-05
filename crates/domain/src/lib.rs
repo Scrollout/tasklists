@@ -14,7 +14,8 @@ pub mod time;
 pub mod title;
 
 pub use errors::{
-    InvalidId, InvalidIdempotencyKey, InvalidStoredData, InvalidVersion, StorageUnavailable,
+    InvalidId, InvalidIdempotencyKey, InvalidStoredData, InvalidVersion, StaleVersion,
+    StorageUnavailable,
 };
 pub use ids::{IdempotencyKey, ListId, TaskId};
 pub use task::{Position, Task, TaskStatus, Version};

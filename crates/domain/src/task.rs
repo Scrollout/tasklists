@@ -2,7 +2,7 @@
 
 use std::num::NonZeroU32;
 
-use crate::errors::InvalidVersion;
+use crate::errors::{InvalidVersion, StaleVersion};
 use crate::ids::{ListId, TaskId};
 use crate::task_list::TaskList;
 use crate::time::Timestamp;
@@ -47,6 +47,10 @@ impl Version {
     /// The version of a new task.
     pub const INITIAL: Self = Self(NonZeroU32::MIN);
 
+    /// The largest version. Mirrored in OpenAPI `maximum` of `Task.version` and in the
+    /// `If-Match` pattern.
+    pub const MAX: Self = Self(NonZeroU32::MAX);
+
     /// A version from a positive integer.
     ///
     /// # Errors
@@ -60,6 +64,15 @@ impl Version {
     #[must_use]
     pub const fn get(self) -> u32 {
         self.0.get()
+    }
+
+    /// The version after one more accepted change, or `None` after [`Self::MAX`].
+    #[must_use]
+    pub const fn next(self) -> Option<Self> {
+        match self.0.checked_add(1) {
+            Some(next) => Some(Self(next)),
+            None => None,
+        }
     }
 }
 
@@ -156,6 +169,31 @@ impl Task {
             created_at,
             updated_at,
         }
+    }
+
+    /// Sets the status if `expected` is the current version, then bumps the version and
+    /// `updated_at` (FR-017, FR-020; research R4). Setting the status the task already has is
+    /// accepted and still bumps the version: the client's intent was based on a version, so
+    /// every accepted change produces a new one and all clients detect it (invariants I7, I8).
+    ///
+    /// # Errors
+    ///
+    /// [`StaleVersion`] if `expected` is not the current version (FR-018), or if the version is
+    /// already [`Version::MAX`] and cannot advance. The task is left unchanged.
+    pub fn change_status(
+        &mut self,
+        status: TaskStatus,
+        expected: Version,
+        now: Timestamp,
+    ) -> Result<(), StaleVersion> {
+        if expected != self.version {
+            return Err(StaleVersion);
+        }
+        let next = self.version.next().ok_or(StaleVersion)?;
+        self.status = status;
+        self.version = next;
+        self.updated_at = now;
+        Ok(())
     }
 
     #[must_use]

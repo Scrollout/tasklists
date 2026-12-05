@@ -4,6 +4,7 @@ import { slugOf, type ProblemSlug } from '$lib/problems';
 
 export type TaskList = components['schemas']['TaskList'];
 export type Task = components['schemas']['Task'];
+export type TaskStatus = Task['status'];
 
 export interface FieldError {
   field: string;
@@ -17,6 +18,8 @@ export interface ProblemInfo {
   title: string;
   errors: FieldError[];
   retryAfterSeconds?: number;
+  /** The task as stored now (`task-changed`, `412`). */
+  currentTask?: Task;
 }
 
 /** Success data, a problem from the API, or a failure to get any response. */
@@ -45,6 +48,10 @@ function toProblem(error: unknown, response: Response): ProblemInfo {
     errors: Array.isArray(body.errors) ? (body.errors as FieldError[]) : [],
     retryAfterSeconds:
       typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : undefined,
+    currentTask:
+      typeof body.currentTask === 'object' && body.currentTask !== null
+        ? (body.currentTask as Task)
+        : undefined,
   };
 }
 
@@ -82,6 +89,28 @@ export function addTask(
     client().POST('/lists/{listId}/tasks', {
       params: { path: { listId }, header: { 'Idempotency-Key': idempotencyKey } },
       body: { title },
+    }),
+  );
+}
+
+/** `If-Match` value for a task version: the version as a quoted string (research R4). */
+export function ifMatch(version: number): string {
+  return `"${version}"`;
+}
+
+export function setTaskStatus(
+  task: Pick<Task, 'listId' | 'id'>,
+  status: TaskStatus,
+  version: number,
+  idempotencyKey: string,
+): Promise<ApiResult<Task>> {
+  return call(() =>
+    client().PUT('/lists/{listId}/tasks/{taskId}/status', {
+      params: {
+        path: { listId: task.listId, taskId: task.id },
+        header: { 'Idempotency-Key': idempotencyKey, 'If-Match': ifMatch(version) },
+      },
+      body: { status },
     }),
   );
 }

@@ -24,5 +24,9 @@
   "loading_failed": "Loading failed.",
   "request_rejected": "The request was rejected. Try again.",
   "try_again": "Try again",
-  "task_added": "Task added."
+  "task_added": "Task added.",
+  "mark_done": "Mark “{title}” as done",
+  "mark_open": "Mark “{title}” as open",
+  "changed_by_another_user": "Another user changed this task. It now shows its current status.",
+  "status_saving_failed": "Saving failed. The task keeps its previous status. Try again."
 }

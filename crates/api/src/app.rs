@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::Router;
 use axum::http::{HeaderName, HeaderValue, StatusCode, header};
 use axum::middleware::{from_fn, from_fn_with_state};
-use axum::routing::{any, get, post};
+use axum::routing::{any, get, post, put};
 use domain::ports::{Clock, ListIdGenerator, TaskIdGenerator};
 use repository::{Database, PgTaskListRepository};
 use tower_http::limit::RequestBodyLimitLayer;
@@ -93,6 +93,10 @@ pub fn router(state: AppState) -> Router {
         .route("/lists", post(lists::create))
         .route("/lists/{listId}", get(lists::get))
         .route("/lists/{listId}/tasks", post(tasks::add))
+        .route(
+            "/lists/{listId}/tasks/{taskId}/status",
+            put(tasks::set_status),
+        )
         .fallback(routes::not_found)
         .method_not_allowed_fallback(routes::method_not_allowed)
         .layer(from_fn_with_state(state.clone(), rate_limit::middleware));

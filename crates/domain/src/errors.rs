@@ -22,6 +22,12 @@ pub struct InvalidIdempotencyKey;
 #[error("invalid version")]
 pub struct InvalidVersion;
 
+/// A status change was based on a version other than the task's current one: another change
+/// came first (FR-018, research R4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
+#[error("the task changed since the given version")]
+pub struct StaleVersion;
+
 /// Stored data breaks a domain rule; it can only come from outside the domain's control.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("stored data breaks a domain rule: {0}")]

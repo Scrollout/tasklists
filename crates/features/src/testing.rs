@@ -7,9 +7,9 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use domain::ports::{
     AddTaskOutcome, CreateListOutcome, NewTask, RequestFingerprint, ResponseEncoder,
-    StoredResponse, TaskListRepository, WriteRequest,
+    SetTaskStatusOutcome, StatusChange, StoredResponse, TaskListRepository, WriteRequest,
 };
-use domain::{IdempotencyKey, ListId, StorageUnavailable, Task, TaskList};
+use domain::{IdempotencyKey, ListId, StorageUnavailable, Task, TaskId, TaskList};
 
 #[derive(Debug, Default)]
 struct State {
@@ -141,6 +141,41 @@ impl InMemoryTaskListRepository {
             .insert(write.key, (write.fingerprint.clone(), response));
         Ok(AddTaskOutcome::Created(added))
     }
+
+    fn set_task_status_now(
+        &self,
+        list_id: ListId,
+        task_id: TaskId,
+        change: StatusChange,
+        write: &WriteRequest,
+        encoder: &dyn ResponseEncoder<Task>,
+    ) -> Result<SetTaskStatusOutcome, StorageUnavailable> {
+        let mut state = self.open()?;
+        match Self::check_key(&state, write) {
+            KeyCheck::Replay(response) => return Ok(SetTaskStatusOutcome::Replayed(response)),
+            KeyCheck::Reused => return Ok(SetTaskStatusOutcome::KeyReused),
+            KeyCheck::New => {}
+        }
+        let Some(task) = state
+            .lists
+            .get_mut(&list_id)
+            .and_then(|list| list.task_mut(task_id))
+        else {
+            return Ok(SetTaskStatusOutcome::NotFound);
+        };
+        if task
+            .change_status(change.status, change.expected, change.at)
+            .is_err()
+        {
+            return Ok(SetTaskStatusOutcome::Stale(task.clone()));
+        }
+        let changed = task.clone();
+        let response = encoder.encode(&changed);
+        state
+            .keys
+            .insert(write.key, (write.fingerprint.clone(), response));
+        Ok(SetTaskStatusOutcome::Changed(changed))
+    }
 }
 
 /// Every method completes at once under one lock, like one transaction.
@@ -169,5 +204,16 @@ impl TaskListRepository for InMemoryTaskListRepository {
         encoder: &dyn ResponseEncoder<Task>,
     ) -> impl Future<Output = Result<AddTaskOutcome, StorageUnavailable>> + Send {
         ready(self.add_task_now(list_id, task, write, encoder))
+    }
+
+    fn set_task_status(
+        &self,
+        list_id: ListId,
+        task_id: TaskId,
+        change: StatusChange,
+        write: &WriteRequest,
+        encoder: &dyn ResponseEncoder<Task>,
+    ) -> impl Future<Output = Result<SetTaskStatusOutcome, StorageUnavailable>> + Send {
+        ready(self.set_task_status_now(list_id, task_id, change, write, encoder))
     }
 }

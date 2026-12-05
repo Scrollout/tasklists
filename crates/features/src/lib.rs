@@ -5,6 +5,7 @@
 pub mod add_task;
 pub mod create_list;
 pub mod get_list;
+pub mod set_task_status;
 
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;

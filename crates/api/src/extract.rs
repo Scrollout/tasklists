@@ -1,11 +1,11 @@
-//! Request extractors for writes: `Idempotency-Key`, a JSON body with unknown fields rejected,
-//! and the request fingerprint (research R3).
+//! Request extractors for writes: `Idempotency-Key`, `If-Match`, a JSON body with unknown
+//! fields rejected, and the request fingerprint (research R3, R4).
 
 use axum::body::Bytes;
 use axum::extract::{FromRequest, Request};
-use axum::http::{HeaderMap, StatusCode};
-use domain::IdempotencyKey;
+use axum::http::{HeaderMap, StatusCode, header};
 use domain::ports::RequestFingerprint;
+use domain::{IdempotencyKey, Version};
 use serde::de::DeserializeOwned;
 
 use crate::problem::Problem;
@@ -40,6 +40,47 @@ pub fn idempotency_key(headers: &HeaderMap) -> Result<IdempotencyKey, Problem> {
             Problem::new(&problem_types::MALFORMED_REQUEST)
                 .with_detail("Idempotency-Key must be a UUID")
         })
+}
+
+/// Most digits of a version in `If-Match`: `Version::MAX` has 10.
+const MAX_VERSION_DIGITS: usize = 10;
+
+/// Reads `If-Match: "<version>"` (research R4): missing → `precondition-required` (`428`);
+/// anything but one quoted version from 1 to `Version::MAX` → `malformed-request` (`400`).
+/// Weak tags, `*`, and tag lists are malformed: a status change names exactly one version.
+///
+/// # Errors
+///
+/// The problem to return.
+pub fn if_match_version(headers: &HeaderMap) -> Result<Version, Problem> {
+    let mut values = headers.get_all(header::IF_MATCH).iter();
+    let value = values
+        .next()
+        .ok_or_else(|| Problem::new(&problem_types::PRECONDITION_REQUIRED))?;
+    let malformed = || {
+        Problem::new(&problem_types::MALFORMED_REQUEST)
+            .with_detail("If-Match must be one quoted task version, e.g. \"3\"")
+    };
+    if values.next().is_some() {
+        return Err(malformed());
+    }
+    let digits = value
+        .to_str()
+        .ok()
+        .and_then(|text| text.strip_prefix('"'))
+        .and_then(|text| text.strip_suffix('"'))
+        .ok_or_else(malformed)?;
+    let well_formed = (1..=MAX_VERSION_DIGITS).contains(&digits.len())
+        && digits.bytes().all(|byte| byte.is_ascii_digit())
+        && !digits.starts_with('0');
+    if !well_formed {
+        return Err(malformed());
+    }
+    digits
+        .parse::<u32>()
+        .ok()
+        .and_then(|number| Version::new(number).ok())
+        .ok_or_else(malformed)
 }
 
 impl<T, S> FromRequest<S> for Write<T>

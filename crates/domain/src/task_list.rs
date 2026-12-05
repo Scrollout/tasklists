@@ -125,4 +125,10 @@ impl TaskList {
     pub fn tasks(&self) -> &[Task] {
         &self.tasks
     }
+
+    /// The task `id` of this list, to change its status. A task's own methods cannot break the
+    /// list's invariants: its list, position, and title never change.
+    pub fn task_mut(&mut self, id: TaskId) -> Option<&mut Task> {
+        self.tasks.iter_mut().find(|task| task.id() == id)
+    }
 }
