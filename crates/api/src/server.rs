@@ -29,7 +29,8 @@ use crate::telemetry;
 #[derive(Debug, Error)]
 pub enum RunError {
     #[error(
-        "DATABASE_URL: invalid database URL; percent-encode special characters in the user and password"
+        "DATABASE_URL: invalid database URL; \
+         percent-encode special characters in the user and password"
     )]
     DatabaseUrl(#[from] repository::InvalidDatabaseUrl),
     #[error(transparent)]
@@ -137,7 +138,9 @@ pub async fn run(config: Config) -> Result<(), RunError> {
         tokio::time::sleep(grace).await;
     };
     tokio::select! {
-        result = serve_with_header_timeout(listener, router(state), header_read_timeout, shutdown) => result?,
+        result = serve_with_header_timeout(
+            listener, router(state), header_read_timeout, shutdown,
+        ) => result?,
         () = deadline => tracing::warn!("grace period over; exiting with requests still open"),
     }
     tracing::info!("stopped");

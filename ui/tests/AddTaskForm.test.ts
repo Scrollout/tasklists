@@ -103,7 +103,7 @@ describe('AddTaskForm', () => {
     const { input, submit } = setup();
     await userEvent.type(input, aTaskTitle());
     await submit();
-    await screen.findByText(m.list_not_found());
+    expect(await screen.findByText(m.list_not_found())).toBeTruthy();
   });
 
   it('shows the seconds to wait on 429 and keeps the text', async () => {

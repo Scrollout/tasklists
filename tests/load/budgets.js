@@ -106,7 +106,7 @@ export function setup() {
     Math.ceil((Math.ceil((REQUESTS_PER_SECOND * seconds) / WRITE_PERIOD) + 1) / LISTS);
   const tasksPerList =
     SEEDED_TASKS_PER_LIST + writesPerList(WARMUP_SECONDS) + writesPerList(LOAD_SECONDS);
-  if (!(tasksPerList <= MAX_TASKS_PER_LIST)) {
+  if (Number.isNaN(MAX_TASKS_PER_LIST) || tasksPerList > MAX_TASKS_PER_LIST) {
     throw new Error(`load adds up to ${tasksPerList} tasks per list; the limit is ${MAX_TASKS_PER_LIST}`);
   }
   rssIdle.add(residentMemoryBytes());

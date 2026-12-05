@@ -86,8 +86,8 @@ impl AppState {
 
 /// The router. Middleware, outermost first: security headers → request ID → trace
 /// → metrics → problem bodies → timeout → body limit (`413`) → cache headers → routes. Metrics sit
-/// outside the timeout and body limit, so `408` and `413` are counted. Security headers come first so
-/// every response carries them, including `413` and `408` from inner layers.
+/// outside the timeout and body limit, so `408` and `413` are counted. Security headers come first
+/// so every response carries them, including `413` and `408` from inner layers.
 pub fn router(state: AppState) -> Router {
     let config = state.config.clone();
     let api = Router::new()
