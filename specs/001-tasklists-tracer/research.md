@@ -87,8 +87,9 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
   - Each task has `version` (starts at 1, +1 per status change).
   - `GET /lists/{listId}` returns each task's `version`.
   - `PUT /lists/{listId}/tasks/{taskId}/status` requires `If-Match: "<version>"`.
-  - The update is a compare-and-set: `UPDATE … SET status = $s, version = version + 1
-    WHERE id = $t AND list_id = $l AND version = $v`.
+  - The update is a compare-and-set: `UPDATE … SET status = $s, version = $next
+    WHERE id = $t AND list_id = $l AND version = $v`, where `$next` is `Version::next` of `$v`
+    (the +1 rule stays in the domain; Principle IV).
   - 0 rows updated → read the task: missing → `404`; otherwise → `412` with the current task
     in the problem body, so the UI shows the current status and the notice (FR-018).
   - Missing `If-Match` → `428`.

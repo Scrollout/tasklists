@@ -66,7 +66,7 @@ Every accepted change → version + 1.
 | `ListTitle` | `ListTitle::parse(&str)`: reject U+0000, trim, count graphemes | `TitleError::InvalidCharacter`, `TitleError::Required`, `TitleError::TooLong { max: 100 }` |
 | `TaskTitle` | `TaskTitle::parse(&str)`: reject U+0000, trim, count graphemes | `TitleError::InvalidCharacter`, `TitleError::Required`, `TitleError::TooLong { max: 200 }` |
 | `IdempotencyKey` | `IdempotencyKey::parse(&str)`: any valid UUID | `InvalidIdempotencyKey` |
-| `Version` | from `u32 ≥ 1`; parsed from `If-Match: "<n>"` by the API | `InvalidVersion` |
+| `Version` | from `u32 ≥ 1`, up to `Version::MAX` (`u32::MAX`); parsed from `If-Match: "<n>"` by the API; `next()` is the version after one accepted change | `InvalidVersion` |
 
 Constants (single source, Principle IX): `ListTitle::MAX_GRAPHEMES = 100`,
 `TaskTitle::MAX_GRAPHEMES = 200`, `TaskList::MAX_TASKS = 100`.

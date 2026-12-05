@@ -173,25 +173,25 @@ change one task from two browsers and see the "changed by another user" notice (
 
 ### Tests for User Story 2 (write first, confirm they fail) ⚠️
 
-- [ ] T090 [P] [US2] Write property tests for status changes (invariants I7, I8) in `crates/domain/tests/task_status_properties.rs` covering data-model.md `Task.status` and `Task.version`: random sequences of fresh and stale changes; at most one accepted change per version; `version = 1 + accepted changes`; same-status change accepted and versioned
-- [ ] T091 [P] [US2] Write use-case tests in `crates/features/tests/set_task_status.rs`: changed, stale version → `Stale` with the current task, list or task not found, replayed key, storage unavailable
-- [ ] T092 [P] [US2] Write repository tests in `crates/repository/tests/status_cas.rs`: compare-and-set success; two concurrent changes from one version → exactly one succeeds and the other gets `Stale` with the current task, repeated 100 times on fresh tasks (US2-4, SC-004); change and change back, then a change from the first version → rejected (US2-5); replayed key after a lost response → stored `200`; a `412` leaves no key row (checked with `tests/queries/count_idempotency_keys.sql`); `proptest` over random interleavings (invariant I7)
-- [ ] T093 [P] [US2] Write HTTP tests in `crates/api/tests/status_http.rs`: `PUT /api/v1/lists/{listId}/tasks/{taskId}/status` → `200` with version + 1; stale `If-Match` → `412` `task-changed` with `currentTask`; missing `If-Match` → `428`; malformed `If-Match` → `400`; unknown task → `404` `task-not-found`; database stopped → `503`; the request counts toward the rate limit
-- [ ] T094 [P] [US2] Write component tests in `ui/tests/TaskItem.test.ts`: checkbox toggles status; `412` → shows `currentTask` status and the "changed by another user" notice; `503` → previous status stays and saving-failed shows with try-again
-- [ ] T095 [P] [US2] Write E2E tests in `ui/e2e/us2.spec.ts`: one test per US2 scenario 1–6, named `us2_<NN>_<slug>`; scenarios 4 and 5 use two browser contexts; scenario 6 goes in `ui/e2e/storage-failure.spec.ts` (name `us2_06_<slug>`) and uses `stopDatabase`/`startDatabase`; every test runs the axe-core check
-- [ ] T096 [P] [US2] Extend `tests/contract/schemathesis.toml` to cover `setTaskStatus`
+- [X] T090 [P] [US2] Write property tests for status changes (invariants I7, I8) in `crates/domain/tests/task_status_properties.rs` covering data-model.md `Task.status` and `Task.version`: random sequences of fresh and stale changes; at most one accepted change per version; `version = 1 + accepted changes`; same-status change accepted and versioned
+- [X] T091 [P] [US2] Write use-case tests in `crates/features/tests/set_task_status.rs`: changed, stale version → `Stale` with the current task, list or task not found, replayed key, storage unavailable
+- [X] T092 [P] [US2] Write repository tests in `crates/repository/tests/status_cas.rs`: compare-and-set success; two concurrent changes from one version → exactly one succeeds and the other gets `Stale` with the current task, repeated 100 times on fresh tasks (US2-4, SC-004); change and change back, then a change from the first version → rejected (US2-5); replayed key after a lost response → stored `200`; a `412` leaves no key row (checked with `tests/queries/count_idempotency_keys.sql`); `proptest` over random interleavings (invariant I7)
+- [X] T093 [P] [US2] Write HTTP tests in `crates/api/tests/status_http.rs`: `PUT /api/v1/lists/{listId}/tasks/{taskId}/status` → `200` with version + 1; stale `If-Match` → `412` `task-changed` with `currentTask`; missing `If-Match` → `428`; malformed `If-Match` → `400`; unknown task → `404` `task-not-found`; database stopped → `503`; the request counts toward the rate limit
+- [X] T094 [P] [US2] Write component tests in `ui/tests/TaskItem.test.ts`: checkbox toggles status; `412` → shows `currentTask` status and the "changed by another user" notice; `503` → previous status stays and saving-failed shows with try-again
+- [X] T095 [P] [US2] Write E2E tests in `ui/e2e/us2.spec.ts`: one test per US2 scenario 1–6, named `us2_<NN>_<slug>`; scenarios 4 and 5 use two browser contexts; scenario 6 goes in `ui/e2e/storage-failure.spec.ts` (name `us2_06_<slug>`) and uses `stopDatabase`/`startDatabase`; every test runs the axe-core check
+- [X] T096 [P] [US2] Extend `tests/contract/schemathesis.toml` to cover `setTaskStatus`
 
 ### Implementation for User Story 2
 
-- [ ] T097 [US2] Implement `Task::change_status` in `crates/domain/src/task.rs` per data-model.md `Task.status`, `Task.version`, `Task.updated_at`, and the `Version` value object (makes `task_status_properties.rs` pass)
-- [ ] T098 [US2] Add `set_task_status` and the `Stale(Task)` outcome to the `TaskListRepository` port in `crates/domain/src/ports.rs`, and support them in `crates/features/src/testing.rs`
-- [ ] T099 [P] [US2] Write query files `crates/repository/queries/update_task_status.sql` (compare-and-set on data-model.md `tasks.version`, setting `tasks.status` and `tasks.updated_at`) and `crates/repository/queries/select_task.sql`
-- [ ] T100 [US2] Implement `set_task_status` in `crates/repository/src/pg_task_list_repository.rs` per research R4, with key handling from `idempotency.rs`; refresh `crates/repository/.sqlx/` (makes `status_cas.rs` pass)
-- [ ] T101 [US2] Implement the use case in `crates/features/src/set_task_status.rs` (makes `set_task_status.rs` tests pass)
-- [ ] T102 [US2] Implement `PUT /api/v1/lists/{listId}/tasks/{taskId}/status` in `crates/api/src/routes/tasks.rs`: parse `If-Match: "<n>"` into `Version`; map outcomes to `200`, `412` with `currentTask`, `428`, `404` `task-not-found` (makes `status_http.rs` pass)
-- [ ] T103 [P] [US2] Add US2 messages to `ui/messages/en.json`: mark done, mark open, changed-by-another-user
-- [ ] T104 [US2] Make `ui/src/lib/components/TaskItem.svelte` interactive: labeled checkbox, `If-Match` from the task's `version`, `Idempotency-Key` via `submission.ts`, notice and revert handling (makes `TaskItem.test.ts` pass)
-- [ ] T105 [US2] Run `just e2e` for `ui/e2e/us2.spec.ts` and the US2 test in `ui/e2e/storage-failure.spec.ts`, and `just contract` for `setTaskStatus`; fix until all 6 scenarios pass and `ui/e2e/us1.spec.ts` still passes
+- [X] T097 [US2] Implement `Task::change_status` in `crates/domain/src/task.rs` per data-model.md `Task.status`, `Task.version`, `Task.updated_at`, and the `Version` value object (makes `task_status_properties.rs` pass)
+- [X] T098 [US2] Add `set_task_status` and the `Stale(Task)` outcome to the `TaskListRepository` port in `crates/domain/src/ports.rs`, and support them in `crates/features/src/testing.rs`
+- [X] T099 [P] [US2] Write query files `crates/repository/queries/update_task_status.sql` (compare-and-set on data-model.md `tasks.version`, setting `tasks.status` and `tasks.updated_at`) and `crates/repository/queries/select_task.sql`
+- [X] T100 [US2] Implement `set_task_status` in `crates/repository/src/pg_task_list_repository.rs` per research R4, with key handling from `idempotency.rs`; refresh `crates/repository/.sqlx/` (makes `status_cas.rs` pass)
+- [X] T101 [US2] Implement the use case in `crates/features/src/set_task_status.rs` (makes `set_task_status.rs` tests pass)
+- [X] T102 [US2] Implement `PUT /api/v1/lists/{listId}/tasks/{taskId}/status` in `crates/api/src/routes/tasks.rs`: parse `If-Match: "<n>"` into `Version`; map outcomes to `200`, `412` with `currentTask`, `428`, `404` `task-not-found` (makes `status_http.rs` pass)
+- [X] T103 [P] [US2] Add US2 messages to `ui/messages/en.json`: mark done, mark open, changed-by-another-user
+- [X] T104 [US2] Make `ui/src/lib/components/TaskItem.svelte` interactive: labeled checkbox, `If-Match` from the task's `version`, `Idempotency-Key` via `submission.ts`, notice and revert handling (makes `TaskItem.test.ts` pass)
+- [X] T105 [US2] Run `just e2e` for `ui/e2e/us2.spec.ts` and the US2 test in `ui/e2e/storage-failure.spec.ts`, and `just contract` for `setTaskStatus`; fix until all 6 scenarios pass and `ui/e2e/us1.spec.ts` still passes
 
 **Checkpoint**: US1 and US2 both pass their E2E suites
 
