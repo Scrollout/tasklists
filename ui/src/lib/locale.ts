@@ -1,4 +1,4 @@
-import { isLocale, overwriteGetLocale } from '$lib/paraglide/runtime.js';
+import { isLocale, overwriteGetLocale } from '#lib/paraglide/runtime.js';
 
 const LANG_PARAM = 'lang';
 

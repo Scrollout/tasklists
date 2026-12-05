@@ -102,7 +102,7 @@ lint:
     ui/node_modules/.bin/commitlint --config commitlint.config.mjs --from "$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)" --to HEAD
 
 # npm lockfile scan of ui/ (dev dependencies included): HIGH/CRITICAL vulnerabilities fail, and so
-# does any license outside the allow list in trivy.yaml. Config: trivy.yaml, .trivyignore.yaml.
+# does any license outside the allow list in trivy.yaml. Config: trivy.yaml.
 trivy-ui:
     mkdir -p .cache/trivy
     {{trivy_fs}} fs --config trivy.yaml --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --exit-code 1 --quiet ui

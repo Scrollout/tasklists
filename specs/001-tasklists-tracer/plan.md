@@ -187,7 +187,7 @@ crates/
     └── src/lib.rs             # builders a_list(), a_task(), …; proptest strategies
 
 ui/
-├── package.json  package-lock.json  svelte.config.js  vite.config.ts  tsconfig.json
+├── package.json  package-lock.json  vite.config.ts  tsconfig.json
 ├── eslint.config.js  project.inlang/settings.json
 ├── messages/en.json           # message catalog (en-XA generated at build)
 ├── scripts/                   # generate-limits.ts, pseudo-locale.ts (run by `just generate`)

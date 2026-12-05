@@ -1,6 +1,6 @@
 import createClient from 'openapi-fetch';
-import type { components, paths } from '$lib/generated/api';
-import { slugOf, type ProblemSlug } from '$lib/problems';
+import type { components, paths } from '../generated/api';
+import { slugOf, type ProblemSlug } from '#lib/problems.ts';
 
 export type TaskList = components['schemas']['TaskList'];
 export type Task = components['schemas']['Task'];

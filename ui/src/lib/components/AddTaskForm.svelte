@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { addTask, type Task } from '$lib/api/client';
-  import { TASK_TITLE_MAX_GRAPHEMES } from '$lib/generated/limits';
-  import { m } from '$lib/paraglide/messages.js';
+  import { addTask, type Task } from '#lib/api/client.ts';
+  import { TASK_TITLE_MAX_GRAPHEMES } from '#lib/generated/limits.ts';
+  import { m } from '#lib/paraglide/messages.js';
   import TitleForm from './TitleForm.svelte';
 
   interface Props {

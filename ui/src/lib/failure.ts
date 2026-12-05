@@ -1,7 +1,7 @@
-import type { ApiResult } from '$lib/api/client';
-import { MAX_TASKS } from '$lib/generated/limits';
-import { m } from '$lib/paraglide/messages.js';
-import { HTTP_STATUS } from '$lib/problems';
+import type { ApiResult } from '#lib/api/client.ts';
+import { MAX_TASKS } from '#lib/generated/limits.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { HTTP_STATUS } from '#lib/problems.ts';
 
 const FALLBACK_WAIT_SECONDS = 1;
 

@@ -10,3 +10,4 @@ test-results/
 project.inlang/.lix/
 project.inlang/README.md
 project.inlang/.meta.json
+project.inlang/cache/

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { setTaskStatus, type Task, type TaskStatus } from '$lib/api/client';
-  import { writeFailureMessage } from '$lib/failure';
-  import { TASK_TITLE_MAX_GRAPHEMES } from '$lib/generated/limits';
-  import { m } from '$lib/paraglide/messages.js';
-  import { Submission } from '$lib/submission';
+  import { setTaskStatus, type Task, type TaskStatus } from '#lib/api/client.ts';
+  import { writeFailureMessage } from '#lib/failure.ts';
+  import { TASK_TITLE_MAX_GRAPHEMES } from '#lib/generated/limits.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { Submission } from '#lib/submission.ts';
   import Notice from './Notice.svelte';
 
   interface Props {

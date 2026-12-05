@@ -1,5 +1,5 @@
 // Problem type slugs and base URI come from the OpenAPI document (generated; Principle IX).
-import { PROBLEM_SLUGS, PROBLEM_TYPE_BASE } from '$lib/generated/problems';
+import { PROBLEM_SLUGS, PROBLEM_TYPE_BASE } from '#lib/generated/problems.ts';
 
 export { PROBLEM_TYPE_BASE };
 

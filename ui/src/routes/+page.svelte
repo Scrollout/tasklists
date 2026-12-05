@@ -1,10 +1,10 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import type { TaskList } from '$lib/api/client';
-  import CreateListForm from '$lib/components/CreateListForm.svelte';
-  import YourLists from '$lib/components/YourLists.svelte';
-  import { m } from '$lib/paraglide/messages.js';
+  import type { TaskList } from '#lib/api/client.ts';
+  import CreateListForm from '#lib/components/CreateListForm.svelte';
+  import YourLists from '#lib/components/YourLists.svelte';
+  import { m } from '#lib/paraglide/messages.js';
 </script>
 
 <svelte:head>

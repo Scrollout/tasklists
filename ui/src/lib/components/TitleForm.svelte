@@ -1,9 +1,9 @@
 <script lang="ts" generics="T">
-  import type { ApiResult } from '$lib/api/client';
-  import { writeFailureMessage } from '$lib/failure';
-  import { countGraphemes } from '$lib/graphemes';
-  import { m } from '$lib/paraglide/messages.js';
-  import { Submission } from '$lib/submission';
+  import type { ApiResult } from '#lib/api/client.ts';
+  import { writeFailureMessage } from '#lib/failure.ts';
+  import { countGraphemes } from '#lib/graphemes.ts';
+  import { m } from '#lib/paraglide/messages.js';
+  import { Submission } from '#lib/submission.ts';
   import Notice from './Notice.svelte';
 
   interface Props {

@@ -1,12 +1,12 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { getList, type Task } from '$lib/api/client';
-  import AddTaskForm from '$lib/components/AddTaskForm.svelte';
-  import Notice from '$lib/components/Notice.svelte';
-  import TaskItem from '$lib/components/TaskItem.svelte';
-  import { m } from '$lib/paraglide/messages.js';
-  import { rememberList } from '$lib/your-lists';
+  import { getList, type Task } from '#lib/api/client.ts';
+  import AddTaskForm from '#lib/components/AddTaskForm.svelte';
+  import Notice from '#lib/components/Notice.svelte';
+  import TaskItem from '#lib/components/TaskItem.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { rememberList } from '#lib/your-lists.ts';
 
   type View =
     | { kind: 'loading' }

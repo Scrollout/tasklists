@@ -1,6 +1,5 @@
 # Trivy config for `just trivy-ui`: npm lockfile vulnerabilities and licenses (ui/).
 # Image scans (`just image-check`) pass their own flags and do not read this file.
-ignorefile: .trivyignore.yaml
 # Trivy has no allow list: licenses listed here are ignored, every other license is reported
 # and fails the scan. The first block mirrors [licenses] allow in deny.toml (Rust); keep the
 # two lists in step.

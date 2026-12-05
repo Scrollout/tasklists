@@ -31,7 +31,7 @@ This file is a status table, not a requirements-quality checklist: it has no che
 | V1.2.4 | Parameterized database queries | Met | Every query is a file in `crates/repository/queries/` with `$n` parameters; no `format!` in `crates/repository/src/`; only `repository` may depend on `sqlx` (`deny.toml` bans, Principle IX) |
 | V1.2.5 | Protect against OS command injection | Met | No process execution in any crate (no `std::process::Command`); the image has no shell (`tests/container/structure-test.yaml`, "no shell") |
 | V1.3.1 | Sanitize WYSIWYG HTML input | Not applicable | No rich-text or HTML input; titles are plain text |
-| V1.3.2 | No `eval()` or dynamic code execution | Met | No `eval` or `new Function` in `ui/src/`; CSP `script-src 'self'` without `'unsafe-eval'` (`ui/svelte.config.js:10`) |
+| V1.3.2 | No `eval()` or dynamic code execution | Met | No `eval` or `new Function` in `ui/src/`; CSP `script-src 'self'` without `'unsafe-eval'` (`ui/vite.config.ts:25`) |
 | V1.5.1 | Restrictive XML parser configuration | Not applicable | No XML input; no XML parser crate in `Cargo.lock`; the API accepts JSON only |
 
 ## V2 Validation and Business Logic

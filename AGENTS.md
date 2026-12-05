@@ -55,7 +55,7 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 |------|-------|--------|
 | ShellCheck | `scripts/*.sh`, bash recipes in the justfile | `.shellcheckrc` |
 | actionlint, zizmor | `.github/workflows/` | none (zizmor runs offline, auditor persona) |
-| Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml`, `.trivyignore.yaml` |
+| Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml` |
 | typescript-eslint (type-checked) | `ui/` | `ui/eslint.config.js` |
 | Squawk | `crates/repository/migrations/` | `.squawk.toml` |
 | cargo-machete | Rust dependencies | none |

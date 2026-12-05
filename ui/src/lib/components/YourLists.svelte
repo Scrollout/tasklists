@@ -1,7 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-  import { m } from '$lib/paraglide/messages.js';
-  import { loadYourLists } from '$lib/your-lists';
+  import { m } from '#lib/paraglide/messages.js';
+  import { loadYourLists } from '#lib/your-lists.ts';
 
   const uid = $props.id();
   // Read once when the home page opens; nothing on this page changes the remembered lists.
