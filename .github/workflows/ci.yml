@@ -40,6 +40,7 @@ jobs:
       - name: Tools
         run: |
           cargo install --locked just cargo-nextest cargo-deny
+          cargo install --locked cargo-llvm-cov@0.9.3 cargo-mutants@27.1.0
           cargo install --locked sqlx-cli --no-default-features --features postgres,rustls
 
       - name: UI dependencies and generated code
@@ -51,10 +52,9 @@ jobs:
       - name: Gate 1 - format and lint
         run: just lint
 
-      - name: Gate 2 - unit, property, and use-case tests
+      # `just test` ends with the gate 3 coverage and mutation thresholds.
+      - name: Gates 2 and 3 - tests, coverage, and mutation score
         run: just test
-
-      # Gate 3 (coverage and mutation thresholds) joins `just test` with task T119.
 
       - name: Gate 4 - TLC model checking
         run: just tlc

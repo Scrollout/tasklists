@@ -76,10 +76,8 @@ impl Version {
         if self.0.get() >= Self::MAX.0.get() {
             return None;
         }
-        match self.0.checked_add(1) {
-            Some(next) => Some(Self(next)),
-            None => None,
-        }
+        // Below `MAX`, so one more never saturates.
+        Some(Self(self.0.saturating_add(1)))
     }
 }
 

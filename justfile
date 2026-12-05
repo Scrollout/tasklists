@@ -21,6 +21,12 @@ tla_sha256 := "05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e"
 model_dir := "/specs/001-tasklists-tracer/formal"
 
 api_image := "tasklists-api:latest"
+# Test thresholds (constitution Principle III): line coverage and domain mutation score, percent.
+coverage_core_min := "90"
+coverage_all_min := "80"
+mutation_min := "80"
+# Parallel cargo-mutants builds; each copies the workspace into a scratch directory.
+mutants_jobs := "4"
 # Image budget (constitution Principle VII): 25 MB uncompressed.
 image_budget_bytes := "26214400"
 
@@ -101,13 +107,28 @@ sqlx-prepare:
     cargo sqlx migrate run --source crates/repository/migrations >/dev/null
     cd crates/repository && cargo sqlx prepare -- --all-targets
 
-# CI gate 2: unit, property, and use-case tests; API HTTP tests (testcontainers).
+# CI gates 2 and 3: unit, property, and use-case tests; API HTTP tests (testcontainers); then
+# coverage and mutation thresholds (Principle III). testkit is test support: never measured.
+# domain and features are measured on their own tests, before the API tests run.
 test:
     #!/usr/bin/env bash
     set -euo pipefail
     trap 'docker ps -aq --filter label=tasklists.test=api | xargs -r docker rm -f >/dev/null' EXIT
-    cargo nextest run -p domain -p features -p testkit --no-tests=pass
-    cargo test -p api
+    cargo llvm-cov clean --workspace
+    cargo llvm-cov nextest --no-report -p domain -p features
+    echo "line coverage: domain (minimum {{coverage_core_min}}%)"
+    cargo llvm-cov report --summary-only --fail-under-lines {{coverage_core_min}} \
+        --ignore-filename-regex '/crates/(api|features|repository|testkit)/'
+    echo "line coverage: features (minimum {{coverage_core_min}}%)"
+    cargo llvm-cov report --summary-only --fail-under-lines {{coverage_core_min}} \
+        --ignore-filename-regex '/crates/(api|domain|repository|testkit)/'
+    cargo llvm-cov --no-report -p api
+    echo "line coverage: workspace without testkit (minimum {{coverage_all_min}}%)"
+    cargo llvm-cov report --summary-only --fail-under-lines {{coverage_all_min}} --ignore-filename-regex '/crates/testkit/'
+    # Exit 2 (missed) and 3 (timeout) still write outcomes; the score check decides.
+    cargo mutants -p domain --test-tool nextest --jobs {{mutants_jobs}} --output target --no-shuffle \
+        || { rc=$?; [[ $rc -eq 2 || $rc -eq 3 ]]; }
+    scripts/check-mutation-score.sh target/mutants.out/outcomes.json {{mutation_min}}
     cd ui && npm test
 
 # CI gate 5: repository integration tests against PostgreSQL 18 (one container per binary).
