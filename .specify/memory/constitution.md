@@ -263,7 +263,11 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
   (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
 - Accessibility: meet WCAG 2.2 AA; Playwright E2E MUST run `axe-core` with zero violations
 - Time: store UTC (`timestamptz`); render in the user's locale
-- IDs: UUIDv7 generated in the domain via an injected generator
+- IDs: generated in the domain via an injected generator
+  - Default → UUIDv7
+  - If an ID acts as an access secret (e.g. a list address that MUST NOT be guessable):
+    UUIDv4 from the OS random source. UUIDv7 embeds a millisecond timestamp, and common
+    generators add a per-millisecond counter, so IDs created close together are predictable
 
 **Tooling parity** (editor, pre-commit, and CI MUST report the same findings):
 
@@ -320,4 +324,4 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.3.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
+**Version**: 3.3.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
