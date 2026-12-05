@@ -101,7 +101,7 @@ No deviations.
 | VI. Contract-First API | Pass | `/api/v1`; RFC 9457 problems; `ETag` on read, `If-Match` on status write, `412`/`428`; `Idempotency-Key` on every write; unknown fields rejected; generated UI client. No collection endpoint exists: a list's tasks are embedded and capped at 100 (`maxItems`), so cursor pagination does not apply |
 | VII. Resource Efficiency | Pass | Row lock instead of serializable retries; in-process limiter bounded to 10,000 clients (≈ 2.4 MB); index-backed queries only; release profile per constitution; precompressed static files |
 | VIII. Container-Native | Pass | All services, including `db` and profile tools, run non-root with a read-only root filesystem, `cap_drop: ALL`, CPU and memory limits, and digest-pinned images; API image is distroless static; health and metrics endpoints, `SIGTERM` drain ≤ 10 s, health check through the binary (no shell) |
-| IX. Single Source of Truth | Pass | SQL only in `crates/repository/queries/*.sql`; limits as domain constants mirrored in OpenAPI (`x-max-graphemes`, `maxItems`) and checked by a test; one `Config` struct (research R12); Paraglide catalog; problem types in `api::problem_types`; seeds in dev profile only |
+| IX. Single Source of Truth | Pass | SQL only in `crates/repository/queries/*.sql` (product) and `crates/repository/tests/queries/*.sql` (tests); limits as domain constants mirrored in OpenAPI (`x-max-graphemes`, `maxItems`) and checked by a test; one `Config` struct (research R12); Paraglide catalog; problem types in `api::problem_types`; seeds in dev profile only |
 | X. Build-Time Compilation | Pass | Multi-stage Dockerfile (research R13); `SQLX_OFFLINE=true`; migrations embedded; UI, client, limits, and pseudo-locale generated in the build stage; precompressed assets built at build time |
 
 ## Project Structure
@@ -169,7 +169,8 @@ crates/
 │   ├── migrations/*.sql       # embedded with sqlx::migrate!
 │   ├── seeds/demo.sql         # dev profile only
 │   ├── .sqlx/                 # committed offline query metadata
-│   └── tests/                 # testcontainers: concurrency, idempotency, CAS, SC-007
+│   └── tests/                 # testcontainers: concurrency, idempotency, CAS, SC-007;
+│                              # queries/*.sql for test-only SQL
 ├── api/                       # HTTP adapter + composition root (binary "tasklists")
 │   ├── src/
 │   │   ├── main.rs            # serve | healthcheck subcommands
