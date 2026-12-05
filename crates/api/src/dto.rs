@@ -69,9 +69,16 @@ pub fn rfc3339(at: Timestamp) -> String {
 }
 
 /// JSON text of `value`.
+///
+/// # Panics
+///
+/// If `value` fails to serialize. The response DTOs hold only strings, numbers, and sequences,
+/// so this is a programming error; it must fail loudly instead of storing an empty body that a
+/// replay would return.
 #[must_use]
+#[allow(clippy::expect_used)]
 pub fn to_json<T: Serialize>(value: &T) -> String {
-    serde_json::to_string(value).unwrap_or_default()
+    serde_json::to_string(value).expect("response DTOs serialize")
 }
 
 /// Encodes a created list as its `201` response.

@@ -9,6 +9,8 @@ use axum::middleware::Next;
 use axum::response::Response;
 use tower_http::services::{ServeDir, ServeFile};
 
+/// Route of content-hashed build assets, relative to the static directory.
+pub const IMMUTABLE_ROUTE: &str = "/_app/immutable";
 /// Path prefix of content-hashed build assets.
 const IMMUTABLE_PREFIX: &str = "/_app/immutable/";
 const IMMUTABLE: &str = "public, max-age=31536000, immutable";
@@ -25,6 +27,15 @@ pub fn service(static_dir: &Path) -> ServeDir<ServeFile> {
         .precompressed_gzip()
         .append_index_html_on_directories(true)
         .fallback(index)
+}
+
+/// The content-hashed assets, without the SPA fallback: a missing hash (e.g. a stale page after a
+/// redeploy) is `404`, never `index.html` cached as immutable.
+#[must_use]
+pub fn immutable_service(static_dir: &Path) -> ServeDir {
+    ServeDir::new(static_dir.join(IMMUTABLE_ROUTE.trim_start_matches('/')))
+        .precompressed_br()
+        .precompressed_gzip()
 }
 
 /// Middleware: hashed assets are cached for a year; everything else is revalidated.

@@ -7,7 +7,7 @@
 //! [`Clock`], so tests drive it without sleeps.
 
 use std::collections::{HashMap, VecDeque};
-use std::net::SocketAddr;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -175,17 +175,17 @@ fn ceil_seconds(duration: time::Duration) -> u64 {
     u64::try_from(rounded).unwrap_or(0).max(1)
 }
 
-/// The client's network address: the first address in the trusted header when configured,
-/// otherwise the socket peer (research R5).
+/// The client's network address (research R5): when the trusted header is configured, its
+/// last entry, the one the proxy appended, if it is an IP address; otherwise the socket peer.
+/// Entries to the left come from the client and are ignored.
 fn client_address(request: &Request, header: Option<&str>) -> String {
-    if let Some(first) = header
+    if let Some(address) = header
         .and_then(|name| request.headers().get(name))
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').next())
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
+        .and_then(|value| value.rsplit(',').next())
+        .and_then(|last| last.trim().parse::<IpAddr>().ok())
     {
-        return first.to_owned();
+        return address.to_string();
     }
     request
         .extensions()

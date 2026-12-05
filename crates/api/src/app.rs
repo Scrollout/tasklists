@@ -105,6 +105,10 @@ pub fn router(state: AppState) -> Router {
         .route("/health/live", get(health::live))
         .route("/health/ready", get(health::ready))
         .route("/metrics", get(telemetry::metrics_endpoint))
+        .nest_service(
+            static_files::IMMUTABLE_ROUTE,
+            static_files::immutable_service(&config.static_dir),
+        )
         .fallback_service(static_files::service(&config.static_dir))
         .layer(from_fn(telemetry::record_metrics))
         .layer(from_fn(static_files::cache_control))

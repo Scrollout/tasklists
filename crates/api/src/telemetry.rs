@@ -59,10 +59,7 @@ pub fn metrics_handle() -> PrometheusHandle {
 pub async fn record_metrics(request: Request, next: Next) -> Response {
     let started = Instant::now();
     let method = method_label(request.method());
-    let route = request
-        .extensions()
-        .get::<MatchedPath>()
-        .map_or_else(|| "unmatched".to_owned(), |path| path.as_str().to_owned());
+    let route = route_label(&request);
     let response = next.run(request).await;
     let status = response.status().as_u16().to_string();
     metrics::counter!(REQUESTS_TOTAL, "method" => method.clone(), "route" => route.clone(), "status" => status)
@@ -71,6 +68,18 @@ pub async fn record_metrics(request: Request, next: Next) -> Response {
         .record(started.elapsed().as_secs_f64());
     response
 }
+
+/// Label for a request's route: the matched template (e.g. `/api/v1/lists/{listId}`), never the
+/// path, so list IDs (access secrets, FR-022) stay out of logs and metrics; `unmatched` otherwise.
+fn route_label(request: &Request) -> String {
+    request.extensions().get::<MatchedPath>().map_or_else(
+        || UNMATCHED_ROUTE.to_owned(),
+        |path| path.as_str().to_owned(),
+    )
+}
+
+/// Route label for requests no route matched (static files and the SPA fallback).
+const UNMATCHED_ROUTE: &str = "unmatched";
 
 /// Methods labeled by name; any other method is labeled `other`.
 const LABELED_METHODS: [Method; 9] = [
@@ -123,7 +132,8 @@ pub async fn metrics_endpoint() -> Response {
     response
 }
 
-/// The span for one request: method, path, and request ID, carried by every log line.
+/// The span for one request: method, route template, and request ID, carried by every log line.
+/// The path is not logged: it can contain a list ID.
 pub fn request_span(request: &Request) -> tracing::Span {
     let request_id = request
         .headers()
@@ -133,7 +143,7 @@ pub fn request_span(request: &Request) -> tracing::Span {
     tracing::info_span!(
         "request",
         method = %request.method(),
-        path = %request.uri().path(),
+        route = %route_label(request),
         request_id = %request_id,
     )
 }

@@ -91,6 +91,26 @@ async fn immutable_assets_are_cached_for_a_year() {
 }
 
 #[tokio::test]
+async fn missing_immutable_asset_is_404_not_cached_index() {
+    // A stale page after a redeploy asks for an old hash; serving `index.html` with the
+    // immutable header would cache HTML under that URL for a year.
+    let (server, _dir) = server().await;
+    let response = client()
+        .get(server.url("/_app/immutable/entry/start.OLDHASH.js"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 404);
+    let cache_control = response
+        .headers()
+        .get("cache-control")
+        .map_or_else(String::new, |value| value.to_str().unwrap().to_owned());
+    assert!(!cache_control.contains("immutable"), "got: {cache_control}");
+    assert_security_headers(&response);
+    assert_ne!(response.text().await.unwrap(), INDEX);
+}
+
+#[tokio::test]
 async fn unknown_api_path_is_a_404_problem() {
     let (server, _dir) = server().await;
     for path in ["/api/v1/nothing", "/api/v2/lists", "/api"] {

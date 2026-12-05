@@ -158,10 +158,8 @@ impl Config {
                 Self::DEFAULT_RATE_LIMIT_MAX_CLIENTS,
             )?,
             rate_limit_client_ip_header: env.header_name("RATE_LIMIT_CLIENT_IP_HEADER")?,
-            idempotency_ttl: Duration::from_secs(
-                env.positive("IDEMPOTENCY_TTL_HOURS", Self::DEFAULT_IDEMPOTENCY_TTL_HOURS)?
-                    * SECONDS_PER_HOUR,
-            ),
+            idempotency_ttl: env
+                .hours("IDEMPOTENCY_TTL_HOURS", Self::DEFAULT_IDEMPOTENCY_TTL_HOURS)?,
             idempotency_sweep_interval: Duration::from_secs(env.positive(
                 "IDEMPOTENCY_SWEEP_INTERVAL_SECONDS",
                 Self::DEFAULT_IDEMPOTENCY_SWEEP_INTERVAL_SECONDS,
@@ -268,6 +266,14 @@ impl Env {
         } else {
             Err(Self::invalid(name, "must be a postgres:// URL"))
         }
+    }
+
+    /// A positive number of hours whose seconds fit in `u64`.
+    fn hours(&self, name: &'static str, default: u64) -> Result<Duration, ConfigError> {
+        self.positive(name, default)?
+            .checked_mul(SECONDS_PER_HOUR)
+            .map(Duration::from_secs)
+            .ok_or_else(|| Self::invalid(name, "too many hours"))
     }
 
     fn header_name(&self, name: &'static str) -> Result<Option<String>, ConfigError> {

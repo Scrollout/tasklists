@@ -256,3 +256,50 @@ async fn client_ip_header_is_ignored_unless_configured() {
     assert!(statuses[..max].iter().all(|s| *s == 422));
     assert_eq!(statuses[max], 429);
 }
+
+/// Sends `max + 1` blank-title writes (rejected before storage, but counted), each with the
+/// `X-Forwarded-For` value `forwarded(n)`, and returns the statuses.
+async fn statuses_with_forwarded_for(seed: u64, forwarded: impl Fn(usize) -> String) -> Vec<u16> {
+    let dir = empty_static_dir();
+    let injected = Injected::seeded(seed);
+    let config = test_config(
+        common::UNREACHABLE_DATABASE_URL,
+        dir.path(),
+        &[("RATE_LIMIT_CLIENT_IP_HEADER", "X-Forwarded-For")],
+    );
+    let max = config.rate_limit_max_changes;
+    let server = TestServer::start(state(config, &injected)).await;
+    let http = client();
+    let mut statuses = Vec::new();
+    for n in 0..=max {
+        let response = http
+            .post(server.url("/api/v1/lists"))
+            .header("x-forwarded-for", forwarded(n))
+            .header("idempotency-key", key(&injected))
+            .json(&json!({ "title": a_blank_title() }))
+            .send()
+            .await
+            .unwrap();
+        statuses.push(response.status().as_u16());
+    }
+    statuses
+}
+
+fn only_the_last_is_limited(statuses: &[u16]) -> bool {
+    let (last, rest) = statuses.split_last().unwrap();
+    rest.iter().all(|s| *s == 422) && *last == 429
+}
+
+#[tokio::test]
+async fn client_ip_header_uses_the_address_the_proxy_appended() {
+    // The client controls everything left of the proxy's own entry; varying it gives no
+    // fresh bucket.
+    let statuses = statuses_with_forwarded_for(3003, |n| format!("203.0.113.{n}, 10.3.0.1")).await;
+    assert!(only_the_last_is_limited(&statuses), "{statuses:?}");
+}
+
+#[tokio::test]
+async fn client_ip_header_that_is_not_an_address_falls_back_to_the_peer() {
+    let statuses = statuses_with_forwarded_for(3004, |n| format!("client-{n}")).await;
+    assert!(only_the_last_is_limited(&statuses), "{statuses:?}");
+}

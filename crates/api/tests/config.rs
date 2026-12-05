@@ -63,6 +63,8 @@ fn each_invalid_value_names_its_variable() {
         ("RATE_LIMIT_MAX_CLIENTS", "0"),
         ("RATE_LIMIT_CLIENT_IP_HEADER", "bad header"),
         ("IDEMPOTENCY_TTL_HOURS", "0"),
+        // Hours × 3600 overflows u64: rejected, not wrapped to a tiny TTL.
+        ("IDEMPOTENCY_TTL_HOURS", "5124095576030432"),
         ("IDEMPOTENCY_SWEEP_INTERVAL_SECONDS", "0"),
         ("IDEMPOTENCY_SWEEP_BATCH_SIZE", "0"),
         ("LOG_LEVEL", "loud=[["),
