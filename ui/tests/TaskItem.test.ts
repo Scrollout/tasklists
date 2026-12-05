@@ -98,6 +98,20 @@ describe('TaskItem', () => {
     expect(screen.queryByRole('button', { name: m.try_again() })).toBeNull();
   });
 
+  it('on 412 without a current task offers no retry and says to reload the list', async () => {
+    // A resend carries the same stale version, so it could never succeed.
+    stubFetch(() => problemResponse('task-changed', HTTP_STATUS.preconditionFailed));
+    const open = aTask();
+    const { onChanged } = setup(open);
+    await userEvent.click(checkboxFor(open));
+    await screen.findByText(m.task_changed_reload());
+    // SC-005: the message says what to do next.
+    expect(m.task_changed_reload()).toContain('Reload the list');
+    expect(onChanged).not.toHaveBeenCalled();
+    expect(checkboxFor(open).checked).toBe(false);
+    expect(screen.queryByRole('button', { name: m.try_again() })).toBeNull();
+  });
+
   it('on 404 task-not-found keeps the previous status and says to reload the list', async () => {
     stubFetch(() => problemResponse('task-not-found', HTTP_STATUS.notFound));
     const open = aTask();

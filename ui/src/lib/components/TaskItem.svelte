@@ -49,9 +49,12 @@
       message = m.changed_by_another_user();
     } else {
       message = writeFailureMessage(result, TASK_TITLE_MAX_GRAPHEMES, m.status_saving_failed);
-      // The same request cannot succeed for a task that is gone: the message says to reload.
-      const gone = result.kind === 'problem' && result.problem.slug === 'task-not-found';
-      failed = gone ? null : change;
+      // The same request cannot succeed for a task that is gone, or for a stale version without
+      // the current task to show: the message says to reload.
+      const final =
+        result.kind === 'problem' &&
+        (result.problem.slug === 'task-not-found' || result.problem.slug === 'task-changed');
+      failed = final ? null : change;
     }
   }
 

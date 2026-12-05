@@ -186,6 +186,7 @@ Entry:
 Rules:
 
 - Create (`201`) or open (`200`) a list → move or insert its entry at the front; keep 50.
-- Storage unavailable, unparsable, or invalid → treat as no storage: hide "Your lists", write
+- Storage unavailable, not JSON, or not an array → treat as no storage: hide "Your lists", write
   nothing (FR-029).
+- Invalid or repeated entries are dropped on load; at most 50 are kept, most recent first.
 - Never sent to the API (FR-028).

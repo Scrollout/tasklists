@@ -83,21 +83,41 @@ describe('your lists (browser storage, research R10)', () => {
     expect(stored()).toBe(corrupt);
   });
 
-  it.each([
-    ['not an array', { lists: [] }],
-    ['an entry that is not an object', ['list']],
-    ['an ID that is not a UUID', [aRememberedList({ id: 'list-1' })]],
-    ['a missing title', [{ id: aRememberedList().id, lastUsedAt: instantAt(0).toISOString() }]],
-    ['a title that is not text', [{ ...aRememberedList(), title: 1 }]],
-    ['a time that is not a date', [aRememberedList({ lastUsedAt: 'yesterday' })]],
-    ['the same list twice', ((entry) => [entry, entry])(aRememberedList())],
-    ['more lists than the limit', rememberedLists(MAX_REMEMBERED_LISTS + 1)],
-  ])('is unavailable and writes nothing for %s', (_, value) => {
-    store(value);
+  it('is unavailable and writes nothing when the stored value is not an array', () => {
+    store({ lists: [] });
     const before = stored();
     expect(loadYourLists()).toBeNull();
     rememberList(aList(), instantAt(1));
     expect(stored()).toBe(before);
+  });
+
+  const valid = aRememberedList();
+  it.each([
+    ['an entry that is not an object', 'list'],
+    ['an ID that is not a UUID', aRememberedList({ id: 'list-1' })],
+    ['a missing title', { id: aRememberedList().id, lastUsedAt: instantAt(0).toISOString() }],
+    ['a title that is not text', { ...aRememberedList(), title: 1 }],
+    ['a time that is not a date', aRememberedList({ lastUsedAt: 'yesterday' })],
+    ['the same list twice', valid],
+  ])('drops %s and keeps the valid entries', (_, bad) => {
+    const good = aRememberedList();
+    store([valid, bad, good]);
+    expect(loadYourLists()).toEqual([valid, good]);
+    const added = aList();
+    rememberList(added, instantAt(1));
+    expect(loadYourLists()?.map((entry) => entry.id)).toEqual([added.id, valid.id, good.id]);
+  });
+
+  it('keeps the most recent lists when more are stored than the limit', () => {
+    const over = rememberedLists(MAX_REMEMBERED_LISTS + 1);
+    store(over);
+    expect(loadYourLists()).toEqual(over.slice(0, MAX_REMEMBERED_LISTS));
+    const added = aList();
+    rememberList(added, instantAt(1));
+    expect(loadYourLists()?.map((entry) => entry.id)).toEqual([
+      added.id,
+      ...over.slice(0, MAX_REMEMBERED_LISTS - 1).map((entry) => entry.id),
+    ]);
   });
 
   it('leaves no probe key behind', () => {

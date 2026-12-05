@@ -52,7 +52,11 @@ function isRememberedList(value: unknown): value is RememberedList {
   );
 }
 
-/** The stored entries, or `null` if the stored value does not parse or is invalid. */
+/**
+ * The stored entries, or `null` if the stored value is not JSON or not an array. Invalid
+ * entries and repeats of a list are dropped, and at most {@link MAX_REMEMBERED_LISTS} are kept
+ * (the stored order is most recent first), so one bad entry cannot disable "Your lists".
+ */
 function parse(text: string | null): RememberedList[] | null {
   if (text === null) return [];
   let value: unknown;
@@ -61,15 +65,21 @@ function parse(text: string | null): RememberedList[] | null {
   } catch {
     return null;
   }
-  if (!Array.isArray(value) || value.length > MAX_REMEMBERED_LISTS) return null;
-  if (!value.every(isRememberedList)) return null;
-  const ids = new Set(value.map((entry) => entry.id));
-  return ids.size === value.length ? value : null;
+  if (!Array.isArray(value)) return null;
+  const seen = new Set<string>();
+  const entries: RememberedList[] = [];
+  for (const entry of value) {
+    if (!isRememberedList(entry) || seen.has(entry.id)) continue;
+    seen.add(entry.id);
+    entries.push(entry);
+    if (entries.length === MAX_REMEMBERED_LISTS) break;
+  }
+  return entries;
 }
 
 /**
  * The remembered lists, most recent first, or `null` if this browser cannot keep them:
- * storage is denied, or the stored value is unparsable or invalid (FR-029).
+ * storage is denied, or the stored value is unparsable or not an array (FR-029).
  */
 export function loadYourLists(storage: Storage | null = browserStorage()): RememberedList[] | null {
   if (storage === null || !writable(storage)) return null;

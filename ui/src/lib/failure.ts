@@ -35,7 +35,8 @@ export function writeFailureMessage(
     case 'task-not-found':
       return m.task_not_found();
     case 'task-changed':
-      return m.changed_by_another_user();
+      // Reached only without `currentTask` (the API always sends it): nothing to show or resend.
+      return m.task_changed_reload();
     case 'storage-unavailable':
       return savingFailed();
     default:
