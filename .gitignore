@@ -1,5 +1,7 @@
 # Claude Code personal settings
 .claude/settings.local.json
+# Claude Code agent worktrees (full repo copies with their own target/)
+.claude/worktrees/
 
 # Spec Kit extension catalog cache
 .specify/extensions/.cache/

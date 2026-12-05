@@ -191,7 +191,9 @@ test:
     echo "line coverage: workspace without testkit (minimum {{coverage_all_min}}%)"
     cargo llvm-cov report --summary-only --fail-under-lines {{coverage_all_min}} --ignore-filename-regex '/crates/testkit/'
     # Exit 2 (missed) and 3 (timeout) still write outcomes; the score check decides.
-    cargo mutants -p domain --test-tool nextest --jobs {{mutants_jobs}} --output target --no-shuffle \
+    # --gitignore true: each copy skips ignored folders (node_modules, caches, agent worktrees),
+    # which would not fit in a RAM-backed /tmp.
+    cargo mutants -p domain --test-tool nextest --jobs {{mutants_jobs}} --output target --no-shuffle --gitignore true \
         || { rc=$?; [[ $rc -eq 2 || $rc -eq 3 ]]; }
     scripts/check-mutation-score.sh target/mutants.out/outcomes.json {{mutation_min}}
     cd ui && npm test
