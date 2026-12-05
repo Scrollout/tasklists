@@ -430,3 +430,10 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [ ] T168 Record a SonarQube exception for typescript:S1607 at `ui/e2e/pseudo-locale.spec.ts:28`: the conditional `test.skip` already gives its reason ("runs only in `just e2e-pseudo`")
 - [ ] T169 Record a SonarQube exception for Web:PageWithoutTitleCheck at `ui/src/app.html`: each route sets its own `<title>` through `svelte:head`; a template title would duplicate it
 - [ ] T170 Catch lines over 100 characters in `just lint` before SonarQube does (`rustfmt` does not split string literals): add a check (e.g. a Clippy lint or a short script) that fails on Rust lines longer than `rustfmt.toml` `max_width`, per Constitution Tooling parity
+
+## Phase 12: CI Findings
+
+**Purpose**: Findings from the first runs of the parallel CI on GitHub (PR #1, 2026-12-05)
+
+- [X] T171 Add an unmeasured warm-up to `tests/load/budgets.js`: 10 s at the same 500 req/s mix before the measured 30 s, with every budget threshold (latency, checks, dropped iterations) on the `load` scenario only and the list-capacity check counting both phases; CI run 47544647853 failed gate 9 at p95 37 ms on a cold runner and passed at 0.93 ms on re-run, per Constitution VII budgets (no budget change)
+- [ ] T172 Reconcile `specs/001-tasklists-tracer/contracts/openapi.yaml` with `openapi/openapi.yaml` (e.g. `413` responses, the U+0000 wording) and add a check to `just lint` that fails when the two copies differ, so the spec copy cannot drift again, per Constitution Tooling parity

@@ -4,6 +4,8 @@
 //   - start → ready ≤ 1 s, measured by `just perf` (scripts/measure-start-ready.sh) right before
 //     this script and passed in START_READY_MS
 // Runs first in `just perf`, on a freshly started API, so the idle RSS is really idle.
+// A warm-up at the same rate runs first and is not measured: on a shared CI runner the first
+// seconds can be slow (e.g. images still unpacking), and one slow start fails a 25 ms p95.
 import { check } from 'k6';
 import exec from 'k6/execution';
 import { Trend } from 'k6/metrics';
@@ -20,6 +22,9 @@ import {
 const REQUESTS_PER_SECOND = 500;
 const LOAD_SECONDS = 30;
 const LOAD_DURATION = `${LOAD_SECONDS}s`;
+/** Unmeasured load before the measured one; budgets apply to the `load` scenario only. */
+const WARMUP_SECONDS = 10;
+const WARMUP_DURATION = `${WARMUP_SECONDS}s`;
 /** Share of reads in the mixed load; the rest add tasks. */
 const READ_SHARE = 0.8;
 /** Every WRITE_PERIOD-th iteration adds a task, so the write count is fixed, not random. */
@@ -56,10 +61,20 @@ const startReady = new Trend('start_ready_ms', true);
 export const options = {
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
   scenarios: {
+    warmup: {
+      executor: 'constant-arrival-rate',
+      rate: REQUESTS_PER_SECOND,
+      timeUnit: '1s',
+      duration: WARMUP_DURATION,
+      preAllocatedVUs: PRE_ALLOCATED_VUS,
+      maxVUs: MAX_VUS,
+      exec: 'mixed',
+    },
     load: {
       executor: 'constant-arrival-rate',
       rate: REQUESTS_PER_SECOND,
       timeUnit: '1s',
+      startTime: WARMUP_DURATION,
       duration: LOAD_DURATION,
       preAllocatedVUs: PRE_ALLOCATED_VUS,
       maxVUs: MAX_VUS,
@@ -69,6 +84,7 @@ export const options = {
       executor: 'constant-arrival-rate',
       rate: 1,
       timeUnit: '1s',
+      startTime: WARMUP_DURATION,
       duration: LOAD_DURATION,
       preAllocatedVUs: 1,
       exec: 'sampleMemory',
@@ -77,7 +93,7 @@ export const options = {
   thresholds: {
     'http_req_duration{scenario:load}': [`p(95)<=${P95_BUDGET_MS}`, `p(99)<=${P99_BUDGET_MS}`],
     'checks{scenario:load}': ['rate==1'],
-    dropped_iterations: ['count==0'],
+    'dropped_iterations{scenario:load}': ['count==0'],
     rss_idle_bytes: [`max<=${IDLE_RSS_BUDGET_BYTES}`],
     rss_load_bytes: [`max<=${LOAD_RSS_BUDGET_BYTES}`],
     start_ready_ms: [`max<=${START_READY_BUDGET_MS}`],
@@ -85,9 +101,11 @@ export const options = {
 };
 
 export function setup() {
-  // Writes go round-robin over the lists, so no list can reach its limit (list-full).
-  const writes = Math.ceil((REQUESTS_PER_SECOND * LOAD_SECONDS) / WRITE_PERIOD) + 1;
-  const tasksPerList = SEEDED_TASKS_PER_LIST + Math.ceil(writes / LISTS);
+  // Each scenario writes round-robin over the lists, so no list can reach its limit (list-full).
+  const writesPerList = (seconds) =>
+    Math.ceil((Math.ceil((REQUESTS_PER_SECOND * seconds) / WRITE_PERIOD) + 1) / LISTS);
+  const tasksPerList =
+    SEEDED_TASKS_PER_LIST + writesPerList(WARMUP_SECONDS) + writesPerList(LOAD_SECONDS);
   if (!(tasksPerList <= MAX_TASKS_PER_LIST)) {
     throw new Error(`load adds up to ${tasksPerList} tasks per list; the limit is ${MAX_TASKS_PER_LIST}`);
   }
