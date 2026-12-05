@@ -3,7 +3,7 @@
 **Feature**: `001-tasklists-tracer` | **Date**: 2026-12-05 | **Plan**: [plan.md](plan.md)
 
 Each entry resolves one open design question for this feature.
-The stack itself is fixed by the constitution (v3.3.0); entries below only decide how to use it.
+The stack itself is fixed by the constitution (v3.3.1); entries below only decide how to use it.
 
 ## R1. List address format (FR-022, SC-007)
 
@@ -23,8 +23,8 @@ The stack itself is fixed by the constitution (v3.3.0); entries below only decid
   - UUIDv7 for lists: rejected; leaks creation time and may be counter-based (above).
   - UUIDv7 primary key plus a separate random slug: rejected; two IDs per list, more code, no gain.
   - Short random codes (e.g. 8 characters): rejected; 48 bits or less is guessable at scale.
-- **Constitution impact**: deviation from "IDs: UUIDv7"; justified in the plan's Complexity
-  Tracking.
+- **Constitution impact**: complies with the v3.3.1 IDs standard: UUIDv7 by default, UUIDv4 for
+  IDs that act as access secrets.
 
 ## R2. Task order and the 100-task limit under concurrency (FR-010, FR-016, FR-023)
 

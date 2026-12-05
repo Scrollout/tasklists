@@ -72,8 +72,8 @@ Dockerfile); evergreen desktop and mobile browsers
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitution v3.3.0. Result before research: **pass** (one deviation, justified below).
-Result after design: **pass**.
+Constitution v3.3.1. Result before research: **pass**. Result after design: **pass**.
+No deviations.
 
 ### Required per-feature confirmations (Development Workflow & Quality Gates)
 
@@ -96,18 +96,13 @@ Result after design: **pass**.
 | II. Traceable Requirements | Pass | 29 FRs, all with scenarios; every P1 fault (invalid input, not found, save and load failures, duplicates, concurrent adds, full list, rate limit) has an **If** … **then** FR |
 | III. Test-First | Pass | One test level per layer (research R14); acceptance tests named after scenarios; clocks and ID generators injected |
 | IV. Layered Architecture | Pass | Crates `domain`, `features`, `repository`, `api`; UI uses only the public API; newtypes for IDs, titles, versions |
+| Standards: IDs | Pass | Task IDs UUIDv7 (default); list IDs UUIDv4, because list addresses act as access secrets (FR-022, research R1) |
 | V. Formally Verified Domain | Pass | Model written in this plan; invariants I1–I8 each map to an FR and a property test ([data-model.md](data-model.md#invariants)); 2 clients; bounded constants; deadlock checking on |
 | VI. Contract-First API | Pass | `/api/v1`; RFC 9457 problems; `ETag` on read, `If-Match` on status write, `412`/`428`; `Idempotency-Key` on every write; unknown fields rejected; generated UI client. No collection endpoint exists: a list's tasks are embedded and capped at 100 (`maxItems`), so cursor pagination does not apply |
 | VII. Resource Efficiency | Pass | Row lock instead of serializable retries; in-process limiter bounded to 10,000 clients (≈ 2.4 MB); index-backed queries only; release profile per constitution; precompressed static files |
 | VIII. Container-Native | Pass | Distroless static image, non-root, read-only root filesystem, `cap_drop: ALL`, limits in `compose.yaml`, health and metrics endpoints, `SIGTERM` drain ≤ 10 s, health check through the binary (no shell) |
 | IX. Single Source of Truth | Pass | SQL only in `crates/repository/queries/*.sql`; limits as domain constants mirrored in OpenAPI (`x-max-graphemes`, `maxItems`) and checked by a test; one `Config` struct (research R12); Paraglide catalog; problem types in `api::problem_types`; seeds in dev profile only |
 | X. Build-Time Compilation | Pass | Multi-stage Dockerfile (research R13); `SQLX_OFFLINE=true`; migrations embedded; UI, client, limits, and pseudo-locale generated in the build stage; precompressed assets built at build time |
-
-### Deviations
-
-| Rule | Deviation | Justification |
-|------|-----------|---------------|
-| Standards: "IDs: UUIDv7 generated in the domain" | List IDs are UUIDv4 | See [Complexity Tracking](#complexity-tracking) |
 
 ## Project Structure
 
@@ -220,9 +215,5 @@ living contract once implementation starts, and later features change that file.
 
 ## Complexity Tracking
 
-| Violation | Why Needed | Simpler Alternative Rejected Because |
-|-----------|------------|-------------------------------------|
-| List IDs use UUIDv4, not UUIDv7 (Standards: IDs) | FR-022 requires addresses that cannot be worked out from creation order. UUIDv7 embeds a millisecond timestamp, and common generators add a per-millisecond counter, so lists created close together get predictable IDs. UUIDv4 has 122 random bits | UUIDv7 with a separate random slug: two IDs per list, more code and storage. Task IDs stay UUIDv7 because they never act as a secret |
-
-**Proposed amendment**: update the constitution's ID standard to "UUIDv7 by default; UUIDv4 for
-IDs that act as access secrets" via `/speckit-constitution`, so later features need no deviation.
+No violations. The UUIDv4 list IDs needed a deviation under constitution v3.3.0; v3.3.1 allows
+UUIDv4 for IDs that act as access secrets, so no entry is needed.
