@@ -35,6 +35,7 @@ fn defaults_equal_research_r12() {
     assert_eq!(config.db_acquire_timeout, Duration::from_millis(2000));
     assert_eq!(config.db_statement_timeout, Duration::from_millis(2000));
     assert_eq!(config.request_timeout, Duration::from_millis(5000));
+    assert_eq!(config.header_read_timeout, Duration::from_millis(5000));
     assert_eq!(config.request_body_limit_bytes, 16_384);
     assert_eq!(config.shutdown_grace, Duration::from_secs(10));
     assert_eq!(config.rate_limit_max_changes, 30);
@@ -56,6 +57,7 @@ fn each_invalid_value_names_its_variable() {
         ("DB_ACQUIRE_TIMEOUT_MS", "-1"),
         ("DB_STATEMENT_TIMEOUT_MS", "soon"),
         ("REQUEST_TIMEOUT_MS", "0"),
+        ("HEADER_READ_TIMEOUT_MS", "0"),
         ("REQUEST_BODY_LIMIT_BYTES", "0"),
         ("SHUTDOWN_GRACE_SECONDS", "ten"),
         ("RATE_LIMIT_MAX_CHANGES", "0"),

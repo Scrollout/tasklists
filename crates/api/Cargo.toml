@@ -15,6 +15,8 @@ path = "src/main.rs"
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query", "matched-path"] }
 domain = { path = "../domain" }
 features = { path = "../features" }
+hyper = { version = "1", default-features = false, features = ["http1", "server"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio", "server", "server-graceful", "service", "http1"] }
 metrics = "0.24"
 metrics-exporter-prometheus = { version = "0.17", default-features = false }
 repository = { path = "../repository" }
@@ -39,7 +41,7 @@ tempfile = "3"
 testcontainers = "0.27"
 testcontainers-modules = { version = "0.15", features = ["postgres"] }
 testkit = { path = "../testkit" }
-tokio = { version = "1", features = ["io-util", "macros", "process", "rt-multi-thread", "sync"] }
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt-multi-thread", "sync", "test-util"] }
 
 [lints]
 workspace = true

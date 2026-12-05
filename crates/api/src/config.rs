@@ -49,6 +49,9 @@ pub struct Config {
     pub db_statement_timeout: Duration,
     /// `REQUEST_TIMEOUT_MS`.
     pub request_timeout: Duration,
+    /// `HEADER_READ_TIMEOUT_MS`: time to receive a complete request head; also bounds idle
+    /// keep-alive connections.
+    pub header_read_timeout: Duration,
     /// `REQUEST_BODY_LIMIT_BYTES`.
     pub request_body_limit_bytes: usize,
     /// `SHUTDOWN_GRACE_SECONDS`.
@@ -80,6 +83,7 @@ impl Config {
     pub const DEFAULT_DB_ACQUIRE_TIMEOUT_MS: u64 = 2000;
     pub const DEFAULT_DB_STATEMENT_TIMEOUT_MS: u64 = 2000;
     pub const DEFAULT_REQUEST_TIMEOUT_MS: u64 = 5000;
+    pub const DEFAULT_HEADER_READ_TIMEOUT_MS: u64 = 5000;
     pub const DEFAULT_REQUEST_BODY_LIMIT_BYTES: usize = 16_384;
     pub const DEFAULT_SHUTDOWN_GRACE_SECONDS: u64 = 10;
     pub const DEFAULT_RATE_LIMIT_MAX_CHANGES: usize = 30;
@@ -137,6 +141,10 @@ impl Config {
             request_timeout: Duration::from_millis(
                 env.positive("REQUEST_TIMEOUT_MS", Self::DEFAULT_REQUEST_TIMEOUT_MS)?,
             ),
+            header_read_timeout: Duration::from_millis(env.positive(
+                "HEADER_READ_TIMEOUT_MS",
+                Self::DEFAULT_HEADER_READ_TIMEOUT_MS,
+            )?),
             request_body_limit_bytes: env.positive(
                 "REQUEST_BODY_LIMIT_BYTES",
                 Self::DEFAULT_REQUEST_BODY_LIMIT_BYTES,

@@ -84,8 +84,9 @@ impl AppState {
     }
 }
 
-/// The router. Middleware, outermost first: security headers → request ID → trace → problem
-/// bodies → timeout → body limit (`413`) → cache headers → metrics → routes. Security headers come first so
+/// The router. Middleware, outermost first: security headers → request ID → trace
+/// → metrics → problem bodies → timeout → body limit (`413`) → cache headers → routes. Metrics sit
+/// outside the timeout and body limit, so `408` and `413` are counted. Security headers come first so
 /// every response carries them, including `413` and `408` from inner layers.
 pub fn router(state: AppState) -> Router {
     let config = state.config.clone();
@@ -114,7 +115,6 @@ pub fn router(state: AppState) -> Router {
             static_files::immutable_service(&config.static_dir),
         )
         .fallback_service(static_files::service(&config.static_dir))
-        .layer(from_fn(telemetry::record_metrics))
         .layer(from_fn(static_files::cache_control))
         .layer(RequestBodyLimitLayer::new(config.request_body_limit_bytes))
         .layer(TimeoutLayer::with_status_code(
@@ -122,6 +122,7 @@ pub fn router(state: AppState) -> Router {
             config.request_timeout,
         ))
         .layer(from_fn(problem::middleware_problems))
+        .layer(from_fn(telemetry::record_metrics))
         .layer(TraceLayer::new_for_http().make_span_with(telemetry::request_span))
         .layer(PropagateRequestIdLayer::new(HeaderName::from_static(
             telemetry::REQUEST_ID_HEADER,

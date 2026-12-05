@@ -46,6 +46,8 @@ dependencies = [
  "axum",
  "domain",
  "features",
+ "hyper",
+ "hyper-util",
  "metrics",
  "metrics-exporter-prometheus",
  "regex",

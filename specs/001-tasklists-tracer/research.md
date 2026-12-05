@@ -227,8 +227,9 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
   - CSP: SvelteKit `kit.csp` in `hash` mode, so inline bootstrap scripts carry hashes;
     no `unsafe-inline`.
   - Middleware order in `crates/api/src/app.rs`, outermost first: security headers (CSP,
-    `X-Content-Type-Options`, `Referrer-Policy`) → request ID → trace → problem bodies →
-    timeout (`408`) → body limit (`413`) → cache headers → metrics → routes. Security headers
+    `X-Content-Type-Options`, `Referrer-Policy`) → request ID → trace → metrics → problem
+    bodies → timeout (`408`) → body limit (`413`) → cache headers → routes. Metrics sit outside
+    the timeout and body limit, so `408` and `413` are counted. Security headers
     are outermost so every response carries them, including `413` and `408` produced by inner
     layers (supersedes the order in task T037).
   - The trace span records the matched route template (e.g. `/api/v1/lists/{listId}`), not the
@@ -293,6 +294,7 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
   | `DB_ACQUIRE_TIMEOUT_MS` | `2000` | Pool wait before `503` |
   | `DB_STATEMENT_TIMEOUT_MS` | `2000` | Per-statement limit |
   | `REQUEST_TIMEOUT_MS` | `5000` | Whole request limit |
+  | `HEADER_READ_TIMEOUT_MS` | `5000` | Time to receive a complete request head; also closes idle keep-alive connections |
   | `REQUEST_BODY_LIMIT_BYTES` | `16384` | Body cap |
   | `SHUTDOWN_GRACE_SECONDS` | `10` | Drain time on `SIGTERM` |
   | `RATE_LIMIT_MAX_CHANGES` | `30` | FR-024 limit |

@@ -29,6 +29,32 @@ fn documented_problem_types_match_the_constants_module() {
     assert_eq!(documented, defined);
 }
 
+/// Statuses that middleware can produce on any `/lists` operation, whatever the handler.
+const MIDDLEWARE_STATUSES: [&str; 1] = ["408"];
+
+#[test]
+fn every_api_operation_documents_the_middleware_statuses() {
+    let doc = openapi();
+    let paths = doc["paths"].as_mapping().expect("paths");
+    for (path, item) in paths {
+        let path = path.as_str().expect("path string");
+        if !path.starts_with("/lists") {
+            continue;
+        }
+        for (method, operation) in item.as_mapping().expect("path item") {
+            let Some(responses) = operation.get("responses") else {
+                continue; // `parameters` at path level
+            };
+            for status in MIDDLEWARE_STATUSES {
+                assert!(
+                    responses.get(status).is_some(),
+                    "{method:?} {path} does not document {status}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn every_contract_type_shares_the_base_uri() {
     for problem in problem_types::ALL {

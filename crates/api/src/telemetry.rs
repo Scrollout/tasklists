@@ -2,7 +2,7 @@
 //! `/metrics`: request rate, errors, latency, and resident memory (Principle VIII).
 
 use std::sync::OnceLock;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::extract::{MatchedPath, Request};
 use axum::http::{HeaderValue, Method, header};
@@ -22,6 +22,10 @@ const DURATION_BUCKETS: &[f64] = &[
     0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0,
 ];
 const BYTES_PER_KIB: f64 = 1024.0;
+
+/// How often the recorder folds histogram samples into buckets. Without it, samples pile up
+/// until `/metrics` is scraped (Principle VII: memory stays flat without a scraper).
+pub const UPKEEP_INTERVAL: Duration = Duration::from_secs(5);
 
 /// Installs the JSON log subscriber. `filter` is the validated `LOG_LEVEL`.
 pub fn init_logging(filter: &str) {
@@ -53,6 +57,22 @@ pub fn metrics_handle() -> PrometheusHandle {
             handle
         })
         .clone()
+}
+
+/// Calls `upkeep` once at start and then every `interval`, forever.
+pub async fn run_upkeep(interval: Duration, mut upkeep: impl FnMut()) {
+    let mut ticks = tokio::time::interval(interval);
+    ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    loop {
+        ticks.tick().await;
+        upkeep();
+    }
+}
+
+/// Starts the recorder's periodic upkeep as a background task.
+pub fn spawn_upkeep() {
+    let handle = metrics_handle();
+    tokio::spawn(run_upkeep(UPKEEP_INTERVAL, move || handle.run_upkeep()));
 }
 
 /// Middleware: counts requests by method, route, and status, and records latency.

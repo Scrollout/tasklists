@@ -60,6 +60,8 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/RateLimited'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
         '503':
           $ref: '#/components/responses/StorageUnavailable'
   /lists/{listId}:
@@ -86,6 +88,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/ListNotFound'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
         '503':
           $ref: '#/components/responses/StorageUnavailable'
   /lists/{listId}/tasks:
@@ -126,6 +130,8 @@ paths:
           $ref: '#/components/responses/Unprocessable'
         '429':
           $ref: '#/components/responses/RateLimited'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
         '503':
           $ref: '#/components/responses/StorageUnavailable'
   /lists/{listId}/tasks/{taskId}/status:
@@ -181,6 +187,8 @@ paths:
           $ref: '#/components/responses/PreconditionRequired'
         '429':
           $ref: '#/components/responses/RateLimited'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
         '503':
           $ref: '#/components/responses/StorageUnavailable'
   /health/live:
@@ -430,6 +438,14 @@ components:
             $ref: '#/components/schemas/TaskChangedProblem'
     PreconditionRequired:
       description: '`precondition-required`: `If-Match` is missing.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RequestTimeout:
+      description: |
+        The request took longer than the configured limit (`REQUEST_TIMEOUT_MS`, research R12).
+        Generic HTTP error: `about:blank` problem.
       content:
         application/problem+json:
           schema:

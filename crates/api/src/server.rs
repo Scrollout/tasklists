@@ -3,15 +3,23 @@
 
 use std::future::Future;
 use std::io;
-use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::net::{IpAddr, Ipv4Addr};
 use std::time::Duration;
 
 use axum::Router;
+use axum::extract::ConnectInfo;
+use axum::http::Request;
+use hyper::body::Incoming;
+use hyper::server::conn::http1;
+use hyper::service::service_fn;
+use hyper_util::rt::{TokioIo, TokioTimer};
+use hyper_util::server::graceful::GracefulShutdown;
 use repository::Database;
 use thiserror::Error;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::watch;
+use tower::ServiceExt;
 
 use crate::app::{AppState, router};
 use crate::config::Config;
@@ -28,7 +36,11 @@ pub enum RunError {
     Io(#[from] io::Error),
 }
 
+/// Wait after a failed `accept` (e.g. out of file descriptors) before trying again.
+const ACCEPT_ERROR_BACKOFF: Duration = Duration::from_secs(1);
+
 /// Serves `router` on `listener` until `shutdown` completes, then drains open requests.
+/// Uses the default header-read timeout; see [`serve_with_header_timeout`].
 ///
 /// # Errors
 ///
@@ -38,12 +50,55 @@ pub async fn serve(
     router: Router,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> io::Result<()> {
-    axum::serve(
-        listener,
-        router.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .with_graceful_shutdown(shutdown)
-    .await
+    let timeout = Duration::from_millis(Config::DEFAULT_HEADER_READ_TIMEOUT_MS);
+    serve_with_header_timeout(listener, router, timeout, shutdown).await
+}
+
+/// Like [`serve`], with a limit on how long a client may take to send a request head. The limit
+/// covers a new connection and the wait between requests on a kept-alive connection, so partial
+/// and idle connections are closed. `TimeoutLayer` cannot do this: it starts after the head is
+/// parsed.
+///
+/// # Errors
+///
+/// Never today; the signature keeps room for listener errors.
+pub async fn serve_with_header_timeout(
+    listener: TcpListener,
+    router: Router,
+    header_read_timeout: Duration,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+) -> io::Result<()> {
+    let graceful = GracefulShutdown::new();
+    let mut shutdown = std::pin::pin!(shutdown);
+    loop {
+        let (stream, peer) = tokio::select! {
+            accepted = listener.accept() => match accepted {
+                Ok(connection) => connection,
+                Err(error) => {
+                    tracing::warn!(%error, "accept failed");
+                    tokio::time::sleep(ACCEPT_ERROR_BACKOFF).await;
+                    continue;
+                }
+            },
+            () = &mut shutdown => break,
+        };
+        let router = router.clone();
+        let service = service_fn(move |mut request: Request<Incoming>| {
+            request.extensions_mut().insert(ConnectInfo(peer));
+            router.clone().oneshot(request)
+        });
+        let mut http = http1::Builder::new();
+        http.timer(TokioTimer::new())
+            .header_read_timeout(header_read_timeout);
+        let connection = graceful.watch(http.serve_connection(TokioIo::new(stream), service));
+        tokio::spawn(async move {
+            if let Err(error) = connection.await {
+                tracing::debug!(%error, "connection closed with an error");
+            }
+        });
+    }
+    graceful.shutdown().await;
+    Ok(())
 }
 
 /// Runs the API until `SIGTERM` or `SIGINT`.
@@ -54,6 +109,7 @@ pub async fn serve(
 pub async fn run(config: Config) -> Result<(), RunError> {
     telemetry::init_logging(&config.log_level);
     let _ = telemetry::metrics_handle();
+    telemetry::spawn_upkeep();
     let db = Database::connect(&config.db_settings())?;
     db.migrate().await?;
     let state = AppState::new(config.clone(), db.clone());
@@ -72,13 +128,14 @@ pub async fn run(config: Config) -> Result<(), RunError> {
         tracing::info!("shutting down");
         let _ = signalled.send(true);
     };
+    let header_read_timeout = config.header_read_timeout;
     let grace = config.shutdown_grace;
     let deadline = async move {
         let _ = on_signal.wait_for(|signalled| *signalled).await;
         tokio::time::sleep(grace).await;
     };
     tokio::select! {
-        result = serve(listener, router(state), shutdown) => result?,
+        result = serve_with_header_timeout(listener, router(state), header_read_timeout, shutdown) => result?,
         () = deadline => tracing::warn!("grace period over; exiting with requests still open"),
     }
     tracing::info!("stopped");
