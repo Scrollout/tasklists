@@ -315,8 +315,9 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 
 - This constitution supersedes other project practices. Plans MUST pass the Constitution
   Check in `plan-template.md` before implementation.
-- Amendments are made via `/speckit-constitution`, MUST update the version, and MUST
-  record changes in the Sync Impact Report.
+- Amendments are made via `/speckit-constitution` and MUST update the version. The Sync
+  Impact Report it drafts is removed before commit; the amendment's commit message MUST record
+  the changes instead: old and new version, sections changed, and the reason for the bump.
 - Versioning follows semantic versioning: MAJOR for principle removals or redefinitions,
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
@@ -325,4 +326,4 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.3.2 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
+**Version**: 3.3.3 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
