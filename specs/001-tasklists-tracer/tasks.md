@@ -367,3 +367,15 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [X] T131 Build the API image for `linux/arm64` from the same Dockerfile: choose the musl target from `TARGETARCH` in the `rust-chef`, `rust-build`, and runtime stages, add `aarch64-unknown-linux-musl` to `rust-toolchain.toml`, and check `docker buildx build --platform linux/arm64` per plan: Target Platform (partial)
 - [X] T132 Record the U+0000 title rule in the feature artifacts: run `/speckit-clarify` so `spec.md` (FR-002 or Edge Cases) and `data-model.md` (`ListTitle`, `TaskTitle`) state that titles containing U+0000 are rejected with `422` `validation-failed` code `invalid-character`, and add the code to `contracts/openapi.yaml` as the design record per FR-002, US1/AC3, US1/AC8 (unrequested)
 - [X] T133 Align the documented middleware order with the code: T037 lists security headers innermost, but T025 requires them on every response (including `413` and `408`), so the implementation runs them outermost; state the implemented order (security headers → request ID → trace → problem bodies → timeout → body limit → cache headers → metrics → routes) in research.md R9 per plan: T037 middleware order (contradicts)
+
+---
+
+## Phase 8: Convergence
+
+**Purpose**: Gaps found by `/speckit-converge` (scope: US2, T090–T105); constitution findings first
+
+- [X] T134 CRITICAL: Replace the malformed-ID literal `"not-a-uuid"` copied across `crates/api/tests/lists_http.rs` and `crates/api/tests/status_http.rs` with a builder, `testkit::a_malformed_id()` per Constitution IX (Test data) (contradicts)
+- [X] T135 Give every rejected status change a next step: extend `changed_by_another_user` in `ui/messages/en.json` with what to do next (e.g. "Change it again if needed."), and map `task-not-found` on a status change to a message that says to reload the list instead of the generic `request_rejected`; cover both in `ui/tests/TaskItem.test.ts` per SC-005 (partial)
+- [X] T136 Add a status-change case to `crates/repository/tests/storage_failure.rs`: database stopped → `StorageUnavailable`; after restart the task keeps its status and version and no key row exists (checked with `tests/queries/count_idempotency_keys.sql`); rename `us2_06_database_stopped_is_503_and_the_status_is_kept` in `crates/api/tests/status_http.rs` to what it asserts (`503` with `Retry-After`) per FR-019, US2/AC6 (partial)
+- [X] T137 Extend `crates/api/tests/log_privacy.rs` with a status change that returns `200` and one that returns `412`, asserting no list ID appears in the logs per FR-022 (partial)
+- [X] T138 Align the version range with storage: set `Version::MAX` to the largest value the `tasks.version` `integer` column holds, update `maximum` of `Task.version` and the `If-Match` pattern in `openapi/openapi.yaml` (and the design copy in `contracts/openapi.yaml`), and keep `crates/api/tests/limits_match_openapi.rs` asserting both against `Version::MAX` per data-model `Version` (contradicts)
