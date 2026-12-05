@@ -358,7 +358,7 @@ components:
                     examples: [title]
                   code:
                     type: string
-                    enum: [required, too-long]
+                    enum: [required, too-long, invalid-character]
                   limit:
                     type: integer
                     description: Present for `too-long`; the grapheme limit.

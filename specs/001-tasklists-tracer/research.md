@@ -176,7 +176,8 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
     | `rate-limited` (with `retryAfterSeconds`) | 429 | FR-024 |
     | `storage-unavailable` | 503 | FR-013, FR-014, FR-019 |
 
-  - Validation codes: `required`, `too-long`.
+  - Validation codes: `required`, `too-long`, `invalid-character` (title contains U+0000,
+    which PostgreSQL `text` cannot store; FR-030).
 - **Rationale**: one resource per user action; no collection endpoint is needed. The list's
   tasks are an embedded array bounded by `maxItems: 100`, so Principle VI's pagination rule does
   not apply (no unbounded collection exists).
@@ -217,6 +218,11 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
     from `en.json` and selected with `?lang=en-XA` for the E2E pseudo-locale run.
   - CSP: SvelteKit `kit.csp` in `hash` mode, so inline bootstrap scripts carry hashes;
     no `unsafe-inline`.
+  - Middleware order in `crates/api/src/app.rs`, outermost first: security headers (CSP,
+    `X-Content-Type-Options`, `Referrer-Policy`) → request ID → trace → problem bodies →
+    timeout (`408`) → body limit (`413`) → cache headers → metrics → routes. Security headers
+    are outermost so every response carries them, including `413` and `408` produced by inner
+    layers (supersedes the order in task T037).
   - Accessibility: native form controls; task status as a labeled checkbox; errors linked with
     `aria-describedby`; notices in an `aria-live="polite"` region.
 - **Rationale**: one origin, no CORS, no server rendering at runtime (Principle X), small

@@ -35,6 +35,9 @@ Out of scope: editing, reordering, deleting, multiple users' accounts, sign-in."
 - Q: Should the home page remember the lists a person created or opened in this browser, so they
   can return without saving the link? → A: Yes, as a P3 story: the home page shows "Your lists",
   the lists created or opened in this browser, newest first, kept only in this browser
+- Q: When a list or task title contains the invisible NUL character, which cannot be stored,
+  what should happen? → A: Reject it. Nothing is stored, the entered text stays in the field,
+  and the page asks the user to remove the invalid character
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -124,6 +127,9 @@ the task are shown. Then repeat each failure scenario below and confirm its mess
     "Buy milk", **Then** no task is added, "Buy milk" stays in the task field, and the page shows
     "too many requests" with the number of seconds to wait; **When** the visitor waits that long
     and submits again, **Then** "Buy milk" is added
+24. **Given** the home page or a list's page, **When** the user submits a list or task title that
+    contains the invisible NUL character, **Then** no list or task is stored, the entered text
+    stays in the field, and the page asks the user to remove the invalid character
 
 ---
 
@@ -205,6 +211,8 @@ Then open the home page in a second browser and confirm neither list is shown.
 - Title at the limit (100 for lists, 200 for tasks) → accepted; one character over → rejected
   (FR-004, FR-007)
 - Title contains accented letters or emoji → each counts as one character (FR-002)
+- Title contains the invisible NUL character, which cannot be stored → rejected with an
+  invalid-character message; text kept (FR-030)
 - Task title matches an existing task in the same list → accepted as a separate task (FR-008);
   list titles may also repeat
 - Same submission reaches the system twice → stored once (FR-015)
@@ -311,6 +319,9 @@ Then open the home page in a second browser and confirm neither list is shown.
 - **FR-029** (Unwanted behavior): **If** the browser does not allow sites to store data, **then**
   System SHALL NOT show the "Your lists" section, and SHALL keep creating lists, adding tasks,
   and changing task status working
+- **FR-030** (Unwanted behavior): **If** a submitted list or task title contains the invisible NUL
+  character, which System cannot store, **then** System SHALL store no list or task, keep the
+  entered text, and show that the title contains an invalid character
 
 ### Key Entities
 

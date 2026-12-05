@@ -98,7 +98,7 @@ Expected: every command exits `0`.
 | Command | Proves |
 |---------|--------|
 | `just tlc` | Invariants I1–I8 hold ([data-model.md](data-model.md#invariants)); about 236,000 distinct states, no violations |
-| `just e2e` | US1 scenarios 1–23, US2 scenarios 1–6, US3 scenarios 1–6; tests named `us<N>_<scenario>` |
+| `just e2e` | US1 scenarios 1–24, US2 scenarios 1–6, US3 scenarios 1–6; tests named `us<N>_<scenario>` |
 | `just test-repo` | Limit race (US1-22), concurrent adds (US1-18), stale changes (US2-4, US2-5), SC-007 |
 | `just perf` | SC-002 (95% of adds ≤ 1 s), SC-003 (50 concurrent adds → 50 tasks), p95 ≤ 25 ms at 500 req/s |
 
