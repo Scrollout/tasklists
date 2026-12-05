@@ -94,6 +94,7 @@ lint:
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     just rust-line-length
+    just openapi-copies
     just squawk
     just actionlint
     just zizmor
@@ -107,6 +108,10 @@ lint:
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:
     scripts/check-rust-line-length.sh
+
+# The spec copy of the OpenAPI contract must equal openapi/openapi.yaml.
+openapi-copies:
+    scripts/check-openapi-copies.sh
 
 # npm lockfile scan of ui/ (dev dependencies included): HIGH/CRITICAL vulnerabilities fail, and so
 # does any license outside the allow list in trivy.yaml. Config: trivy.yaml.

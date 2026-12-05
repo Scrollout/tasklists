@@ -216,6 +216,7 @@ tests/
 dependency fails the build (Principle IV); one `ui/` package built into the API image.
 The feature's contract here is the design record; `openapi/openapi.yaml` becomes the single
 living contract once implementation starts, and later features change that file.
+To change it: edit `openapi/openapi.yaml`, copy it to `contracts/openapi.yaml`; `just lint` checks they match.
 
 ## Complexity Tracking
 

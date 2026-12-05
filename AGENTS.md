@@ -74,6 +74,9 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | cargo-machete | Rust dependencies | none |
 | Knip | unused files, exports, and dependencies in `ui/` | `ui/knip.jsonc` |
 | Semgrep CE | Rust, TypeScript, JavaScript, Dockerfile, workflows; fails on ERROR | `.semgrep/` (vendored rule packs), `.semgrepignore` |
+| `check-openapi-copies.sh` | `openapi/openapi.yaml` vs `specs/001-tasklists-tracer/contracts/openapi.yaml` (must be identical) | none |
+
+To change the API contract: edit `openapi/openapi.yaml`, copy it to the spec folder; `just lint` checks they match.
 
 Run one with `just <name>` (e.g. `just shellcheck`, `just trivy-ui`). If a license list changes: edit `deny.toml` and `trivy.yaml` together.
 
