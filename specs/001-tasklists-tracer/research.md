@@ -3,7 +3,7 @@
 **Feature**: `001-tasklists-tracer` | **Date**: 2026-12-05 | **Plan**: [plan.md](plan.md)
 
 Each entry resolves one open design question for this feature.
-The stack itself is fixed by the constitution (v3.3.3); entries below only decide how to use it.
+The stack itself is fixed by the constitution (v3.3.4); entries below only decide how to use it.
 
 ## R1. List address format (FR-022, SC-007)
 
