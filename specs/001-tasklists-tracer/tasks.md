@@ -438,3 +438,13 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 
 - [X] T171 Add an unmeasured warm-up to `tests/load/budgets.js`: 10 s at the same 500 req/s mix before the measured 30 s, with every budget threshold (latency, checks, dropped iterations) on the `load` scenario only and the list-capacity check counting both phases; CI run 47544647853 failed gate 9 at p95 37 ms on a cold runner and passed at 0.93 ms on re-run, per Constitution VII budgets (no budget change)
 - [X] T172 Reconcile `specs/001-tasklists-tracer/contracts/openapi.yaml` with `openapi/openapi.yaml` (e.g. `413` responses, the U+0000 wording) and add a check to `just lint` that fails when the two copies differ, so the spec copy cannot drift again, per Constitution Tooling parity
+
+## Phase 13: Formal and Stateful Verification
+
+**Purpose**: Recommendations from the formal-methods research (2026-12-05). The Schemathesis stateful phase in CI gate 7 already runs (CI run 47558759161: 138 scenarios, 9 inferred links, 8 covered); make its links explicit where inference misses state, and prove it catches a stateful bug
+
+- [X] T174 Make the gate 7 stateful phase verify version and list state per Constitution Principles III and VI: list the 9 links Schemathesis infers today and the one it never covers (`just contract` report), add explicit OpenAPI `links` in `openapi/openapi.yaml` only where inference misses state (e.g. the task version from `addTask` or `getList` into `setTaskStatus` `If-Match`), copy the file to `contracts/openapi.yaml`, and confirm with a temporarily planted bug (e.g. `setTaskStatus` ignoring `If-Match`) that the stateful phase fails, then passes once the bug is removed
+
+## Phase 14: Convergence
+
+- [ ] T175 Close the last clause of T174 without Python: plant the stale `If-Match` bug in `crates/features/src/set_task_status.rs` (answer 200 with the unchanged task), run `cargo test -p features --test set_task_status us2_04` and `cargo test -p api --test status_http us2_04`, confirm both fail, revert the bug, confirm both pass; state in `tests/contract/schemathesis.toml` comments that gate 7 checks schema conformance only and that stale `If-Match` semantics are pinned by these Rust tests; add no new test, check, or Python per Constitution III and VI (partial)
