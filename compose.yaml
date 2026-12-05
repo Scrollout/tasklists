@@ -75,8 +75,18 @@ services:
     user: "70:70"
     cpus: 1
     mem_limit: 256m
-    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=20"]
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=20
+      # Store and check passwords as scram-sha-256 only (ASVS V11.4.1).
+      - -c
+      - password_encryption=scram-sha-256
     environment:
+      # initdb writes pg_hba.conf with scram-sha-256 for local and host connections.
+      POSTGRES_INITDB_ARGS: --auth=scram-sha-256
       POSTGRES_USER: tasklists
       POSTGRES_DB: tasklists
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
