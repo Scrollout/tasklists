@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countGraphemes } from '../src/lib/graphemes';
-import { graphemeEdgeCases, titleOfLength } from './builders';
+import { aBlankTitle, graphemeEdgeCases, titleOfLength } from './builders';
 
 const ONE = 1;
 const [composed, decomposed, thumbsUp, family] = graphemeEdgeCases();
@@ -26,7 +26,7 @@ describe('countGraphemes', () => {
   });
 
   it('counts blank text as zero', () => {
-    expect(countGraphemes('   ')).toBe(0);
+    expect(countGraphemes(aBlankTitle())).toBe(0);
     expect(countGraphemes('')).toBe(0);
   });
 

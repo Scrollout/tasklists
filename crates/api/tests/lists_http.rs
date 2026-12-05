@@ -9,7 +9,7 @@ use common::{
 };
 use domain::ListTitle;
 use serde_json::{Value, json};
-use testkit::{list_title_text, title_of_graphemes};
+use testkit::{a_blank_title, a_title_with_nul, list_title_text, title_of_graphemes};
 
 async fn server(seed: u64) -> (TestServer, Injected, tempfile::TempDir) {
     let url = shared_database_url().await;
@@ -62,7 +62,12 @@ async fn us1_02_title_is_trimmed() {
 #[tokio::test]
 async fn us1_03_04_title_validation() {
     let (server, injected, _dir) = server(1003).await;
-    let blank = create(&server, &key(&injected), &json!({ "title": "   " })).await;
+    let blank = create(
+        &server,
+        &key(&injected),
+        &json!({ "title": a_blank_title() }),
+    )
+    .await;
     assert_eq!(blank.status(), 422);
     let body = problem(blank).await;
     assert_eq!(body["type"], problem_types::VALIDATION_FAILED.uri);
@@ -80,14 +85,6 @@ async fn us1_03_04_title_validation() {
         json!([{ "field": "title", "code": "too-long", "limit": ListTitle::MAX_GRAPHEMES }])
     );
 
-    let nul = create(&server, &key(&injected), &json!({ "title": "a\u{0}b" })).await;
-    assert_eq!(nul.status(), 422);
-    let body = problem(nul).await;
-    assert_eq!(
-        body["errors"],
-        json!([{ "field": "title", "code": "invalid-character" }])
-    );
-
     let at_limit = title_of_graphemes(ListTitle::MAX_GRAPHEMES);
     assert_eq!(
         create(&server, &key(&injected), &json!({ "title": at_limit }))
@@ -95,6 +92,24 @@ async fn us1_03_04_title_validation() {
             .status(),
         201
     );
+}
+
+#[tokio::test]
+async fn us1_24_title_with_nul_is_rejected() {
+    let (server, injected, _dir) = server(1024).await;
+    let nul = create(
+        &server,
+        &key(&injected),
+        &json!({ "title": a_title_with_nul() }),
+    )
+    .await;
+    assert_eq!(nul.status(), 422);
+    let body = problem(nul).await;
+    assert_eq!(
+        body["errors"],
+        json!([{ "field": "title", "code": "invalid-character" }])
+    );
+    assert_eq!(body["type"], problem_types::VALIDATION_FAILED.uri);
 }
 
 #[tokio::test]

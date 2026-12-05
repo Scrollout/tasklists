@@ -21,6 +21,12 @@ export function uniqueTitle(prefix: string): string {
   return `${prefix} ${randomUUID().slice(0, UNIQUE_SUFFIX_LENGTH)}`;
 }
 
+const BLANK_TITLE_SPACES = 3;
+
+/** A title that is blank after trimming. */
+export const aBlankTitle = () => ' '.repeat(BLANK_TITLE_SPACES);
+/** A title holding the NUL character, which storage cannot hold. */
+export const aTitleWithNul = () => `${uniqueTitle('nul')}\u0000${uniqueTitle('nul')}`;
 export const aListTitle = () => uniqueTitle('list');
 export const aTaskTitle = () => uniqueTitle('task');
 

@@ -2,6 +2,8 @@ import { expectNoA11yViolations } from './helpers/a11y';
 import { addTaskViaApi, createListViaApi, createListWithTasks, getListViaApi } from './helpers/api';
 import {
   LIMITS,
+  aBlankTitle,
+  aTitleWithNul,
   aListTitle,
   aTaskTitle,
   listTitleAtLimit,
@@ -52,7 +54,7 @@ test('us1_02_list_title_is_trimmed', async ({ page, request }) => {
 
 test('us1_03_blank_list_title_is_rejected', async ({ page }) => {
   await goHome(page);
-  const blank = '   ';
+  const blank = aBlankTitle();
   await listTitleInput(page).fill(blank);
   await createListButton(page).click();
   await expect(page.getByText(m.title_required())).toBeVisible();
@@ -117,7 +119,7 @@ test('us1_07_tasks_keep_their_order_after_reload', async ({ page }) => {
 
 test('us1_08_blank_task_title_is_rejected', async ({ page }) => {
   await createListViaUi(page, aListTitle());
-  const blank = '   ';
+  const blank = aBlankTitle();
   await taskTitleInput(page).fill(blank);
   await addTaskButton(page).click();
   await expect(page.getByText(m.title_required())).toBeVisible();
@@ -329,5 +331,24 @@ test('us1_23_rate_limit_rejects_the_31st_write', async ({ page, request }) => {
   expect(seconds).toBeLessThanOrEqual(RATE_LIMIT_WINDOW_SECONDS);
   await expect(taskTitleInput(page)).toHaveValue(title);
   await expect(taskItem(page, title)).toHaveCount(0);
+  await expectNoA11yViolations(page);
+});
+
+test('us1_24_title_with_nul_is_rejected', async ({ page }) => {
+  await goHome(page);
+  const listTitle = aTitleWithNul();
+  await listTitleInput(page).fill(listTitle);
+  await createListButton(page).click();
+  await expect(page.getByText(m.title_invalid_character())).toBeVisible();
+  await expect(listTitleInput(page)).toHaveValue(listTitle);
+  await expect(page).not.toHaveURL(/\/lists\//);
+
+  await createListViaUi(page, aListTitle());
+  const taskTitle = aTitleWithNul();
+  await taskTitleInput(page).fill(taskTitle);
+  await addTaskButton(page).click();
+  await expect(page.getByText(m.title_invalid_character())).toBeVisible();
+  await expect(taskTitleInput(page)).toHaveValue(taskTitle);
+  await expect(taskItems(page)).toHaveCount(0);
   await expectNoA11yViolations(page);
 });

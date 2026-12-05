@@ -9,8 +9,8 @@ use features::create_list::{CreateList, CreateListError, create_list};
 use features::testing::InMemoryTaskListRepository;
 use proptest::prelude::*;
 use testkit::{
-    DebugEncoder, FixedClock, SequentialIds, a_fingerprint, blank_title, list_title_text,
-    too_long_title,
+    DebugEncoder, FixedClock, SequentialIds, a_blank_title, a_fingerprint, blank_title,
+    list_title_text, too_long_title,
 };
 
 struct Fixture {
@@ -78,7 +78,7 @@ async fn us1_02_trims_the_title() {
 #[tokio::test]
 async fn us1_03_blank_title_is_required() {
     let fx = Fixture::new();
-    let result = fx.run(fx.command("   ")).await;
+    let result = fx.run(fx.command(&a_blank_title())).await;
     assert_eq!(
         result,
         Err(CreateListError::InvalidTitle(TitleError::Required))

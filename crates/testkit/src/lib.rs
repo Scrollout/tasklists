@@ -114,13 +114,13 @@ impl SequentialIds {
         Self::new(0, Arc::new(FixedClock::new()))
     }
 
-    fn next_bytes(&self) -> [u8; 16] {
+    fn next_bytes(&self) -> [u8; UUID_BYTES] {
         let n = self.counter.fetch_add(1, Ordering::Relaxed);
         let high = splitmix64(self.seed ^ splitmix64(n));
         let low = splitmix64(high ^ n);
-        let mut bytes = [0_u8; 16];
-        bytes[..8].copy_from_slice(&high.to_le_bytes());
-        bytes[8..].copy_from_slice(&low.to_le_bytes());
+        let mut bytes = [0_u8; UUID_BYTES];
+        bytes[..WORD_BYTES].copy_from_slice(&high.to_le_bytes());
+        bytes[WORD_BYTES..].copy_from_slice(&low.to_le_bytes());
         bytes
     }
 }
@@ -136,8 +136,8 @@ impl TaskIdGenerator for SequentialIds {
         let millis = u64::try_from(self.clock.now().unix_timestamp_millis())
             .expect("test instants are after the Unix epoch");
         let bytes = self.next_bytes();
-        let mut random = [0_u8; 10];
-        random.copy_from_slice(&bytes[..10]);
+        let mut random = [0_u8; UUID_V7_RANDOM_BYTES];
+        random.copy_from_slice(&bytes[..UUID_V7_RANDOM_BYTES]);
         TaskId::from_uuid(Builder::from_unix_timestamp_millis(millis, &random).into_uuid())
     }
 }
@@ -150,12 +150,27 @@ impl SequentialIds {
     }
 }
 
+/// Bytes in a UUID.
+const UUID_BYTES: usize = 16;
+/// Bytes in one `u64` half of a UUID.
+const WORD_BYTES: usize = 8;
+/// Random bytes a UUIDv7 takes after its 48-bit timestamp.
+const UUID_V7_RANDOM_BYTES: usize = 10;
+
+// `SplitMix64` constants (Steele, Lea, and Flood, 2014).
+const SPLITMIX_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
+const SPLITMIX_MUL_1: u64 = 0xBF58_476D_1CE4_E5B9;
+const SPLITMIX_MUL_2: u64 = 0x94D0_49BB_1331_11EB;
+const SPLITMIX_SHIFT_1: u32 = 30;
+const SPLITMIX_SHIFT_2: u32 = 27;
+const SPLITMIX_SHIFT_3: u32 = 31;
+
 /// `SplitMix64` step: a small, well-mixed, deterministic bit mixer.
 const fn splitmix64(state: u64) -> u64 {
-    let mut z = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
+    let mut z = state.wrapping_add(SPLITMIX_GAMMA);
+    z = (z ^ (z >> SPLITMIX_SHIFT_1)).wrapping_mul(SPLITMIX_MUL_1);
+    z = (z ^ (z >> SPLITMIX_SHIFT_2)).wrapping_mul(SPLITMIX_MUL_2);
+    z ^ (z >> SPLITMIX_SHIFT_3)
 }
 
 /// Process-wide generator used by `build()`: IDs differ across builds and repeat across runs.
@@ -198,6 +213,21 @@ pub fn a_task_title() -> TaskTitle {
     TaskTitle::parse(&task_title_text()).expect("builder title is valid")
 }
 
+/// Spaces in [`a_blank_title`].
+const BLANK_TITLE_SPACES: usize = 3;
+
+/// A title that is blank after trimming (FR-003, FR-006).
+#[must_use]
+pub fn a_blank_title() -> String {
+    " ".repeat(BLANK_TITLE_SPACES)
+}
+
+/// A non-blank title with U+0000 inside it, which storage cannot hold.
+#[must_use]
+pub fn a_title_with_nul() -> String {
+    format!("{}\0{}", list_title_text(), list_title_text())
+}
+
 /// Graphemes that stay separate when concatenated, each counted as one character (FR-002).
 pub const GRAPHEME_EDGE_CASES: &[&str] = &[
     "\u{e9}",                                      // é, precomposed
@@ -209,15 +239,18 @@ pub const GRAPHEME_EDGE_CASES: &[&str] = &[
     "\u{5B57}",                                    // 字
 ];
 
+/// Every `EDGE_CASE_STRIDE`-th grapheme of [`title_of_graphemes`] is an edge case.
+const EDGE_CASE_STRIDE: usize = 2;
+
 /// Text made of exactly `graphemes` user-visible characters, mixing ASCII, accents, and emoji.
 #[must_use]
 pub fn title_of_graphemes(graphemes: usize) -> String {
     (0..graphemes)
         .map(|i| {
-            if i % 2 == 0 {
+            if i % EDGE_CASE_STRIDE == 0 {
                 "a"
             } else {
-                GRAPHEME_EDGE_CASES[(i / 2) % GRAPHEME_EDGE_CASES.len()]
+                GRAPHEME_EDGE_CASES[(i / EDGE_CASE_STRIDE) % GRAPHEME_EDGE_CASES.len()]
             }
         })
         .collect()
@@ -246,8 +279,14 @@ fn visible_grapheme() -> impl Strategy<Value = &'static str> {
     ]
 }
 
+/// Odds of a visible grapheme against an inner space in generated titles.
+const VISIBLE_WEIGHT: u32 = 4;
+const INNER_SPACE_WEIGHT: u32 = 1;
+/// A multi-grapheme title has a visible first and last grapheme around its inner part.
+const VISIBLE_ENDS: usize = 2;
+
 fn inner_grapheme() -> impl Strategy<Value = &'static str> {
-    prop_oneof![4 => visible_grapheme(), 1 => Just(" ")]
+    prop_oneof![VISIBLE_WEIGHT => visible_grapheme(), INNER_SPACE_WEIGHT => Just(" ")]
 }
 
 fn padding() -> impl Strategy<Value = String> {
@@ -260,7 +299,7 @@ fn padding() -> impl Strategy<Value = String> {
 fn title_with_graphemes(min: usize, max: usize) -> impl Strategy<Value = (String, String, usize)> {
     (min..=max)
         .prop_flat_map(|len| {
-            let inner_len = len.saturating_sub(2);
+            let inner_len = len.saturating_sub(VISIBLE_ENDS);
             (
                 visible_grapheme(),
                 proptest::collection::vec(inner_grapheme(), inner_len),

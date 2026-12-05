@@ -32,6 +32,13 @@ export function titleOfLength(length: number): string {
   return FILLER.repeat(length);
 }
 
+const BLANK_TITLE_SPACES = 3;
+
+/** A title that is blank after trimming. */
+export function aBlankTitle(): string {
+  return ' '.repeat(BLANK_TITLE_SPACES);
+}
+
 export function aListTitle(): string {
   return uniqueTitle('list');
 }

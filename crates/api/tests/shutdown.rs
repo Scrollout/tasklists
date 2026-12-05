@@ -13,6 +13,10 @@ use tokio::process::Command;
 
 /// Log message the server writes once it accepts connections.
 const LISTENING_MESSAGE: &str = "listening";
+/// Log message `tower_http`'s trace layer writes (at `debug`) once a request's head is read.
+const REQUEST_STARTED_MESSAGE: &str = "started processing request";
+/// Log filter that adds the trace layer's request events to the default level.
+const LOG_FILTER: &str = "info,tower_http=debug";
 /// Upper bound for the server to start.
 const START_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -33,6 +37,7 @@ async fn sigterm_drains_in_flight_requests_then_exits() {
         .env("DATABASE_URL", &postgres.url)
         .env("LISTEN_ADDR", &listen)
         .env("STATIC_DIR", dir.path())
+        .env("LOG_LEVEL", LOG_FILTER)
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .kill_on_drop(true)
@@ -51,7 +56,18 @@ async fn sigterm_drains_in_flight_requests_then_exits() {
     })
     .await
     .expect("server did not start");
-    tokio::spawn(async move { while let Ok(Some(_)) = logs.next_line().await {} });
+    // Keep draining logs; report when the server has started the in-flight request.
+    let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let mut started_tx = Some(started_tx);
+        while let Ok(Some(line)) = logs.next_line().await {
+            if line.contains(REQUEST_STARTED_MESSAGE)
+                && let Some(tx) = started_tx.take()
+            {
+                let _ = tx.send(());
+            }
+        }
+    });
 
     // Start a request and send only half of its body.
     let body = format!("{{\"title\":\"{}\"}}", testkit::list_title_text());
@@ -66,6 +82,11 @@ async fn sigterm_drains_in_flight_requests_then_exits() {
     stream.write_all(head.as_bytes()).await.unwrap();
     stream.write_all(first.as_bytes()).await.unwrap();
     stream.flush().await.unwrap();
+    // Signal only once the server is handling the request; an idle connection would be closed.
+    tokio::time::timeout(START_TIMEOUT, started_rx)
+        .await
+        .expect("server did not start the request")
+        .unwrap();
 
     let pid = child.id().unwrap().to_string();
     let killed = Command::new("kill")

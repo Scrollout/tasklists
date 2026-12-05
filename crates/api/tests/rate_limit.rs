@@ -12,7 +12,7 @@ use common::{
     state, test_config,
 };
 use serde_json::{Value, json};
-use testkit::{FixedClock, list_title_text, task_title_text};
+use testkit::{FixedClock, a_blank_title, list_title_text, task_title_text};
 use time::Duration;
 
 const URL: &str = "postgres://localhost/tasklists";
@@ -247,7 +247,7 @@ async fn client_ip_header_is_ignored_unless_configured() {
             .post(server.url("/api/v1/lists"))
             .header("x-forwarded-for", format!("10.1.0.{n}"))
             .header("idempotency-key", key(&injected))
-            .json(&json!({ "title": "" }))
+            .json(&json!({ "title": a_blank_title() }))
             .send()
             .await
             .unwrap();
