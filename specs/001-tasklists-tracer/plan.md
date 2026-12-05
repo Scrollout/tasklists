@@ -201,7 +201,7 @@ ui/
 │       ├── graphemes.ts       # Intl.Segmenter counter
 │       └── submission.ts      # Idempotency-Key reuse rules (research R3)
 ├── tests/                     # Vitest component and unit tests
-└── e2e/                       # Playwright: us1, us2, us3, pseudo-locale, helpers/db.ts
+└── e2e/                       # Playwright: us1–us3, storage-failure, pseudo-locale, helpers
 
 tests/
 ├── load/                      # k6: sc002.js, sc003.js, budgets.js
