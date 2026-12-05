@@ -20,9 +20,9 @@ Each rule is a Verus `ensures` (and `requires` where stated) on one function in
 | PR-5 | `TaskList::can_add` | `result == (count < SPEC_MAX_TASKS)` | FR-005 | FR-023 | admits-101st |
 | PR-6 | `TaskList::next_position` | `count < SPEC_MAX_TASKS` → `Ok(p)`, `p = count + 1`; else `Err(ListFull)` | FR-004, FR-005 | FR-010, FR-023 | skips-position |
 | PR-7 | `TaskList::add_task` | Room: one task appended at position `len + 1`, earlier tasks unchanged. Full: `Err(ListFull)`, list unchanged | FR-004, FR-005 | FR-010, FR-023 | appends-when-full |
-| PR-8 | `TaskList::restore` | `Ok` only if at most `SPEC_MAX_TASKS` tasks, all of this list, with positions `1..=n` in order; else `Err` | FR-004, FR-005 | FR-010, FR-023 | accepts-gap |
+| PR-8 | `TaskList::restore` | `Ok` only if at most `SPEC_MAX_TASKS` tasks, all of this list, with positions `1..=n` in order; else `Err` | FR-004, FR-005 | FR-010, FR-023 | accepts-gap, accepts-101 |
 
-Total: 8 rules, 13 planted bugs (FR-008 requires at least one per rule; SC-002 requires at
+Total: 8 rules, 12 planted bugs (FR-008 requires at least one per rule; SC-002 requires at
 least 5).
 
 ## Decision flow of a real status change (FR-006)

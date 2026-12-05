@@ -40,7 +40,7 @@ image is unchanged
 `forbid(unsafe_code)` kept in every crate; no proof code in shipped builds (FR-011); no
 Python (project rule)
 
-**Scale/Scope**: 8 proved rules, 13 planted bugs, 9 trusted-list entries
+**Scale/Scope**: 8 proved rules, 12 planted bugs, 9 trusted-list entries
 ([data-model.md](data-model.md)); 1 repository path rewritten
 
 ## Constitution Check
@@ -78,7 +78,7 @@ One note: see Principle V.
 | VIII. Container-Native | Pass | No runtime change |
 | IX. Single Source of Truth | Pass | Spec constants once (R5); SQL in query files; one trusted list; one planted-bug folder; pins once in the justfile |
 | X. Build-Time Compilation | Pass | `cfg(verus_only)` never set in builds; `.sqlx/` regenerated for the new query |
-| XI. Proved Domain Code | Pass | Rules PR-1–PR-8 with FR comments; 13 planted bugs re-checked by gate 10; trusted list with tests; facts in `verus-trusted`; proof code vanishes from shipped builds (R1) |
+| XI. Proved Domain Code | Pass | Rules PR-1–PR-8 with FR comments; 12 planted bugs re-checked by gate 10; trusted list with tests; facts in `verus-trusted`; proof code vanishes from shipped builds (R1) |
 | Standards: `forbid(unsafe_code)` | Pass | Kept everywhere; only `just verify` caps lints (R2) |
 | Tooling parity | Pass | `just verify` in CI and locally; pins in the justfile; `AGENTS.md` gains the Verus rows |
 
@@ -121,7 +121,7 @@ crates/
     ├── src/pg_task_list_repository.rs # lock → change_status → write
     └── tests/query_plans.rs           # plan test for the new query
 proofs/
-├── planted/*.patch                # 13 planted bugs (new)
+├── planted/*.patch                # 12 planted bugs (new)
 └── trusted-list.md                # TL-1–TL-9 (new)
 scripts/
 ├── check-planted-bugs.sh          # new; ShellCheck-clean

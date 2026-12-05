@@ -19,7 +19,7 @@ just verify
 Expected:
 
 - `verify-proofs` → `verification results:: N verified, 0 errors` (N ≥ 8 rules plus helpers)
-- `verify-planted` → one `rejected` line per patch in `proofs/planted/` (13 at first), exit 0
+- `verify-planted` → one `rejected` line per patch in `proofs/planted/` (12 at first), exit 0
 - Warm run ≤ 2 minutes (SC-005)
 
 ## 3. A planted bug is caught (US1 #2, US2 #4)
