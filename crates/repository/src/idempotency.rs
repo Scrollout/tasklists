@@ -39,10 +39,27 @@ pub(crate) fn fingerprint_hash(fingerprint: &RequestFingerprint) -> [u8; 32] {
     hasher.finalize().into()
 }
 
+/// Claims the key. If the conflicting row is gone when it is read (the sweeper deleted it
+/// after it expired), the request is new: the claim runs once more.
 pub(crate) async fn claim(
     connection: &mut PgConnection,
     write: &WriteRequest,
 ) -> Result<Claim, sqlx::Error> {
+    if let Some(claim) = try_claim(connection, write).await? {
+        return Ok(claim);
+    }
+    // The second attempt cannot meet an expired row again: the sweeper deleted it, and a
+    // conflict now is a live row. If it is gone once more, storage fails the request.
+    try_claim(connection, write)
+        .await?
+        .ok_or(sqlx::Error::RowNotFound)
+}
+
+/// One claim attempt; `None` if the conflicting row vanished before it was read.
+async fn try_claim(
+    connection: &mut PgConnection,
+    write: &WriteRequest,
+) -> Result<Option<Claim>, sqlx::Error> {
     let hash = fingerprint_hash(&write.fingerprint);
     let claimed: PgQueryResult = sqlx::query_file!(
         "queries/insert_idempotency_key.sql",
@@ -53,20 +70,23 @@ pub(crate) async fn claim(
     .execute(&mut *connection)
     .await?;
     if claimed.rows_affected() == 1 {
-        return Ok(Claim::New);
+        return Ok(Some(Claim::New));
     }
-    let stored = sqlx::query_file!("queries/select_idempotency_key.sql", write.key.as_uuid())
-        .fetch_one(&mut *connection)
-        .await?;
+    let Some(stored) = sqlx::query_file!("queries/select_idempotency_key.sql", write.key.as_uuid())
+        .fetch_optional(&mut *connection)
+        .await?
+    else {
+        return Ok(None);
+    };
     if stored.fingerprint != hash {
-        return Ok(Claim::Reused);
+        return Ok(Some(Claim::Reused));
     }
     let status = u16::try_from(stored.response_status)
         .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
-    Ok(Claim::Replay(StoredResponse {
+    Ok(Some(Claim::Replay(StoredResponse {
         status,
         body: stored.response_body,
-    }))
+    })))
 }
 
 pub(crate) async fn complete(

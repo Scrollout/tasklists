@@ -50,7 +50,7 @@ pub fn run<F: Future>(future: F) -> F::Output {
     runtime().block_on(future)
 }
 
-fn settings(url: String, acquire_timeout: Duration) -> DbSettings {
+pub fn settings(url: String, acquire_timeout: Duration) -> DbSettings {
     DbSettings {
         url,
         pool_max: POOL_MAX,

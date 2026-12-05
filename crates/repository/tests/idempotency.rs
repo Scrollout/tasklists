@@ -314,3 +314,53 @@ fn sweeper_deletes_only_expired_keys_in_batches() {
         );
     });
 }
+
+/// Setup that makes the stored key row vanish between the conflicting claim and its read.
+const VANISHING_ROW_SETUP: &str = include_str!("queries/vanishing_row_setup.sql");
+/// A committed key row.
+const INSERT_KEY: &str = include_str!("queries/insert_expired_key.sql");
+
+#[test]
+fn a_stored_key_deleted_before_the_read_is_claimed_again() {
+    run(async {
+        let url = common::shared_db_url().await;
+        let admin = sqlx::PgPool::connect(&url).await.unwrap();
+        sqlx::raw_sql("CREATE DATABASE vanishing_row")
+            .execute(&admin)
+            .await
+            .unwrap();
+        let owner_url = format!("{}/vanishing_row", url.strip_suffix("/postgres").unwrap());
+        let owner = repository::Database::connect(&common::settings(
+            owner_url.clone(),
+            common::ACQUIRE_TIMEOUT,
+        ))
+        .unwrap();
+        owner.migrate().await.unwrap();
+        let ids = Ids::seeded(306);
+        let write = ids.write();
+        let owner_pool = sqlx::PgPool::connect(&owner_url).await.unwrap();
+        sqlx::raw_sql(VANISHING_ROW_SETUP)
+            .execute(&owner_pool)
+            .await
+            .unwrap();
+        sqlx::query(INSERT_KEY)
+            .bind(write.key.as_uuid())
+            .execute(&owner_pool)
+            .await
+            .unwrap();
+        let app_url = owner_url.replace("postgres:postgres", "vanish_app:vanish");
+        let app =
+            repository::Database::connect(&common::settings(app_url, common::ACQUIRE_TIMEOUT))
+                .unwrap();
+        let list = a_list().build_with(&ids.ids);
+        let outcome = app
+            .task_lists()
+            .create_list(list.clone(), &write, &JsonEncoder)
+            .await;
+        assert!(
+            matches!(outcome, Ok(CreateListOutcome::Created(_))),
+            "a vanished key row is a new request"
+        );
+        assert_eq!(count_task_lists(&app, &[list.id()]).await, 1);
+    });
+}
