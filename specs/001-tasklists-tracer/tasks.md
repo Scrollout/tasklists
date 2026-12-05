@@ -231,7 +231,7 @@ scenarios 1–6)
 - [X] T115 [P] Write the k6 script `tests/load/sc003.js` (SC-003: 50 adds to one empty list within one second, 100 trials; exactly 50 tasks each time)
 - [X] T116 [P] Write the k6 script `tests/load/budgets.js` (constitution VII: 500 req/s mixed read/write on 1 vCPU, p95 ≤ 25 ms, p99 ≤ 100 ms; RSS from `/metrics` ≤ 30 MiB idle and ≤ 64 MiB under load; start → ready ≤ 1 s)
 - [X] T117 [P] Write `scripts/check-ui-budget.sh` (initial JavaScript ≤ 50 KB gzip from the build output) and add a Lighthouse CI run (`@lhci/cli`, performance ≥ 95) to `just perf`
-- [ ] T118 [P] Write `scripts/compare-budgets.sh`: fail on a regression > 10% against the `main` baseline stored as a CI artifact; call it from `just perf` and `.github/workflows/ci.yml`
+- [X] T118 [P] Write `scripts/compare-budgets.sh`: fail on a regression > 10% against the `main` baseline stored as a CI artifact; call it from `just perf` and `.github/workflows/ci.yml`
 - [X] T119 Set coverage and mutation thresholds in the `justfile` `test` recipe: `cargo-llvm-cov` ≥ 90% lines for `domain` and `features`, ≥ 80% overall; `cargo-mutants` on `domain` ≥ 80%; exclude `testkit` (`--exclude testkit`) from coverage and mutation runs
 - [X] T120 Complete the `justfile` `image-check` recipe: Trivy with zero HIGH or CRITICAL findings, image ≤ 25 MB, `container-structure-test` with `tests/container/structure-test.yaml`
 - [X] T121 [P] Create `specs/001-tasklists-tracer/walkthroughs.md` with a results table for SC-006 and SC-009 (date, participants, successes, problems observed)
@@ -406,3 +406,4 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [ ] T149 Record a decision on the list ID in the URL (FR-021, FR-022): accepted risk with the current mitigations (`Referrer-Policy: no-referrer`, paths kept out of logs), or a design change, per ASVS V14.2.1 (deferred to deployment)
 - [ ] T150 Document time frames for fixing vulnerable and updating outdated dependencies, and check `cargo-deny` and Trivy findings against them, per ASVS V15.1.1, V15.2.1 (deferred to deployment)
 - [X] T151 Upgrade `@sveltejs/kit` to 3.1.1 or later and delete the CVE-2026-128120 entry from `.trivyignore.yaml` before it expires on 2027-03-01; the ignore holds only while remote functions stay off in `ui/svelte.config.js` (deferred to deployment)
+- [ ] T152 Confirm the CI budget baseline end to end once the repository has a remote: a successful `main` run uploads the `perf-budgets` artifact, and the next pull request downloads it to `target/perf-baseline/summary.json` and logs the per-metric comparison from `scripts/compare-budgets.sh` (T118 was verified locally only) per Constitution VII (deferred to deployment)
