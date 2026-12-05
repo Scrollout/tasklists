@@ -336,7 +336,24 @@ components:
         type:
           type: string
           format: uri
-          description: One of the problem type URIs listed in the API's problem types module.
+          description: |
+            Problem type URI, defined in the API's problem types module (checked by a test).
+            `about:blank` (RFC 9457) marks generic HTTP errors: unknown route, method not
+            allowed, request timeout.
+          enum:
+            - https://tasklists.example/problems/validation-failed
+            - https://tasklists.example/problems/malformed-request
+            - https://tasklists.example/problems/idempotency-key-missing
+            - https://tasklists.example/problems/idempotency-key-reused
+            - https://tasklists.example/problems/list-not-found
+            - https://tasklists.example/problems/task-not-found
+            - https://tasklists.example/problems/list-full
+            - https://tasklists.example/problems/precondition-required
+            - https://tasklists.example/problems/task-changed
+            - https://tasklists.example/problems/rate-limited
+            - https://tasklists.example/problems/storage-unavailable
+            - https://tasklists.example/problems/payload-too-large
+            - about:blank
           examples: ['https://tasklists.example/problems/list-full']
         title:
           type: string

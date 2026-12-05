@@ -3,14 +3,21 @@
 
 use axum::http::StatusCode;
 
-/// Base of every problem type URI.
-pub const BASE_URI: &str = "https://tasklists.example/problems/";
+/// The base URI as a literal, so `concat!` can build each type URI from it.
+macro_rules! base_uri {
+    () => {
+        "https://tasklists.example/problems/"
+    };
+}
 
 macro_rules! problem_uri {
     ($slug:literal) => {
-        concat!("https://tasklists.example/problems/", $slug)
+        concat!(base_uri!(), $slug)
     };
 }
+
+/// Base of every problem type URI in [`ALL`].
+pub const BASE_URI: &str = base_uri!();
 
 /// One kind of problem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,3 +121,6 @@ pub const REQUEST_TIMEOUT: ProblemType = ProblemType {
     title: "Request Timeout",
     status: StatusCode::REQUEST_TIMEOUT,
 };
+
+/// Every generic problem type.
+pub const GENERIC: &[ProblemType] = &[NOT_FOUND, METHOD_NOT_ALLOWED, REQUEST_TIMEOUT];

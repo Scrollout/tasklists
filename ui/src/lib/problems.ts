@@ -1,20 +1,7 @@
-// Problem type slugs: defined once here (mirrors the API's problem types module).
-export const PROBLEM_TYPE_BASE = 'https://tasklists.example/problems/';
+// Problem type slugs and base URI come from the OpenAPI document (generated; Principle IX).
+import { PROBLEM_SLUGS, PROBLEM_TYPE_BASE } from '$lib/generated/problems';
 
-export const PROBLEM_SLUGS = [
-  'validation-failed',
-  'malformed-request',
-  'idempotency-key-missing',
-  'idempotency-key-reused',
-  'list-not-found',
-  'task-not-found',
-  'list-full',
-  'precondition-required',
-  'task-changed',
-  'rate-limited',
-  'storage-unavailable',
-  'payload-too-large',
-] as const;
+export { PROBLEM_TYPE_BASE };
 
 export type ProblemSlug = (typeof PROBLEM_SLUGS)[number];
 
