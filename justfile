@@ -27,6 +27,12 @@ coverage_all_min := "80"
 mutation_min := "80"
 # Parallel cargo-mutants builds; each copies the workspace into a scratch directory.
 mutants_jobs := "4"
+# UI initial JavaScript budget (Principle VII): 50 KB gzip.
+ui_js_budget_bytes := "51200"
+lhci_image := "patrickhulce/lhci-client@sha256:7ee0fbc12ccff6b399eb0a0c3ffaf944a67ad1a9dc71819235545cdfe2f9ea1b"
+compose_network := "tasklists_default"
+perf_api_url := "http://localhost:8080/api/v1"
+perf_ready_url := "http://localhost:8080/health/ready"
 # Image budget (constitution Principle VII): 25 MB uncompressed.
 image_budget_bytes := "26214400"
 
@@ -183,11 +189,43 @@ e2e-pseudo *args: env-file
     docker compose --profile test up -d --wait api-test db
     cd ui && E2E_LANG=en-XA npx playwright test pseudo-locale "$@"
 
-# CI gate 9: k6 load tests and resource budgets (perf profile).
+# CI gate 9: resource budgets and load tests (Principle VII, SC-002, SC-003; perf profile).
+# Results go to target/perf/summary.json and are compared with the `main` baseline, which CI
+# downloads to target/perf-baseline/summary.json (no baseline: comparison skipped).
 perf: env-file
     #!/usr/bin/env bash
     set -euo pipefail
+    results=target/perf
+    rm -rf "$results" && mkdir -p "$results"
+    scripts/check-ui-budget.sh {{api_image}} {{ui_js_budget_bytes}} > "$results/ui.json"
+    # A freshly started API: start → ready and idle memory are measured on it.
     docker compose stop api
-    for script in tests/load/*.js; do
-        docker compose --profile perf run --rm k6 run "/scripts/$(basename "$script")"
+    docker compose --profile perf up -d --wait db
+    docker compose --profile perf rm -sf api-test
+    docker compose --profile perf up -d --no-deps api-test
+    start_ready_ms=$(scripts/measure-start-ready.sh api-test {{perf_ready_url}})
+    echo "start → ready: ${start_ready_ms} ms"
+    # budgets.js first: it reads the idle memory before any load.
+    for script in budgets sc002 sc003; do
+        docker compose --profile perf run --rm -T -e START_READY_MS="$start_ready_ms" k6 \
+            run --quiet "/scripts/$script.js" | tee "$results/$script.json"
     done
+    # Lighthouse on the home page and a list page (sandbox off: Chrome runs inside the container).
+    list=$(curl -fsS -X POST {{perf_api_url}}/lists -H 'Content-Type: application/json' \
+        -H "Idempotency-Key: $(cat /proc/sys/kernel/random/uuid)" -H 'X-Forwarded-For: 10.255.255.1' \
+        -d '{"title":"Lighthouse"}' | jq -r .id)
+    docker run --rm --network {{compose_network}} -v "$PWD/tests/lighthouse":/config:ro -w /tmp {{lhci_image}} sh -c '
+        lhci collect --config=/config/lighthouserc.json --url=http://api-test:8080/ --url="http://api-test:8080/lists/$0" >&2 || exit 1
+        lhci assert --config=/config/lighthouserc.json >&2; status=$?
+        lhci upload --config=/config/lighthouserc.json >&2
+        cat /tmp/lhci/manifest.json
+        exit $status' "$list" > "$results/lighthouse.json"
+    jq -n --slurpfile ui "$results/ui.json" --slurpfile lh "$results/lighthouse.json" \
+        --slurpfile b "$results/budgets.json" --slurpfile s2 "$results/sc002.json" --slurpfile s3 "$results/sc003.json" '
+        { metrics: ($b[0].metrics + $s2[0].metrics + $s3[0].metrics + {
+            ui_initial_js_gzip_bytes: { value: $ui[0].ui_initial_js_gzip_bytes, better: "lower" },
+            lighthouse_performance: {
+              value: ([$lh[0][] | select(.isRepresentativeRun) | .summary.performance] | min),
+              better: "higher" } }) }' > "$results/summary.json"
+    cat "$results/summary.json"
+    scripts/compare-budgets.sh "$results/summary.json" target/perf-baseline/summary.json

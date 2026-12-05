@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: read
+  # Download the `main` budget baseline artifact (gate 9).
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -74,8 +76,31 @@ jobs:
           just e2e
           just e2e-pseudo
 
+      # Principle VII: a regression over 10% against main fails, even within budget.
+      - name: Budget baseline from main
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --workflow ci.yml \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name perf-budgets \
+              --dir target/perf-baseline || echo "main run $run_id has no perf-budgets artifact"
+          else
+            echo "no successful main run yet: no baseline"
+          fi
+
       - name: Gate 9 - load tests and resource budgets
         run: just perf
+
+      - name: Store budget results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-budgets
+          path: target/perf/summary.json
+          if-no-files-found: ignore
 
       - name: Stop containers
         if: always()
