@@ -379,3 +379,13 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [X] T136 Add a status-change case to `crates/repository/tests/storage_failure.rs`: database stopped → `StorageUnavailable`; after restart the task keeps its status and version and no key row exists (checked with `tests/queries/count_idempotency_keys.sql`); rename `us2_06_database_stopped_is_503_and_the_status_is_kept` in `crates/api/tests/status_http.rs` to what it asserts (`503` with `Retry-After`) per FR-019, US2/AC6 (partial)
 - [X] T137 Extend `crates/api/tests/log_privacy.rs` with a status change that returns `200` and one that returns `412`, asserting no list ID appears in the logs per FR-022 (partial)
 - [X] T138 Align the version range with storage: set `Version::MAX` to the largest value the `tasks.version` `integer` column holds, update `maximum` of `Task.version` and the `If-Match` pattern in `openapi/openapi.yaml` (and the design copy in `contracts/openapi.yaml`), and keep `crates/api/tests/limits_match_openapi.rs` asserting both against `Version::MAX` per data-model `Version` (contradicts)
+
+---
+
+## Phase 9: Convergence
+
+**Purpose**: Gaps found by the second `/speckit-converge` pass (scope: US2, T090–T105, with Phase 8); constitution findings first
+
+- [X] T139 CRITICAL: Remove the `.expect("i32::MAX is positive")` from `Version::MAX` in `crates/domain/src/task.rs` (e.g. build it with `NonZeroU32::MIN.saturating_add(i32::MAX.unsigned_abs() - 1)`), so the domain crate holds no `expect` even in a const context; Clippy's `expect_used` skips const items, so `just lint` did not catch it per Constitution IV (contradicts)
+- [X] T140 Pin the upper version boundary in tests: assert `Version::new(Version::MAX.get()) == Ok(Version::MAX)` in `crates/domain/tests/task_status_properties.rs`, and add a status change with `If-Match` set to `Version::MAX` in `crates/api/tests/status_http.rs` that returns `412` `task-changed` (not `400`), so a `<=` → `<` change in `Version::new` fails a test per data-model `Version` (partial)
+- [X] T141 Update the comment above the compare-and-set in `crates/repository/src/pg_task_list_repository.rs`: every `Version` now fits the `integer` column, so only `Version::MAX` (no successor) skips the update and reads as stale per research R4 (partial)
