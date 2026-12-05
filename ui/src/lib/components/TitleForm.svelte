@@ -28,11 +28,13 @@
     if (saving) return;
     saving = true;
     message = '';
-    const result = await send(title, submission.keyFor(title));
+    const submitted = title;
+    const result = await send(submitted, submission.keyFor(submitted));
     saving = false;
     if (result.kind === 'ok') {
       submission.succeeded();
-      title = '';
+      // Text typed while the request was in flight is a new entry: keep it.
+      if (title === submitted) title = '';
       onSuccess(result.data);
     } else {
       message = writeFailureMessage(result, max);

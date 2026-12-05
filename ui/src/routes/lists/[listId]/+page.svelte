@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { getList, type Task } from '$lib/api/client';
@@ -22,9 +21,14 @@
   /** A read that names no list: an unknown ID (`404`) or an address that is no list ID (`400`). */
   const NOT_A_LIST = new Set(['list-not-found', 'malformed-request']);
 
-  async function load() {
+  /** Counts loads; a response of an earlier load is stale and dropped. */
+  let latestLoad = 0;
+
+  async function load(listId: string) {
+    const thisLoad = ++latestLoad;
     view = { kind: 'loading' };
-    const result = await getList(page.params.listId ?? '');
+    const result = await getList(listId);
+    if (thisLoad !== latestLoad) return;
     if (result.kind === 'ok') {
       // Opening a list remembers it in this browser (FR-025).
       rememberList(result.data, new Date());
@@ -42,7 +46,10 @@
     tasks = tasks.map((task) => (task.id === changed.id ? changed : task));
   }
 
-  onMount(load);
+  // Reload when only the list ID changes (client-side navigation between two lists).
+  $effect(() => {
+    void load(page.params.listId ?? '');
+  });
 </script>
 
 <svelte:head>
@@ -56,7 +63,7 @@
   <p><a href={resolve('/')}>{m.create_new_list()}</a></p>
 {:else if view.kind === 'failed'}
   <Notice>{m.loading_failed()}</Notice>
-  <button type="button" onclick={load}>{m.try_again()}</button>
+  <button type="button" onclick={() => load(page.params.listId ?? '')}>{m.try_again()}</button>
 {:else}
   <h1>{view.title}</h1>
   <h2>{m.tasks_heading()}</h2>

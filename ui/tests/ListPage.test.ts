@@ -1,18 +1,66 @@
+import { flushSync } from 'svelte';
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HTTP_STATUS } from '../src/lib/problems';
 import { m } from '../src/lib/paraglide/messages.js';
 import ListPage from '../src/routes/lists/[listId]/+page.svelte';
-import { aList, aTask, aTaskTitle, jsonResponse, problemResponse } from './builders';
+import { page } from './pageState.svelte';
+import { aList, aListTitle, aTask, aTaskTitle, jsonResponse, problemResponse } from './builders';
 import { denyLocalStorage, stubFetch, stubFetchNetworkFailure } from './helpers';
+import type { ListDto } from './builders';
 import { loadYourLists } from '../src/lib/your-lists';
 
-const { params } = vi.hoisted(() => ({ params: { listId: 'list-id-under-test' } }));
-vi.mock('$app/state', () => ({ page: { params } }));
+const LOADS_FOR_TWO_LISTS = 2;
+vi.mock('$app/state', async () => import('./pageState.svelte'));
 
 describe('list page', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    page.params.listId = 'list-id-under-test';
+  });
+
+  it('shows the other list when only the list ID changes', async () => {
+    const listA = aList({ title: aListTitle() });
+    const listB = aList({ title: aListTitle() });
+    const byId: Record<string, ListDto> = { 'list-a': listA, 'list-b': listB };
+    const mock = stubFetch((request) => {
+      const id = new URL(request.url).pathname.split('/').pop() ?? '';
+      return jsonResponse(HTTP_STATUS.ok, byId[id]);
+    });
+    page.params.listId = 'list-a';
+    render(ListPage);
+    expect(await screen.findByRole('heading', { level: 1, name: listA.title })).toBeTruthy();
+    page.params.listId = 'list-b';
+    flushSync();
+    expect(await screen.findByRole('heading', { level: 1, name: listB.title })).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 1, name: listA.title })).toBeNull();
+    expect(mock).toHaveBeenCalledTimes(LOADS_FOR_TWO_LISTS);
+  });
+
+  it('drops a slow response of the list the user already left', async () => {
+    const listA = aList({ title: aListTitle() });
+    const listB = aList({ title: aListTitle() });
+    let releaseA: () => void = () => undefined;
+    const aGate = new Promise<void>((resolve) => (releaseA = resolve));
+    stubFetch(async (request) => {
+      if (new URL(request.url).pathname.endsWith('list-a')) {
+        await aGate;
+        return jsonResponse(HTTP_STATUS.ok, listA);
+      }
+      return jsonResponse(HTTP_STATUS.ok, listB);
+    });
+    page.params.listId = 'list-a';
+    render(ListPage);
+    flushSync();
+    page.params.listId = 'list-b';
+    flushSync();
+    expect(await screen.findByRole('heading', { level: 1, name: listB.title })).toBeTruthy();
+    releaseA();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('heading', { level: 1, name: listA.title })).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: listB.title })).toBeTruthy();
+  });
 
   it('shows the title and the empty-list message for a loaded empty list', async () => {
     const list = aList();

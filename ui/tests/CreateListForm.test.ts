@@ -55,6 +55,35 @@ describe('CreateListForm', () => {
     expect(await request.clone().json()).toEqual({ title });
   });
 
+  it('keeps text typed while the request is in flight when it then succeeds', async () => {
+    const submitted = aListTitle();
+    const typedLater = aListTitle();
+    let respond: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (respond = resolve));
+    stubFetch(async () => {
+      await gate;
+      return jsonResponse(HTTP_STATUS.created, aList({ title: submitted }));
+    });
+    const { input, submit, onCreated } = setup();
+    await userEvent.type(input, submitted);
+    await submit();
+    await userEvent.clear(input);
+    await userEvent.type(input, typedLater);
+    respond();
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(input.value).toBe(typedLater);
+  });
+
+  it('clears the field when the submitted text is still there after success', async () => {
+    const submitted = aListTitle();
+    stubFetch(() => jsonResponse(HTTP_STATUS.created, aList({ title: submitted })));
+    const { input, submit, onCreated } = setup();
+    await userEvent.type(input, submitted);
+    await submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(input.value).toBe('');
+  });
+
   it('keeps the text and shows "title required" on 422 required', async () => {
     stubFetch(() =>
       problemResponse('validation-failed', HTTP_STATUS.unprocessable, {

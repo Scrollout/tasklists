@@ -7,3 +7,6 @@ messages/en-XA.json
 package-lock.json
 playwright-report/
 test-results/
+project.inlang/.lix/
+project.inlang/README.md
+project.inlang/.meta.json

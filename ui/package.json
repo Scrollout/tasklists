@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.22.1 <25"
   },
   "scripts": {
     "generate": "node scripts/pseudo-locale.ts && paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide && node scripts/generate-limits.ts && openapi-typescript ../openapi/openapi.yaml -o src/lib/generated/api.d.ts",
