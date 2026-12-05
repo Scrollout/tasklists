@@ -62,7 +62,9 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
      - same fingerprint → return the stored response (status and JSON body). The body is kept
        in a `jsonb` column, so a replay is the same JSON value, not the same bytes: key order
        and whitespace may differ;
-     - different fingerprint → `422` `idempotency-key-reused`.
+     - different fingerprint → `422` `idempotency-key-reused`. The fingerprint covers method,
+       path, body, and the `If-Match` value when present, so a status change under another
+       version is a different request.
   4. If the request is rejected (`404`, `409`, `412`, `422`) or the transaction fails (`503`):
      the transaction rolls back, the key row with it, so a retry with the same key runs again.
      Only successful responses are stored.

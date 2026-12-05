@@ -139,7 +139,7 @@ Index: `UNIQUE (list_id, position)`; serves the list read (ordered by position) 
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `key` | `uuid` | `PRIMARY KEY` |
-| `fingerprint` | `bytea` | `NOT NULL`; SHA-256 of method, path, and body |
+| `fingerprint` | `bytea` | `NOT NULL`; SHA-256 of method, path, body, and `If-Match` when present |
 | `response_status` | `smallint` | `NOT NULL` |
 | `response_body` | `jsonb` | `NOT NULL` |
 | `created_at` | `timestamptz` | `NOT NULL` |

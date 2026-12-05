@@ -393,6 +393,28 @@ async fn replay_after_a_lost_response_returns_the_same_200() {
     assert_eq!(fx.read(&task).await["version"], next(&task["version"]));
 }
 
+/// Research R3: the same key and body under a different `If-Match` is a different request.
+#[tokio::test]
+async fn same_key_with_a_different_if_match_is_422_key_reused() {
+    let fx = Fixture::new(4021).await;
+    let task = fx.task().await;
+    let idempotency_key = key(&fx.injected);
+    let send = |version: &Value| {
+        fx.put(&fx.status_url(&task), DONE)
+            .header("idempotency-key", &idempotency_key)
+            .header("if-match", if_match(version))
+            .send()
+    };
+    assert_eq!(send(&task["version"]).await.unwrap().status(), 200);
+    let other_version = next(&next(&task["version"]));
+    let reused = send(&other_version).await.unwrap();
+    assert_eq!(reused.status(), 422);
+    assert_eq!(
+        problem(reused).await["type"],
+        problem_types::IDEMPOTENCY_KEY_REUSED.uri
+    );
+}
+
 #[tokio::test]
 async fn us2_06_database_stopped_is_503_with_retry_after() {
     let postgres = start_migrated_postgres().await;

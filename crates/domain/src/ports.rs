@@ -32,13 +32,15 @@ pub trait TaskIdGenerator: Send + Sync {
 // Task list repository (data-model.md, Ports; research R2, R3)
 // ---------------------------------------------------------------------------------------------
 
-/// What identifies "the same request" for an idempotency key: method, path, and body bytes.
-/// The repository stores a hash of it (research R3).
+/// What identifies "the same request" for an idempotency key: method, path, body bytes, and the
+/// `If-Match` value when the request has one. The repository stores a hash of it (research R3).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RequestFingerprint {
     pub method: String,
     pub path: String,
     pub body: Vec<u8>,
+    /// The raw `If-Match` header value: a status change under another version is another request.
+    pub if_match: Option<String>,
 }
 
 /// Idempotency data carried by every write (FR-015).

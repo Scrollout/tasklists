@@ -528,6 +528,7 @@ pub fn a_fingerprint() -> RequestFingerprint {
         method: "POST".to_owned(),
         path: format!("/test/{n}"),
         body: format!("{{\"n\":{n}}}").into_bytes(),
+        if_match: None,
     }
 }
 

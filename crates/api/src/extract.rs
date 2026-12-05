@@ -95,6 +95,12 @@ where
         let key = idempotency_key(request.headers())?;
         let method = request.method().as_str().to_owned();
         let path = request.uri().path().to_owned();
+        // Any write carries it into the fingerprint; create-list and add-task have no
+        // `If-Match`, so their fingerprints stay as before unless a client sends one.
+        let if_match = request
+            .headers()
+            .get(header::IF_MATCH)
+            .map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned());
         let bytes = Bytes::from_request(request, state)
             .await
             .map_err(|rejection| {
@@ -121,6 +127,7 @@ where
                 method,
                 path,
                 body: bytes.to_vec(),
+                if_match,
             },
         })
     }

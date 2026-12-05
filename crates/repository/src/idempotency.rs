@@ -21,14 +21,18 @@ pub(crate) enum Claim {
     Reused,
 }
 
-/// SHA-256 over the length-prefixed method, path, and body.
+/// SHA-256 over the length-prefixed method, path, body, and `If-Match` (when present).
 pub(crate) fn fingerprint_hash(fingerprint: &RequestFingerprint) -> [u8; 32] {
     let mut hasher = Sha256::new();
+    let if_match = fingerprint.if_match.as_deref().map(str::as_bytes);
     for part in [
         fingerprint.method.as_bytes(),
         fingerprint.path.as_bytes(),
         &fingerprint.body,
-    ] {
+    ]
+    .into_iter()
+    .chain(if_match)
+    {
         hasher.update((part.len() as u64).to_be_bytes());
         hasher.update(part);
     }
@@ -92,6 +96,7 @@ mod tests {
             method: method.to_owned(),
             path: path.to_owned(),
             body: body.to_vec(),
+            if_match: None,
         }
     }
 
@@ -101,5 +106,19 @@ mod tests {
         let b = fingerprint("POST", "/ab", b"c");
         assert_ne!(fingerprint_hash(&a), fingerprint_hash(&b));
         assert_eq!(fingerprint_hash(&a), fingerprint_hash(&a.clone()));
+    }
+
+    #[test]
+    fn fingerprint_covers_if_match() {
+        let without = fingerprint("PUT", "/a", b"b");
+        let with = |tag: &str| RequestFingerprint {
+            if_match: Some(tag.to_owned()),
+            ..without.clone()
+        };
+        assert_ne!(fingerprint_hash(&without), fingerprint_hash(&with("\"1\"")));
+        assert_ne!(
+            fingerprint_hash(&with("\"1\"")),
+            fingerprint_hash(&with("\"5\""))
+        );
     }
 }
