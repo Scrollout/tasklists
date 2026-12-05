@@ -5,10 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-pattern='\b(SELECT|INSERT|UPDATE|DELETE)\b'
+# HTTP method constants (e.g. `Method::DELETE`) are not SQL.
+pattern='(?<!Method::)\b(SELECT|INSERT|UPDATE|DELETE)\b'
 matches=$(git ls-files --cached --others --exclude-standard -- '*.rs' '*.ts' '*.svelte' \
     | grep -v -E '^(crates/repository/(queries|migrations|seeds|tests/queries)/|ui/src/lib/(generated|paraglide)/)' \
-    | xargs -r grep -n -E "$pattern" || true)
+    | xargs -r grep -n -P "$pattern" || true)
 
 if [[ -n "$matches" ]]; then
     echo "SQL keywords found outside crates/repository/{queries,migrations,seeds,tests/queries}:" >&2

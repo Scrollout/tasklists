@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use axum::extract::{MatchedPath, Request};
-use axum::http::{HeaderValue, header};
+use axum::http::{HeaderValue, Method, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use metrics_exporter_prometheus::{Matcher, PrometheusBuilder, PrometheusHandle};
@@ -58,7 +58,7 @@ pub fn metrics_handle() -> PrometheusHandle {
 /// Middleware: counts requests by method, route, and status, and records latency.
 pub async fn record_metrics(request: Request, next: Next) -> Response {
     let started = Instant::now();
-    let method = request.method().as_str().to_owned();
+    let method = method_label(request.method());
     let route = request
         .extensions()
         .get::<MatchedPath>()
@@ -72,6 +72,31 @@ pub async fn record_metrics(request: Request, next: Next) -> Response {
     response
 }
 
+/// Methods labeled by name; any other method is labeled `other`.
+const LABELED_METHODS: [Method; 9] = [
+    Method::GET,
+    Method::HEAD,
+    Method::POST,
+    Method::PUT,
+    Method::DELETE,
+    Method::PATCH,
+    Method::OPTIONS,
+    Method::CONNECT,
+    Method::TRACE,
+];
+/// Label for any method outside [`LABELED_METHODS`].
+const OTHER_METHOD: &str = "other";
+
+/// Label for a request method: the standard methods by name, any other method as `other`, so
+/// clients cannot create series without limit (Principle VII).
+fn method_label(method: &Method) -> String {
+    if LABELED_METHODS.contains(method) {
+        method.as_str().to_owned()
+    } else {
+        OTHER_METHOD.to_owned()
+    }
+}
+
 /// Resident set size from `/proc/self/status` (`VmRSS`, in KiB), if available.
 fn resident_memory_bytes() -> Option<f64> {
     let status = std::fs::read_to_string("/proc/self/status").ok()?;
@@ -82,7 +107,12 @@ fn resident_memory_bytes() -> Option<f64> {
 
 /// `GET /metrics` in the Prometheus text format.
 pub async fn metrics_endpoint() -> Response {
-    if let Some(bytes) = resident_memory_bytes() {
+    // File I/O stays off the async worker threads (Principle VII).
+    let resident = tokio::task::spawn_blocking(resident_memory_bytes)
+        .await
+        .ok()
+        .flatten();
+    if let Some(bytes) = resident {
         metrics::gauge!(RESIDENT_MEMORY).set(bytes);
     }
     let mut response = metrics_handle().render().into_response();
