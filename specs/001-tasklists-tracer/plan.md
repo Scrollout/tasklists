@@ -148,7 +148,8 @@ crates/
 │   │   ├── task_list.rs       # TaskList, MAX_TASKS, add_task, can_add
 │   │   ├── task.rs            # Task, TaskStatus, Version, change_status
 │   │   ├── ports.rs           # TaskListRepository, Clock, ListIdGenerator, TaskIdGenerator
-│   │   └── errors.rs
+│   │   ├── errors.rs
+│   │   └── testing.rs         # feature `testing`: test-data builders, proptest strategies
 │   └── tests/properties.rs    # proptest: I1–I9
 ├── features/                  # depends on domain only
 │   ├── src/
@@ -200,7 +201,7 @@ ui/
 │       ├── your-lists.ts      # localStorage rules (research R10)
 │       ├── graphemes.ts       # Intl.Segmenter counter
 │       └── submission.ts      # Idempotency-Key reuse rules (research R3)
-├── tests/                     # Vitest component and unit tests
+├── tests/                     # Vitest component and unit tests; builders.ts
 └── e2e/                       # Playwright: us1–us3, storage-failure, pseudo-locale, helpers
 
 tests/
