@@ -1,0 +1,62 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { getList, type Task } from '$lib/api/client';
+  import AddTaskForm from '$lib/components/AddTaskForm.svelte';
+  import Notice from '$lib/components/Notice.svelte';
+  import TaskItem from '$lib/components/TaskItem.svelte';
+  import { m } from '$lib/paraglide/messages.js';
+
+  type View =
+    | { kind: 'loading' }
+    | { kind: 'loaded'; title: string }
+    | { kind: 'not-found' }
+    | { kind: 'failed' };
+
+  let view = $state<View>({ kind: 'loading' });
+  let tasks = $state<Task[]>([]);
+  const ordered = $derived([...tasks].sort((a, b) => a.position - b.position));
+
+  async function load() {
+    view = { kind: 'loading' };
+    const result = await getList(page.params.listId ?? '');
+    if (result.kind === 'ok') {
+      tasks = result.data.tasks;
+      view = { kind: 'loaded', title: result.data.title };
+    } else if (result.kind === 'problem' && result.problem.slug === 'list-not-found') {
+      view = { kind: 'not-found' };
+    } else {
+      view = { kind: 'failed' };
+    }
+  }
+
+  onMount(load);
+</script>
+
+<svelte:head>
+  <title>{view.kind === 'loaded' ? `${view.title} - ${m.app_name()}` : m.app_name()}</title>
+</svelte:head>
+
+{#if view.kind === 'loading'}
+  <Notice>{m.loading()}</Notice>
+{:else if view.kind === 'not-found'}
+  <h1>{m.list_not_found()}</h1>
+  <p><a href={resolve('/')}>{m.create_new_list()}</a></p>
+{:else if view.kind === 'failed'}
+  <Notice>{m.loading_failed()}</Notice>
+  <button type="button" onclick={load}>{m.try_again()}</button>
+{:else}
+  <h1>{view.title}</h1>
+  <h2>{m.tasks_heading()}</h2>
+  {#if ordered.length === 0}
+    <p>{m.empty_list()}</p>
+  {:else}
+    <ol class="tasks">
+      {#each ordered as task (task.id)}
+        <TaskItem {task} />
+      {/each}
+    </ol>
+  {/if}
+  <AddTaskForm listId={page.params.listId ?? ''} onAdded={(task) => (tasks = [...tasks, task])} />
+{/if}

@@ -1,0 +1,80 @@
+import { render, screen, waitFor } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { HTTP_STATUS } from '../src/lib/problems';
+import { m } from '../src/lib/paraglide/messages.js';
+import ListPage from '../src/routes/lists/[listId]/+page.svelte';
+import { aList, aTask, aTaskTitle, jsonResponse, problemResponse } from './builders';
+import { stubFetch, stubFetchNetworkFailure } from './helpers';
+
+const { params } = vi.hoisted(() => ({ params: { listId: 'list-id-under-test' } }));
+vi.mock('$app/state', () => ({ page: { params } }));
+
+describe('list page', () => {
+  it('shows the title and the empty-list message for a loaded empty list', async () => {
+    const list = aList();
+    stubFetch(() => jsonResponse(HTTP_STATUS.ok, list));
+    render(ListPage);
+    expect(await screen.findByRole('heading', { level: 1, name: list.title })).toBeTruthy();
+    expect(screen.getByText(m.empty_list())).toBeTruthy();
+  });
+
+  it('shows tasks in position order with their status and no empty-list message', async () => {
+    const second = aTask({ title: aTaskTitle(), position: 2, status: 'done' });
+    const first = aTask({ title: aTaskTitle(), position: 1, status: 'open' });
+    stubFetch(() => jsonResponse(HTTP_STATUS.ok, aList({ tasks: [first, second] })));
+    render(ListPage);
+    const items = await screen.findAllByRole('listitem');
+    expect(items.map((item) => item.textContent)).toEqual([
+      expect.stringContaining(first.title),
+      expect.stringContaining(second.title),
+    ]);
+    expect(items[0].textContent).toContain(m.status_open());
+    expect(items[1].textContent).toContain(m.status_done());
+    expect(screen.queryByText(m.empty_list())).toBeNull();
+  });
+
+  it('shows list-not-found with a link home to create a new list', async () => {
+    stubFetch(() => problemResponse('list-not-found', HTTP_STATUS.notFound));
+    render(ListPage);
+    expect(await screen.findByText(m.list_not_found())).toBeTruthy();
+    const link = screen.getByRole('link', { name: m.create_new_list() });
+    expect(link.getAttribute('href')).toBe('/');
+    expect(screen.queryByText(m.empty_list())).toBeNull();
+  });
+
+  it('shows loading-failed with a retry button on 503, never the empty-list message', async () => {
+    stubFetch(() => problemResponse('storage-unavailable', HTTP_STATUS.serviceUnavailable));
+    render(ListPage);
+    expect(await screen.findByText(m.loading_failed())).toBeTruthy();
+    expect(screen.getByRole('button', { name: m.try_again() })).toBeTruthy();
+    expect(screen.queryByText(m.empty_list())).toBeNull();
+  });
+
+  it('shows loading-failed on a network failure and retries on request', async () => {
+    stubFetchNetworkFailure();
+    render(ListPage);
+    await screen.findByText(m.loading_failed());
+    const list = aList();
+    stubFetch(() => jsonResponse(HTTP_STATUS.ok, list));
+    await userEvent.click(screen.getByRole('button', { name: m.try_again() }));
+    expect(await screen.findByRole('heading', { level: 1, name: list.title })).toBeTruthy();
+    expect(screen.queryByText(m.loading_failed())).toBeNull();
+  });
+
+  it('appends an added task at the end and hides the empty-list message', async () => {
+    const list = aList();
+    const title = aTaskTitle();
+    stubFetch((request) =>
+      request.method === 'POST'
+        ? jsonResponse(HTTP_STATUS.created, aTask({ title, listId: list.id, position: 1 }))
+        : jsonResponse(HTTP_STATUS.ok, list),
+    );
+    render(ListPage);
+    await screen.findByText(m.empty_list());
+    await userEvent.type(screen.getByLabelText(m.task_title_label()), title);
+    await userEvent.click(screen.getByRole('button', { name: m.add_task_button() }));
+    await waitFor(() => expect(screen.getByRole('listitem').textContent).toContain(title));
+    expect(screen.queryByText(m.empty_list())).toBeNull();
+  });
+});

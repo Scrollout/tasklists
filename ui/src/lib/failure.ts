@@ -1,0 +1,35 @@
+import type { ApiResult } from '$lib/api/client';
+import { MAX_TASKS } from '$lib/generated/limits';
+import { m } from '$lib/paraglide/messages.js';
+
+const FALLBACK_WAIT_SECONDS = 1;
+
+/** User-facing message for a failed write (`titleMax` is the field's grapheme limit). */
+export function writeFailureMessage(
+  result: Exclude<ApiResult<unknown>, { kind: 'ok' }>,
+  titleMax: number,
+): string {
+  if (result.kind === 'network') return m.saving_failed();
+  const { problem } = result;
+  switch (problem.slug) {
+    case 'validation-failed': {
+      const error = problem.errors[0];
+      if (error?.code === 'required') return m.title_required();
+      if (error?.code === 'too-long') return m.title_too_long({ max: error.limit ?? titleMax });
+      if (error?.code === 'invalid-character') return m.title_invalid_character();
+      return m.request_rejected();
+    }
+    case 'payload-too-large':
+      return m.title_too_long({ max: titleMax });
+    case 'rate-limited':
+      return m.too_many_requests({ seconds: problem.retryAfterSeconds ?? FALLBACK_WAIT_SECONDS });
+    case 'list-full':
+      return m.list_full({ max: MAX_TASKS });
+    case 'list-not-found':
+      return m.list_not_found();
+    case 'storage-unavailable':
+      return m.saving_failed();
+    default:
+      return m.request_rejected();
+  }
+}

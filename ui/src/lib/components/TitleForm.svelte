@@ -1,0 +1,58 @@
+<script lang="ts" generics="T">
+  import type { ApiResult } from '$lib/api/client';
+  import { writeFailureMessage } from '$lib/failure';
+  import { countGraphemes } from '$lib/graphemes';
+  import { m } from '$lib/paraglide/messages.js';
+  import { Submission } from '$lib/submission';
+  import Notice from './Notice.svelte';
+
+  interface Props {
+    label: string;
+    buttonLabel: string;
+    max: number;
+    send: (title: string, idempotencyKey: string) => Promise<ApiResult<T>>;
+    onSuccess: (data: T) => void;
+  }
+
+  let { label, buttonLabel, max, send, onSuccess }: Props = $props();
+
+  const uid = $props.id();
+  const submission = new Submission();
+  let title = $state('');
+  let message = $state('');
+  let saving = $state(false);
+  const count = $derived(countGraphemes(title));
+
+  async function submit(event: SubmitEvent) {
+    event.preventDefault();
+    if (saving) return;
+    saving = true;
+    message = '';
+    const result = await send(title, submission.keyFor(title));
+    saving = false;
+    if (result.kind === 'ok') {
+      submission.succeeded();
+      title = '';
+      onSuccess(result.data);
+    } else {
+      message = writeFailureMessage(result, max);
+    }
+  }
+</script>
+
+<form onsubmit={submit} class="title-form">
+  <label for="{uid}-input">{label}</label>
+  <div class="row">
+    <input
+      id="{uid}-input"
+      type="text"
+      autocomplete="off"
+      bind:value={title}
+      aria-describedby={message ? `${uid}-counter ${uid}-message` : `${uid}-counter`}
+      aria-invalid={message ? 'true' : undefined}
+    />
+    <button type="submit" disabled={saving}>{saving ? m.saving() : buttonLabel}</button>
+  </div>
+  <p id="{uid}-counter" class="counter" class:over={count > max}>{m.counter({ count, max })}</p>
+  <Notice id="{uid}-message">{message}</Notice>
+</form>
