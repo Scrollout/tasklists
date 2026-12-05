@@ -145,3 +145,10 @@ fn task_mut_finds_only_tasks_of_the_list() {
     let other = a_task().build();
     assert!(list.task_mut(other.id()).is_none());
 }
+
+/// Pins the limit boundary without relying on a property test drawing exactly `MAX_TASKS`.
+#[test]
+fn a_list_takes_one_more_task_only_below_the_limit() {
+    assert!(TaskList::can_add(TaskList::MAX_TASKS - 1));
+    assert!(!TaskList::can_add(TaskList::MAX_TASKS));
+}
