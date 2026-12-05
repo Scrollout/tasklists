@@ -207,16 +207,16 @@ scenarios 1–6)
 
 ### Tests for User Story 3 (write first, confirm they fail) ⚠️
 
-- [ ] T106 [P] [US3] Write unit tests in `ui/tests/your-lists.test.ts` covering the data-model.md browser storage entry fields `id`, `title`, and `lastUsedAt` under key `tasklists.yourLists.v1`: insert or move to front; at most 50 entries, least recently used dropped; storage that throws, unparsable JSON, or invalid entries → unavailable, nothing written; no network calls
-- [ ] T107 [P] [US3] Write component tests in `ui/tests/YourLists.test.ts`: hidden with no entries or no storage; entries newest first; each links to `/lists/{id}`
-- [ ] T108 [P] [US3] Write E2E tests in `ui/e2e/us3.spec.ts`: one test per US3 scenario 1–6, named `us3_<NN>_<slug>`; scenario 4 uses a second browser context; scenario 6 uses `page.addInitScript` to make `localStorage` throw; every test runs the axe-core check
+- [X] T106 [P] [US3] Write unit tests in `ui/tests/your-lists.test.ts` covering the data-model.md browser storage entry fields `id`, `title`, and `lastUsedAt` under key `tasklists.yourLists.v1`: insert or move to front; at most 50 entries, least recently used dropped; storage that throws, unparsable JSON, or invalid entries → unavailable, nothing written; no network calls
+- [X] T107 [P] [US3] Write component tests in `ui/tests/YourLists.test.ts`: hidden with no entries or no storage; entries newest first; each links to `/lists/{id}`
+- [X] T108 [P] [US3] Write E2E tests in `ui/e2e/us3.spec.ts`: one test per US3 scenario 1–6, named `us3_<NN>_<slug>`; scenario 4 uses a second browser context; scenario 6 uses `page.addInitScript` to make `localStorage` throw; every test runs the axe-core check
 
 ### Implementation for User Story 3
 
-- [ ] T109 [US3] Implement `ui/src/lib/your-lists.ts` per research R10 and the data-model.md browser storage entry fields `id`, `title`, and `lastUsedAt` (makes `your-lists.test.ts` pass)
-- [ ] T110 [P] [US3] Implement `ui/src/lib/components/YourLists.svelte` (makes `YourLists.test.ts` pass) and add its messages to `ui/messages/en.json`
-- [ ] T111 [US3] Record lists in `ui/src/lib/components/CreateListForm.svelte` (after `201`) and `ui/src/routes/lists/[listId]/+page.svelte` (after `200`); show `YourLists` in `ui/src/routes/+page.svelte`
-- [ ] T112 [US3] Run `just e2e` for `ui/e2e/us3.spec.ts`; fix until all 6 scenarios pass and the US1 and US2 suites still pass
+- [X] T109 [US3] Implement `ui/src/lib/your-lists.ts` per research R10 and the data-model.md browser storage entry fields `id`, `title`, and `lastUsedAt` (makes `your-lists.test.ts` pass)
+- [X] T110 [P] [US3] Implement `ui/src/lib/components/YourLists.svelte` (makes `YourLists.test.ts` pass) and add its messages to `ui/messages/en.json`
+- [X] T111 [US3] Record lists in `ui/src/lib/components/CreateListForm.svelte` (after `201`) and `ui/src/routes/lists/[listId]/+page.svelte` (after `200`); show `YourLists` in `ui/src/routes/+page.svelte`
+- [X] T112 [US3] Run `just e2e` for `ui/e2e/us3.spec.ts`; fix until all 6 scenarios pass and the US1 and US2 suites still pass
 
 **Checkpoint**: All three stories pass their E2E suites
 
