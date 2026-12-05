@@ -1,16 +1,19 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HTTP_STATUS } from '../src/lib/problems';
 import { m } from '../src/lib/paraglide/messages.js';
 import ListPage from '../src/routes/lists/[listId]/+page.svelte';
 import { aList, aTask, aTaskTitle, jsonResponse, problemResponse } from './builders';
-import { stubFetch, stubFetchNetworkFailure } from './helpers';
+import { denyLocalStorage, stubFetch, stubFetchNetworkFailure } from './helpers';
+import { loadYourLists } from '../src/lib/your-lists';
 
 const { params } = vi.hoisted(() => ({ params: { listId: 'list-id-under-test' } }));
 vi.mock('$app/state', () => ({ page: { params } }));
 
 describe('list page', () => {
+  beforeEach(() => localStorage.clear());
+
   it('shows the title and the empty-list message for a loaded empty list', async () => {
     const list = aList();
     stubFetch(() => jsonResponse(HTTP_STATUS.ok, list));
@@ -105,5 +108,32 @@ describe('list page', () => {
     expect(items[0].textContent).toContain(m.status_done());
     expect(items[1].textContent).toContain(second.title);
     expect(items[1].textContent).toContain(m.status_open());
+  });
+  it('remembers an opened list in this browser (FR-025)', async () => {
+    const list = aList();
+    stubFetch(() => jsonResponse(HTTP_STATUS.ok, list));
+    render(ListPage);
+    await screen.findByRole('heading', { level: 1, name: list.title });
+    expect(loadYourLists()).toEqual([
+      { id: list.id, title: list.title, lastUsedAt: expect.any(String) },
+    ]);
+  });
+
+  it.each([
+    ['list-not-found', HTTP_STATUS.notFound, m.list_not_found],
+    ['storage-unavailable', HTTP_STATUS.serviceUnavailable, m.loading_failed],
+  ] as const)('remembers nothing when loading ends in %s', async (slug, status, message) => {
+    stubFetch(() => problemResponse(slug, status));
+    render(ListPage);
+    await screen.findByText(message());
+    expect(loadYourLists()).toEqual([]);
+  });
+
+  it('shows the list when the browser does not allow storage (FR-029)', async () => {
+    denyLocalStorage();
+    const list = aList();
+    stubFetch(() => jsonResponse(HTTP_STATUS.ok, list));
+    render(ListPage);
+    expect(await screen.findByRole('heading', { level: 1, name: list.title })).toBeTruthy();
   });
 });

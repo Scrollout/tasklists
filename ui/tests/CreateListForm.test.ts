@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import CreateListForm from '../src/lib/components/CreateListForm.svelte';
 import { LIST_TITLE_MAX_GRAPHEMES } from '../src/lib/generated/limits';
 import { HTTP_STATUS } from '../src/lib/problems';
@@ -12,7 +12,8 @@ import {
   jsonResponse,
   problemResponse,
 } from './builders';
-import { describedText, stubFetch, stubFetchNetworkFailure } from './helpers';
+import { denyLocalStorage, describedText, stubFetch, stubFetchNetworkFailure } from './helpers';
+import { loadYourLists } from '../src/lib/your-lists';
 
 const CALLS = 2;
 const SECONDS = 17;
@@ -27,6 +28,8 @@ function setup() {
 }
 
 describe('CreateListForm', () => {
+  beforeEach(() => localStorage.clear());
+
   it('shows a live counter against the generated limit', async () => {
     const { input } = setup();
     expect(describedText(input)).toContain(m.counter({ count: 0, max: LIST_TITLE_MAX_GRAPHEMES }));
@@ -151,5 +154,35 @@ describe('CreateListForm', () => {
     const keys = fetchMock.mock.calls.map(([r]) => (r as Request).headers.get('Idempotency-Key'));
     const [first, retry] = keys;
     expect(retry).toBe(first);
+  });
+  it('remembers the created list in this browser (FR-025)', async () => {
+    const list = aList();
+    stubFetch(() => jsonResponse(HTTP_STATUS.created, list));
+    const { input, submit, onCreated } = setup();
+    await userEvent.type(input, list.title);
+    await submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(list));
+    expect(loadYourLists()).toEqual([
+      { id: list.id, title: list.title, lastUsedAt: expect.any(String) },
+    ]);
+  });
+
+  it('remembers nothing when saving fails', async () => {
+    stubFetch(() => problemResponse('storage-unavailable', HTTP_STATUS.serviceUnavailable));
+    const { input, submit } = setup();
+    await userEvent.type(input, aListTitle());
+    await submit();
+    await screen.findByText(m.saving_failed());
+    expect(loadYourLists()).toEqual([]);
+  });
+
+  it('creates the list when the browser does not allow storage (FR-029)', async () => {
+    denyLocalStorage();
+    const list = aList();
+    stubFetch(() => jsonResponse(HTTP_STATUS.created, list));
+    const { input, submit, onCreated } = setup();
+    await userEvent.type(input, list.title);
+    await submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(list));
   });
 });

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '../../src/lib/paraglide/messages.js';
+import { YOUR_LISTS_STORAGE_KEY } from '../../src/lib/your-lists';
 import { overwriteGetLocale, isLocale } from '../../src/lib/paraglide/runtime.js';
 
 // `E2E_LANG=en-XA` runs the suite against the pseudo-locale (messages are read from the catalog).
@@ -63,4 +64,31 @@ export async function expectTaskStatus(
   await expect(taskItem(page, title).getByText(label, { exact: true })).toBeVisible();
   if (status === 'done') await expect(taskCheckbox(page, title)).toBeChecked();
   else await expect(taskCheckbox(page, title)).not.toBeChecked();
+}
+
+/** The "Your lists" section on the home page (US3). */
+export const yourLists = (page: Page): Locator =>
+  page.getByRole('region', { name: m.your_lists_heading() });
+
+/** The links in "Your lists", in the order shown. */
+export const yourListsLinks = (page: Page): Locator => yourLists(page).getByRole('link');
+
+/** Replaces this browser's remembered lists; the page must be open on the app's origin. */
+export async function seedYourLists(page: Page, entries: unknown[]): Promise<void> {
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+    YOUR_LISTS_STORAGE_KEY,
+    JSON.stringify(entries),
+  ] as const);
+}
+
+/** Makes every `localStorage` access throw, as when the browser blocks site data. */
+export async function blockSiteData(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      get() {
+        throw new DOMException('Site data is blocked', 'SecurityError');
+      },
+    });
+  });
 }

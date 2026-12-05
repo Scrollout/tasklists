@@ -140,3 +140,34 @@ export function blankProblemResponse(status: number): Response {
 export function bareResponse(status: number): Response {
   return new Response('error', { status, headers: { 'Content-Type': 'text/html' } });
 }
+
+/** Milliseconds between two consecutive instants from {@link instantAt}. */
+const MS_PER_STEP = 60_000;
+
+/** A fixed instant, `step` minutes after the Unix epoch: tests never read the clock. */
+export function instantAt(step: number): Date {
+  return new Date(step * MS_PER_STEP);
+}
+
+export interface RememberedListDto {
+  id: string;
+  title: string;
+  lastUsedAt: string;
+}
+
+/** A "Your lists" entry as stored in the browser (data-model.md, browser storage). */
+export function aRememberedList(overrides: Partial<RememberedListDto> = {}): RememberedListDto {
+  return {
+    id: randomUUID(),
+    title: aListTitle(),
+    lastUsedAt: instantAt(0).toISOString(),
+    ...overrides,
+  };
+}
+
+/** `count` entries, most recent first, with distinct `lastUsedAt` values. */
+export function rememberedLists(count: number): RememberedListDto[] {
+  return Array.from({ length: count }, (_, index) =>
+    aRememberedList({ lastUsedAt: instantAt(count - index).toISOString() }),
+  );
+}

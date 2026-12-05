@@ -52,3 +52,17 @@ export function withOneCharacterChanged(id: string): string {
   const replacement = last === '0' ? '1' : '0';
   return id.slice(0, -1) + replacement;
 }
+
+/** Milliseconds between two consecutive `lastUsedAt` values in {@link rememberedLists}. */
+const MS_PER_STEP = 60_000;
+
+/** `count` "Your lists" entries for lists that need not exist, most recent first. */
+export function rememberedLists(
+  count: number,
+): { id: string; title: string; lastUsedAt: string }[] {
+  return Array.from({ length: count }, (_, index) => ({
+    id: randomUUID(),
+    title: aListTitle(),
+    lastUsedAt: new Date((count - index) * MS_PER_STEP).toISOString(),
+  }));
+}
