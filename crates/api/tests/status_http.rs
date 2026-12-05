@@ -212,6 +212,19 @@ async fn us2_05_changed_and_changed_back_is_still_412() {
     assert_eq!(fx.read(&task).await["status"], OPEN);
 }
 
+/// `Version::MAX` is a valid `If-Match` (not `400`); a task far below it reads as stale.
+#[tokio::test]
+async fn largest_version_in_if_match_is_412_not_400() {
+    let fx = Fixture::new(4014).await;
+    let task = fx.task().await;
+    let response = fx.set(&task, DONE, &json!(Version::MAX.get())).await;
+    assert_eq!(response.status(), 412);
+    let body = problem(response).await;
+    assert_eq!(body["type"], problem_types::TASK_CHANGED.uri);
+    assert_eq!(body["currentTask"], task);
+    assert_eq!(fx.read(&task).await, task);
+}
+
 #[tokio::test]
 async fn missing_if_match_is_428() {
     let fx = Fixture::new(4005).await;

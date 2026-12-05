@@ -154,6 +154,7 @@ fn next_version_is_one_more_and_never_wraps() {
 #[test]
 fn version_range_matches_storage() {
     assert_eq!(i32::try_from(Version::MAX.get()), Ok(i32::MAX));
+    assert_eq!(Version::new(Version::MAX.get()), Ok(Version::MAX));
     assert_eq!(Version::new(0), Err(InvalidVersion));
     assert_eq!(Version::new(Version::MAX.get() + 1), Err(InvalidVersion));
     assert_eq!(Version::new(u32::MAX), Err(InvalidVersion));
