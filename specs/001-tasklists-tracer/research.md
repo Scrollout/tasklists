@@ -59,7 +59,9 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
   2. If the insert succeeds: apply the change and save the response, then commit.
   3. If the key exists: wait for the other transaction (the unique index blocks until it
      commits or rolls back), then:
-     - same fingerprint → return the stored response;
+     - same fingerprint → return the stored response (status and JSON body). The body is kept
+       in a `jsonb` column, so a replay is the same JSON value, not the same bytes: key order
+       and whitespace may differ;
      - different fingerprint → `422` `idempotency-key-reused`.
   4. If the request is rejected (`404`, `409`, `412`, `422`) or the transaction fails (`503`):
      the transaction rolls back, the key row with it, so a retry with the same key runs again.
@@ -105,8 +107,11 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
 
 - **Decision**: In-process sliding-window log in the API layer.
   - Key: client network address. By default the socket peer address; if
-    `RATE_LIMIT_CLIENT_IP_HEADER` is set (e.g. `X-Forwarded-For`), the first address in that
-    header. Unset in production compose; set only in the load-test profile.
+    `RATE_LIMIT_CLIENT_IP_HEADER` is set (e.g. `X-Forwarded-For`), the last entry in that
+    header, the one the trusted proxy appended, if it parses as an IP address; otherwise the
+    socket peer. Entries to its left come from the client and are ignored, so a client cannot
+    pick a fresh bucket or grow the key table with long values. Unset in production compose;
+    set only in the `test` and `perf` profiles.
   - Per key: a ring buffer of the timestamps of the last 30 accepted writes.
     Accept if fewer than 30 fall inside the last 60 seconds.
   - On reject: `429`, `Retry-After: <seconds>`, problem type `rate-limited` with
@@ -210,7 +215,9 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
   - The API process serves the UI build (`tower-http` `ServeDir`) with precompressed Brotli and
     gzip files produced at build time, and falls back to `index.html` for unknown non-API paths.
   - Hashed assets under `/_app/immutable/` → `Cache-Control: public, max-age=31536000,
-    immutable`; `index.html` → `no-cache`.
+    immutable`; `index.html` → `no-cache`. A missing hashed asset (e.g. requested by a stale
+    page after a redeploy) → `404`, never the `index.html` fallback, so no HTML is cached as
+    immutable.
   - API client: types from `openapi-typescript`, calls via `openapi-fetch`.
   - Limits: a constants module generated from `openapi.yaml` at build time
     (`ui/src/lib/generated/limits.ts`).
@@ -223,6 +230,8 @@ The stack itself is fixed by the constitution (v3.3.3); entries below only decid
     timeout (`408`) → body limit (`413`) → cache headers → metrics → routes. Security headers
     are outermost so every response carries them, including `413` and `408` produced by inner
     layers (supersedes the order in task T037).
+  - The trace span records the matched route template (e.g. `/api/v1/lists/{listId}`), not the
+    request path: list IDs act as access secrets and stay out of logs.
   - Accessibility: native form controls; task status as a labeled checkbox; errors linked with
     `aria-describedby`; notices in an `aria-live="polite"` region.
 - **Rationale**: one origin, no CORS, no server rendering at runtime (Principle X), small

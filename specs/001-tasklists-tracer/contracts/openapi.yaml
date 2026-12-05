@@ -7,7 +7,8 @@ info:
     Design notes: specs/001-tasklists-tracer/research.md (R1–R8).
 
     - All write requests require an `Idempotency-Key` header (UUID). A repeated key with the same
-      request replays the stored response; a repeated key with a different request returns
+      request replays the stored response (the same JSON value; key order and whitespace may
+      differ); a repeated key with a different request returns
       `422 idempotency-key-reused`. Only successful responses are stored.
     - Title limits count grapheme clusters (characters as users see them), stated as
       `x-max-graphemes`. `maxLength` is not used because JSON Schema counts code points.
