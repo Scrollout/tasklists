@@ -136,8 +136,8 @@ impl PgTaskListRepository {
             Claim::New => {}
         }
         // Rejections return early; dropping the transaction rolls back the key row.
-        // A version with no successor, or one the column cannot hold, is never the stored
-        // version: the compare-and-set fails and the change is stale.
+        // Every `Version` fits the `integer` column. Only `Version::MAX` has no successor: it
+        // skips the update, and the change reads as stale (or not found) below.
         let versions = change.expected.next().and_then(|next| {
             Some((
                 rows::version_column(change.expected).ok()?,

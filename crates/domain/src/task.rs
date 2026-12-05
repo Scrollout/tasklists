@@ -50,8 +50,7 @@ impl Version {
     /// The largest version: the largest value storage holds (`i32::MAX`, a PostgreSQL
     /// `integer`). Mirrored in OpenAPI `maximum` of `Task.version` and in the `If-Match`
     /// pattern.
-    pub const MAX: Self =
-        Self(NonZeroU32::new(i32::MAX.unsigned_abs()).expect("i32::MAX is positive"));
+    pub const MAX: Self = Self(NonZeroU32::MIN.saturating_add(i32::MAX.unsigned_abs() - 1));
 
     /// A version from a positive integer.
     ///
