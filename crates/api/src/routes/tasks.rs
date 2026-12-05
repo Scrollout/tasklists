@@ -1,7 +1,7 @@
 //! `POST /api/v1/lists/{listId}/tasks` (FR-005 to FR-008, FR-012, FR-013, FR-015, FR-016,
 //! FR-023) and `PUT /api/v1/lists/{listId}/tasks/{taskId}/status` (FR-017 to FR-020).
 
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use domain::ports::ResponseEncoder;
@@ -15,14 +15,14 @@ use crate::app::AppState;
 use crate::dto::{
     ChangedTaskEncoder, CreatedTaskEncoder, StatusRequest, TaskDto, TitleRequest, task_location,
 };
-use crate::extract::{Write, if_match_version};
+use crate::extract::{PathIds, Write, if_match_version};
 use crate::problem::Problem;
 use crate::problem_types;
 use crate::routes::{json_response, malformed_id, replay, title_problem};
 
 pub async fn add(
     State(state): State<AppState>,
-    Path(list_id): Path<String>,
+    PathIds(list_id): PathIds<String>,
     write: Write<TitleRequest>,
 ) -> Response {
     let Ok(list_id) = ListId::parse(&list_id) else {
@@ -68,7 +68,7 @@ pub async fn add(
 
 pub async fn set_status(
     State(state): State<AppState>,
-    Path((list_id, task_id)): Path<(String, String)>,
+    PathIds((list_id, task_id)): PathIds<(String, String)>,
     headers: HeaderMap,
     write: Write<StatusRequest>,
 ) -> Response {

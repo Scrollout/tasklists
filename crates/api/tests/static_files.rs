@@ -122,3 +122,60 @@ async fn unknown_api_path_is_a_404_problem() {
         assert_eq!(body["type"], problem_types::NOT_FOUND.uri);
     }
 }
+
+#[tokio::test]
+async fn paths_the_file_system_rejects_fall_back_like_any_unknown_path() {
+    // A segment over 255 bytes, a NUL byte, and a path over 4 KiB make the file system fail;
+    // each is "not found" and gets the SPA fallback (R9), never a 500.
+    let (server, _dir) = server().await;
+    let long_segment = format!("/{}", "a".repeat(300));
+    let long_path = format!("/{}", "a/".repeat(2500));
+    for (method, path) in [
+        ("GET", long_segment.as_str()),
+        ("HEAD", "/%00"),
+        ("GET", "/%00"),
+        ("GET", long_path.as_str()),
+    ] {
+        let response = client()
+            .request(method.parse().unwrap(), server.url(path))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200, "{method} {}", &path[..4]);
+        assert_eq!(response.headers()["cache-control"], "no-cache");
+        assert_security_headers(&response);
+    }
+    let missing_asset = format!("/_app/immutable/{}", "a".repeat(300));
+    let response = client()
+        .get(server.url(&missing_asset))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 404);
+}
+
+#[tokio::test]
+async fn static_responses_vary_on_accept_encoding() {
+    let (server, _dir) = server().await;
+    for path in ["/", &format!("/{ASSET}"), "/lists/unknown"] {
+        for encoding in [None, Some("br")] {
+            let mut request = client().get(server.url(path));
+            if let Some(encoding) = encoding {
+                request = request.header("accept-encoding", encoding);
+            }
+            let response = request.send().await.unwrap();
+            assert_eq!(response.status(), 200, "{path}");
+            let vary = response
+                .headers()
+                .get_all("vary")
+                .iter()
+                .map(|value| value.to_str().unwrap().to_ascii_lowercase())
+                .collect::<Vec<_>>()
+                .join(",");
+            assert!(
+                vary.contains("accept-encoding"),
+                "{path} {encoding:?}: {vary}"
+            );
+        }
+    }
+}

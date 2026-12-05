@@ -303,3 +303,33 @@ async fn client_ip_header_that_is_not_an_address_falls_back_to_the_peer() {
     let statuses = statuses_with_forwarded_for(3004, |n| format!("client-{n}")).await;
     assert!(only_the_last_is_limited(&statuses), "{statuses:?}");
 }
+
+#[tokio::test]
+async fn client_ip_header_uses_the_last_header_line() {
+    // A proxy that appends its own `X-Forwarded-For` line leaves the client's line first; the
+    // client varying its line gets no fresh bucket.
+    let dir = empty_static_dir();
+    let injected = Injected::seeded(3005);
+    let config = test_config(
+        common::UNREACHABLE_DATABASE_URL,
+        dir.path(),
+        &[("RATE_LIMIT_CLIENT_IP_HEADER", "X-Forwarded-For")],
+    );
+    let max = config.rate_limit_max_changes;
+    let server = TestServer::start(state(config, &injected)).await;
+    let http = client();
+    let mut statuses = Vec::new();
+    for n in 0..=max {
+        let response = http
+            .post(server.url("/api/v1/lists"))
+            .header("x-forwarded-for", format!("203.0.113.{n}"))
+            .header("x-forwarded-for", "10.3.0.1")
+            .header("idempotency-key", key(&injected))
+            .json(&json!({ "title": a_blank_title() }))
+            .send()
+            .await
+            .unwrap();
+        statuses.push(response.status().as_u16());
+    }
+    assert!(only_the_last_is_limited(&statuses), "{statuses:?}");
+}

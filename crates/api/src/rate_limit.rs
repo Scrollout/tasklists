@@ -180,7 +180,7 @@ fn ceil_seconds(duration: time::Duration) -> u64 {
 /// Entries to the left come from the client and are ignored.
 fn client_address(request: &Request, header: Option<&str>) -> String {
     if let Some(address) = header
-        .and_then(|name| request.headers().get(name))
+        .and_then(|name| request.headers().get_all(name).iter().next_back())
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.rsplit(',').next())
         .and_then(|last| last.trim().parse::<IpAddr>().ok())

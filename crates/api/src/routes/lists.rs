@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::{HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use domain::ListId;
@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::app::AppState;
 use crate::dto::{CreatedListEncoder, TaskListDto, TitleRequest, list_location, to_json};
-use crate::extract::Write;
+use crate::extract::{PathIds, Write};
 use crate::problem::Problem;
 use crate::problem_types;
 use crate::routes::{json_response, malformed_id, replay, title_problem};
@@ -54,7 +54,7 @@ pub async fn create(State(state): State<AppState>, write: Write<TitleRequest>) -
     }
 }
 
-pub async fn get(State(state): State<AppState>, Path(list_id): Path<String>) -> Response {
+pub async fn get(State(state): State<AppState>, PathIds(list_id): PathIds<String>) -> Response {
     let Ok(list_id) = ListId::parse(&list_id) else {
         return malformed_id("listId").into_response();
     };

@@ -2,7 +2,8 @@
 //! fields rejected, and the request fingerprint (research R3, R4).
 
 use axum::body::Bytes;
-use axum::extract::{FromRequest, Request};
+use axum::extract::rejection::PathRejection;
+use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::{HeaderMap, StatusCode, header};
 use domain::ports::RequestFingerprint;
 use domain::{IdempotencyKey, Version};
@@ -104,9 +105,15 @@ where
                         .with_detail(rejection.body_text())
                 }
             })?;
-        let body = serde_json::from_slice(&bytes).map_err(|error| {
-            Problem::new(&problem_types::MALFORMED_REQUEST).with_detail(error.to_string())
-        })?;
+        let malformed =
+            |detail: String| Problem::new(&problem_types::MALFORMED_REQUEST).with_detail(detail);
+        // The contract requires an object; serde would also accept a sequence for a struct.
+        let value: serde_json::Value =
+            serde_json::from_slice(&bytes).map_err(|error| malformed(error.to_string()))?;
+        if !value.is_object() {
+            return Err(malformed("the body must be a JSON object".to_owned()));
+        }
+        let body = serde_json::from_value(value).map_err(|error| malformed(error.to_string()))?;
         Ok(Self {
             key,
             body,
@@ -116,5 +123,31 @@ where
                 body: bytes.to_vec(),
             },
         })
+    }
+}
+
+/// Path parameters as text. A rejection (e.g. a non-UTF-8 ID such as `%FF`) is the same
+/// `malformed-request` problem as an ID that is not a UUID.
+#[derive(Debug)]
+pub struct PathIds<T>(pub T);
+
+impl<T, S> FromRequestParts<S> for PathIds<T>
+where
+    T: DeserializeOwned + Send,
+    S: Send + Sync,
+{
+    type Rejection = Problem;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &S,
+    ) -> Result<Self, Self::Rejection> {
+        axum::extract::Path::<T>::from_request_parts(parts, state)
+            .await
+            .map(|axum::extract::Path(ids)| Self(ids))
+            .map_err(|_: PathRejection| {
+                Problem::new(&problem_types::MALFORMED_REQUEST)
+                    .with_detail("path parameters must be UUIDs")
+            })
     }
 }
