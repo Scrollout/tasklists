@@ -86,6 +86,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TaskList'
+          links:
+            SetListedTaskStatus:
+              operationId: setTaskStatus
+              description: Change the status of a listed task, based on its listed version.
+              parameters:
+                listId: '$response.body#/id'
+                taskId: '$response.body#/tasks/0/id'
+                If-Match: '"{$response.body#/tasks/0/version}"'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -122,6 +130,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Task'
+          links:
+            SetNewTaskStatus:
+              operationId: setTaskStatus
+              description: Change the status of the new task, based on its version.
+              parameters:
+                listId: '$response.body#/listId'
+                taskId: '$response.body#/id'
+                If-Match: '"{$response.body#/version}"'
+            GetListWithNewTask:
+              operationId: getList
+              description: Load the list that holds the new task.
+              parameters:
+                listId: '$response.body#/listId'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -178,6 +199,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Task'
+          links:
+            SetTaskStatusAgain:
+              operationId: setTaskStatus
+              description: Change the status again, based on the version the change returned.
+              parameters:
+                listId: '$response.body#/listId'
+                taskId: '$response.body#/id'
+                If-Match: '"{$response.body#/version}"'
+            GetListAfterStatusChange:
+              operationId: getList
+              description: Load the list to read the state after the change.
+              parameters:
+                listId: '$response.body#/listId'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
