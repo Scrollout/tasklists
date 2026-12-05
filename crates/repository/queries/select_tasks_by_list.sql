@@ -1,0 +1,12 @@
+SELECT
+    id,
+    list_id,
+    position,
+    title,
+    status,
+    version,
+    created_at,
+    updated_at
+FROM tasks
+WHERE list_id = $1
+ORDER BY position

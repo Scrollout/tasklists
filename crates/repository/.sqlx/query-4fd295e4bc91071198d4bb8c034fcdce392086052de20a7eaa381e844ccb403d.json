@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "-- Expiry sweep (research R3): $1 is the cutoff computed from the injected clock, $2 the batch\n-- size. Uses the created_at index.\nDELETE FROM idempotency_keys\nWHERE key IN (\n    SELECT expired.key\n    FROM idempotency_keys AS expired\n    WHERE expired.created_at < $1\n    ORDER BY expired.created_at\n    LIMIT $2\n)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Timestamptz",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4fd295e4bc91071198d4bb8c034fcdce392086052de20a7eaa381e844ccb403d"
+}

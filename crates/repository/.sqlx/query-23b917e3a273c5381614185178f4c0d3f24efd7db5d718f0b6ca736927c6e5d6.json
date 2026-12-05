@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO task_lists (id, title, task_count, created_at)\nVALUES ($1, $2, 0, $3)\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "23b917e3a273c5381614185178f4c0d3f24efd7db5d718f0b6ca736927c6e5d6"
+}

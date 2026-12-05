@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE task_lists\nSET task_count = task_count + 1\nWHERE id = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "3c96529776f6f26fc38724353b3be6154d1310ca2fc8de48ae2fb847cd20158e"
+}

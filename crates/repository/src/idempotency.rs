@@ -1,0 +1,105 @@
+//! Idempotency keys (FR-015, research R3).
+//!
+//! The key row is claimed with `ON CONFLICT DO NOTHING` as the first statement of each write
+//! transaction. A concurrent claim of the same key waits on the unique index until the other
+//! transaction ends; then it replays the stored response (same fingerprint) or reports the key
+//! as reused (different fingerprint). Only successful responses are stored: rejected or failed
+//! requests roll back, key row included.
+
+use domain::IdempotencyKey;
+use domain::ports::{RequestFingerprint, StoredResponse, WriteRequest};
+use sha2::{Digest, Sha256};
+use sqlx::{PgConnection, postgres::PgQueryResult};
+
+/// Result of claiming a key.
+pub(crate) enum Claim {
+    /// First use: go ahead and store the response with [`complete`].
+    New,
+    /// Used before with the same request.
+    Replay(StoredResponse),
+    /// Used before with a different request.
+    Reused,
+}
+
+/// SHA-256 over the length-prefixed method, path, and body.
+pub(crate) fn fingerprint_hash(fingerprint: &RequestFingerprint) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    for part in [
+        fingerprint.method.as_bytes(),
+        fingerprint.path.as_bytes(),
+        &fingerprint.body,
+    ] {
+        hasher.update((part.len() as u64).to_be_bytes());
+        hasher.update(part);
+    }
+    hasher.finalize().into()
+}
+
+pub(crate) async fn claim(
+    connection: &mut PgConnection,
+    write: &WriteRequest,
+) -> Result<Claim, sqlx::Error> {
+    let hash = fingerprint_hash(&write.fingerprint);
+    let claimed: PgQueryResult = sqlx::query_file!(
+        "queries/insert_idempotency_key.sql",
+        write.key.as_uuid(),
+        &hash[..],
+        write.received_at.as_offset_date_time(),
+    )
+    .execute(&mut *connection)
+    .await?;
+    if claimed.rows_affected() == 1 {
+        return Ok(Claim::New);
+    }
+    let stored = sqlx::query_file!("queries/select_idempotency_key.sql", write.key.as_uuid())
+        .fetch_one(&mut *connection)
+        .await?;
+    if stored.fingerprint != hash {
+        return Ok(Claim::Reused);
+    }
+    let status = u16::try_from(stored.response_status)
+        .map_err(|error| sqlx::Error::Decode(Box::new(error)))?;
+    Ok(Claim::Replay(StoredResponse {
+        status,
+        body: stored.response_body,
+    }))
+}
+
+pub(crate) async fn complete(
+    connection: &mut PgConnection,
+    key: IdempotencyKey,
+    response: &StoredResponse,
+) -> Result<(), sqlx::Error> {
+    let status =
+        i16::try_from(response.status).map_err(|error| sqlx::Error::Encode(Box::new(error)))?;
+    sqlx::query_file!(
+        "queries/complete_idempotency_key.sql",
+        key.as_uuid(),
+        status,
+        response.body
+    )
+    .execute(connection)
+    .await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fingerprint(method: &str, path: &str, body: &[u8]) -> RequestFingerprint {
+        RequestFingerprint {
+            method: method.to_owned(),
+            path: path.to_owned(),
+            body: body.to_vec(),
+        }
+    }
+
+    #[test]
+    fn fingerprint_parts_cannot_shift() {
+        let a = fingerprint("POST", "/a", b"bc");
+        let b = fingerprint("POST", "/ab", b"c");
+        assert_ne!(fingerprint_hash(&a), fingerprint_hash(&b));
+        assert_eq!(fingerprint_hash(&a), fingerprint_hash(&a.clone()));
+    }
+}
