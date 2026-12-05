@@ -1,0 +1,44 @@
+[package]
+name = "api"
+version = "0.1.0"
+description = "HTTP adapter and composition root for Tasklists (binary: tasklists)."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "tasklists"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio", "query", "matched-path"] }
+domain = { path = "../domain" }
+features = { path = "../features" }
+metrics = "0.24"
+metrics-exporter-prometheus = { version = "0.17", default-features = false }
+repository = { path = "../repository" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+time = { version = "0.3", default-features = false, features = ["std", "formatting"] }
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "time", "io-util"] }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+tower-http = { version = "0.6", features = ["fs", "request-id", "trace", "timeout", "limit", "set-header", "util"] }
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "json", "env-filter", "std"] }
+uuid = { version = "1", default-features = false, features = ["std", "v4", "v7"] }
+
+[dev-dependencies]
+assert_cmd = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde_yaml = "0.9"
+tempfile = "3"
+testcontainers = "0.27"
+testcontainers-modules = { version = "0.15", features = ["postgres"] }
+testkit = { path = "../testkit" }
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt-multi-thread", "sync"] }
+
+[lints]
+workspace = true

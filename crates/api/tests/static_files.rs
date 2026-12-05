@@ -1,0 +1,104 @@
+//! Static UI serving (research R9): precompressed files, SPA fallback, cache and security
+//! headers on every response.
+
+mod common;
+
+use std::fs;
+
+use api::problem_types;
+use common::{Injected, TestServer, UNREACHABLE_DATABASE_URL, client, problem, state, test_config};
+
+const INDEX: &str = "<!doctype html><title>app</title>";
+const INDEX_BR: &[u8] = b"brotli-bytes";
+const INDEX_GZ: &[u8] = b"gzip-bytes";
+const ASSET: &str = "_app/immutable/entry/start.js";
+const ASSET_BODY: &str = "export {};";
+
+async fn server() -> (TestServer, tempfile::TempDir) {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(dir.path().join("index.html"), INDEX).unwrap();
+    fs::write(dir.path().join("index.html.br"), INDEX_BR).unwrap();
+    fs::write(dir.path().join("index.html.gz"), INDEX_GZ).unwrap();
+    let asset = dir.path().join(ASSET);
+    fs::create_dir_all(asset.parent().unwrap()).unwrap();
+    fs::write(&asset, ASSET_BODY).unwrap();
+    let config = test_config(UNREACHABLE_DATABASE_URL, dir.path(), &[]);
+    (
+        TestServer::start(state(config, &Injected::seeded(31))).await,
+        dir,
+    )
+}
+
+fn assert_security_headers(response: &reqwest::Response) {
+    let headers = response.headers();
+    assert!(
+        headers.contains_key("content-security-policy"),
+        "CSP on {}",
+        response.url()
+    );
+    assert_eq!(headers["x-content-type-options"], "nosniff");
+    assert!(headers.contains_key("referrer-policy"));
+}
+
+#[tokio::test]
+async fn precompressed_file_follows_accept_encoding() {
+    let (server, _dir) = server().await;
+    for (encoding, body) in [("br", INDEX_BR), ("gzip", INDEX_GZ)] {
+        let response = client()
+            .get(server.url("/"))
+            .header("accept-encoding", encoding)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200);
+        assert_eq!(response.headers()["content-encoding"], encoding);
+        assert_security_headers(&response);
+        assert_eq!(response.bytes().await.unwrap().as_ref(), body);
+    }
+    let plain = client().get(server.url("/")).send().await.unwrap();
+    assert_eq!(plain.text().await.unwrap(), INDEX);
+}
+
+#[tokio::test]
+async fn unknown_non_api_path_serves_index_without_caching() {
+    let (server, _dir) = server().await;
+    let response = client()
+        .get(server.url("/lists/3f2b8c1e-5d4a-4c7e-9b1f-2a6d8e0c4b19"))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers()["cache-control"], "no-cache");
+    assert_security_headers(&response);
+    assert_eq!(response.text().await.unwrap(), INDEX);
+}
+
+#[tokio::test]
+async fn immutable_assets_are_cached_for_a_year() {
+    let (server, _dir) = server().await;
+    let response = client()
+        .get(server.url(&format!("/{ASSET}")))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.headers()["cache-control"],
+        "public, max-age=31536000, immutable"
+    );
+    assert_security_headers(&response);
+    assert_eq!(response.text().await.unwrap(), ASSET_BODY);
+}
+
+#[tokio::test]
+async fn unknown_api_path_is_a_404_problem() {
+    let (server, _dir) = server().await;
+    for path in ["/api/v1/nothing", "/api/v2/lists", "/api"] {
+        let response = client().get(server.url(path)).send().await.unwrap();
+        assert_eq!(response.status(), 404, "{path}");
+        assert_security_headers(&response);
+        let body = problem(response).await;
+        assert_eq!(body["status"], 404);
+        assert_eq!(body["type"], problem_types::NOT_FOUND.uri);
+    }
+}
