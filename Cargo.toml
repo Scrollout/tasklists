@@ -1,0 +1,28 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/domain",
+    "crates/features",
+    "crates/repository",
+    "crates/api",
+    # Test support only (builders, generators, test clocks); not a layer (Principle IV).
+    "crates/testkit",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "LicenseRef-Proprietary"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+strip = true

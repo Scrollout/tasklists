@@ -1,0 +1,10 @@
+title = "tasklists gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local development placeholders, never real credentials"
+paths = [
+    '''\.env\.example$''',
+]
