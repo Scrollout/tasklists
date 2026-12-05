@@ -23,6 +23,17 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
   - UUIDv7 for lists: rejected; leaks creation time and may be counter-based (above).
   - UUIDv7 primary key plus a separate random slug: rejected; two IDs per list, more code, no gain.
   - Short random codes (e.g. 8 characters): rejected; 48 bits or less is guessable at scale.
+- **Decision on the list ID in the URL (T149, ASVS V14.2.1): accepted risk.** FR-021 puts the
+  list ID in the address, so it appears in the URL; no design change. Mitigations in force:
+  - Unguessable ID: UUIDv4 from the OS random source (above; `RandomListIds` in
+    `crates/api/src/system.rs`).
+  - Never sent as a referrer: `Referrer-Policy: no-referrer` on every response
+    (`REFERRER_POLICY` in `crates/api/src/app.rs`).
+  - Kept out of logs and metrics: the trace span and metric labels carry the route template,
+    never the path (`request_span`, `route_label` in `crates/api/src/telemetry.rs`; pinned by
+    `crates/api/tests/log_privacy.rs`).
+  - Residual risk: browser history, bookmarks, and a copied address expose the ID. That is the
+    sharing model of FR-021.
 - **Constitution impact**: complies with the v3.3.1 IDs standard: UUIDv7 by default, UUIDv4 for
   IDs that act as access secrets.
 
@@ -250,11 +261,20 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
   - CSP: SvelteKit `kit.csp` in `hash` mode, so inline bootstrap scripts carry hashes;
     no `unsafe-inline`.
   - Middleware order in `crates/api/src/app.rs`, outermost first: security headers (CSP,
-    `X-Content-Type-Options`, `Referrer-Policy`) → request ID → trace → metrics → problem
+    `X-Content-Type-Options`, `Referrer-Policy`, `Strict-Transport-Security`) → request ID → trace → metrics → problem
     bodies → timeout (`408`) → body limit (`413`) → cache headers → routes. Metrics sit outside
     the timeout and body limit, so `408` and `413` are counted. Security headers
     are outermost so every response carries them, including `413` and `408` produced by inner
     layers (supersedes the order in task T037).
+  - Header decisions (ASVS 5.0 L1, T143, T146, T148):
+    - `Strict-Transport-Security: max-age=31536000` on every response. Browsers ignore it over
+      plain HTTP (RFC 6797 section 8.1), so it is safe before TLS exists. No `includeSubDomains`
+      or `preload`: both commit domains the repository does not know; add them with the
+      deployment domain.
+    - `/api/` responses add `sandbox` to the CSP (`sandbox_api` in `app.rs`): opened directly in
+      a browser, they get an opaque origin and run no script. The UI's `fetch` calls are not
+      affected, because the sandbox applies to the response document.
+    - `text/html` (`static_files::html_charset`) and `/metrics` carry `charset=utf-8`.
   - The trace span records the matched route template (e.g. `/api/v1/lists/{listId}`), not the
     request path: list IDs act as access secrets and stay out of logs.
   - Accessibility: native form controls; task status as a labeled checkbox; errors linked with
@@ -316,6 +336,7 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
   |----------|---------|---------|
   | `DATABASE_URL` | (required) | PostgreSQL connection |
   | `LISTEN_ADDR` | `0.0.0.0:8080` | HTTP listener |
+  | `METRICS_ADDR` | `127.0.0.1:9090` | Internal listener for `/metrics`; compose sets `0.0.0.0:9090` (see R13) |
   | `STATIC_DIR` | `/app/ui` | UI build directory |
   | `DB_POOL_MAX` | `10` | Pool size |
   | `DB_ACQUIRE_TIMEOUT_MS` | `2000` | Pool wait before `503` |
@@ -348,6 +369,19 @@ The stack itself is fixed by the constitution (v3.3.4); entries below only decid
     - `db`: `postgres:18-alpine` as `user: "70:70"`, `cpus: 1`, `mem_limit: 256m`, tmpfs
       `/var/run/postgresql`, `shared_buffers=32MB`, `max_connections=20`, named volume at
       `/var/lib/postgresql` (PostgreSQL 18 image layout).
+  - Metrics: `/metrics` is served on a second listener (`METRICS_ADDR`, default
+    `127.0.0.1:9090`, `app::metrics_router`), never on the public listener, which answers `404`
+    (ASVS V8.2.1). Compose publishes only port 8080, so the metrics port is reachable only from
+    services on the compose network: the k6 container reads `process_resident_memory_bytes`
+    through `METRICS_URL`. Who may read it: the metrics scraper and operators on that network.
+    The endpoint has no authentication; in a deployment, keep the port off every public
+    route, load balancer, and published port. Compose sets `METRICS_ADDR` to
+    `0.0.0.0:9090` so other containers can scrape; outside a container the local-only default applies. The endpoint is not in `openapi.yaml`: it is not part of the client API.
+  - Database authentication: the `db` service starts with `POSTGRES_INITDB_ARGS=--auth=scram-sha-256`
+    and `-c password_encryption=scram-sha-256` (ASVS V11.4.1). `initdb` runs once, so an existing
+    `db-data` volume keeps its old `pg_hba.conf`: run `just down-clean` (drops the volume) to apply it.
+    The testcontainers PostgreSQL in `crates/*/tests/common` uses the `postgres` module defaults
+    (`trust` for the container's own network): it stays as is, because it holds no data.
   - Profiles: `dev` (one-shot `psql` seed loader), `test` and `perf` (set
     `RATE_LIMIT_CLIENT_IP_HEADER`; `perf` adds `k6`), `contract` (Schemathesis), `tlc` (TLA+
     checker). Profile services follow the same rules, each with its own CPU and memory limit.

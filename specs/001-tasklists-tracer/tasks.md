@@ -397,14 +397,14 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 **Purpose**: OWASP ASVS 5.0 Level 1 gaps from T123 (`checklists/asvs-l1.md`). Decision (2026-12-05): defer all of them to the deployment work; they do not block merging 001
 
 - [ ] T142 Terminate TLS in front of the API for every external-facing service, TLS 1.2 and 1.3 only, with publicly trusted certificates per ASVS V12.1.1, V12.2.1, V12.2.2 (deferred to deployment)
-- [ ] T143 Send `Strict-Transport-Security` with `max-age` ≥ 1 year on HTTPS responses, at the TLS terminator or in `crates/api/src/app.rs`, per ASVS V3.4.1 (deferred to deployment)
-- [ ] T144 Restrict `/metrics` to the metrics scraper (e.g. a separate internal port or a network rule), and document who may read it, per ASVS V8.2.1 (deferred to deployment)
-- [ ] T145 Require `scram-sha-256` password authentication for PostgreSQL in every deployed environment (e.g. `POSTGRES_INITDB_ARGS=--auth=scram-sha-256` and `password_encryption`), per ASVS V11.4.1 (deferred to deployment)
-- [ ] T146 Serve `text/html` and `/metrics` with `charset=utf-8` in `Content-Type`, per ASVS V4.1.1 (deferred to deployment)
-- [ ] T147 Add a test that `..` and encoded `%2e%2e` segments cannot read files outside the UI directory served by `crates/api/src/static_files.rs`, per ASVS V5.3.2 (deferred to deployment)
-- [ ] T148 Stop API responses rendering when opened directly: e.g. CSP `sandbox` on `/api/` responses or a `Sec-Fetch-Dest` check, per ASVS V3.2.1 (deferred to deployment)
-- [ ] T149 Record a decision on the list ID in the URL (FR-021, FR-022): accepted risk with the current mitigations (`Referrer-Policy: no-referrer`, paths kept out of logs), or a design change, per ASVS V14.2.1 (deferred to deployment)
-- [ ] T150 Document time frames for fixing vulnerable and updating outdated dependencies, and check `cargo-deny` and Trivy findings against them, per ASVS V15.1.1, V15.2.1 (deferred to deployment)
+- [X] T143 Send `Strict-Transport-Security` with `max-age` ≥ 1 year on HTTPS responses, at the TLS terminator or in `crates/api/src/app.rs`, per ASVS V3.4.1 (deferred to deployment)
+- [X] T144 Restrict `/metrics` to the metrics scraper (e.g. a separate internal port or a network rule), and document who may read it, per ASVS V8.2.1 (deferred to deployment)
+- [X] T145 Require `scram-sha-256` password authentication for PostgreSQL in every deployed environment (e.g. `POSTGRES_INITDB_ARGS=--auth=scram-sha-256` and `password_encryption`), per ASVS V11.4.1 (deferred to deployment)
+- [X] T146 Serve `text/html` and `/metrics` with `charset=utf-8` in `Content-Type`, per ASVS V4.1.1 (deferred to deployment)
+- [X] T147 Add a test that `..` and encoded `%2e%2e` segments cannot read files outside the UI directory served by `crates/api/src/static_files.rs`, per ASVS V5.3.2 (deferred to deployment)
+- [X] T148 Stop API responses rendering when opened directly: e.g. CSP `sandbox` on `/api/` responses or a `Sec-Fetch-Dest` check, per ASVS V3.2.1 (deferred to deployment)
+- [X] T149 Record a decision on the list ID in the URL (FR-021, FR-022): accepted risk with the current mitigations (`Referrer-Policy: no-referrer`, paths kept out of logs), or a design change, per ASVS V14.2.1 (deferred to deployment)
+- [X] T150 Document time frames for fixing vulnerable and updating outdated dependencies, and check `cargo-deny` and Trivy findings against them, per ASVS V15.1.1, V15.2.1 (deferred to deployment)
 - [X] T151 Upgrade `@sveltejs/kit` to 3.1.1 or later and delete the CVE-2026-128120 entry from `.trivyignore.yaml` before it expires on 2027-03-01; the ignore holds only while remote functions stay off in `ui/svelte.config.js` (deferred to deployment)
 - [ ] T152 Confirm the CI budget baseline end to end once the repository has a remote: a successful `main` run uploads the `perf-budgets` artifact, and the next pull request downloads it to `target/perf-baseline/summary.json` and logs the per-metric comparison from `scripts/compare-budgets.sh` (T118 was verified locally only) per Constitution VII (deferred to deployment)
 - [X] T153 Treat a claim that conflicts with an expired row the sweeper deletes in between as a new request: in `crates/repository/src/idempotency.rs`, read the stored row with `fetch_optional` and retry the claim once if it is gone, instead of `fetch_one` returning `RowNotFound` (503) per research R3 and code review of `idempotency.rs:~54` (deferred)
@@ -412,6 +412,7 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [X] T155 Decide and document the validation precedence in `crates/api/src/routes/tasks.rs`: the body is checked before `If-Match` and the path IDs, so a request with no `If-Match` and a bad body gets `400`, not `428`; record the order in research R4 and pin it in `crates/api/tests/status_http.rs` per code review of `routes/tasks.rs:~81` (deferred)
 - [X] T156 Reject a second `Idempotency-Key` header as `malformed-request` in `crates/api/src/extract.rs`, as a duplicate `If-Match` already is; today the extra header is ignored, per code review of `extract.rs:~33` (deferred)
 - [X] T157 Return a clear terminal problem (or document the limit) for a task at `Version::MAX`: it can never change status, and the compare-and-set in `crates/repository/src/pg_task_list_repository.rs` answers `412` `task-changed` with `currentTask` at the same version, so a client retries forever, per research R4 and code review of `pg_task_list_repository.rs:~143` (deferred)
+- [ ] T173 Check medium and low npm findings and dependency age against the `SECURITY.md` time frames, e.g. a Trivy report of every severity in `just lint` that fails only past each window, plus a monthly update routine (e.g. Dependabot, once decided), per ASVS V15.2.1
 
 ## Phase 11: SonarQube Findings
 

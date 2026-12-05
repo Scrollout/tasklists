@@ -2,13 +2,14 @@
 
 **Feature**: `001-tasklists-tracer` | **Standard**: OWASP ASVS 5.0.0, Level 1 (70 requirements)
 **Source**: `OWASP_Application_Security_Verification_Standard_5.0.0_en.flat.json` (release `v5.0.0_release`)
-**Checked**: 2026-12-05, on branch `001-tasklists-tracer`
+**Checked**: 2026-12-05, on branch `001-tasklists-tracer`; updated 2026-12-05 after T143–T150
 
 Status values:
 
 - **Met**: linked evidence in this repository proves it
 - **Not applicable**: the feature has no such function; the reason is given
-- **Gap**: not proven; each gap becomes a task before merge (all 12 are deferred to deployment: `tasks.md` Phase 10, T142–T150)
+- **Accepted risk**: not met as written; the decision and its mitigations are recorded in research
+- **Gap**: not proven; each gap has a task (`tasks.md`: T142 for TLS, T173 for V15.2.1)
 
 Paths are relative to the repository root.
 This file is a status table, not a requirements-quality checklist: it has no checkboxes.
@@ -17,9 +18,10 @@ This file is a status table, not a requirements-quality checklist: it has no che
 
 | Status | Count |
 |--------|-------|
-| Met | 18 |
+| Met | 25 |
 | Not applicable | 40 |
-| Gap | 12 |
+| Accepted risk | 1 |
+| Gap | 4 |
 
 ## V1 Encoding and Sanitization
 
@@ -47,10 +49,10 @@ This file is a status table, not a requirements-quality checklist: it has no che
 
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
-| V3.2.1 | Prevent rendering content in the wrong context | Gap | API responses carry `X-Content-Type-Options: nosniff` and a CSP, but no control from the list (`Sec-Fetch-*` checks, CSP `sandbox`, `Content-Disposition: attachment`) is in place for API responses opened directly; deferred to deployment → T148 |
+| V3.2.1 | Prevent rendering content in the wrong context | Met | `/api` responses add `sandbox` to the CSP (`sandbox_api`, `crates/api/src/app.rs:107`); test `api_responses_are_sandboxed_and_the_ui_is_not` (`crates/api/tests/static_files.rs:206`) → T148 |
 | V3.2.2 | Text rendered with safe functions | Met | Svelte text interpolation sets text nodes; `{@html}` is a lint error (`ui/eslint.config.js:22`, `just lint`) |
 | V3.3.1 | Cookies use `Secure` and a `__Host-`/`__Secure-` prefix | Not applicable | The application sets no cookies (no `Set-Cookie` in `crates/api/src/`); "Your lists" uses `localStorage` |
-| V3.4.1 | HSTS header, max-age ≥ 1 year | Gap | No `Strict-Transport-Security` header is set (`crates/api/src/app.rs:133`); TLS termination is not defined (see V12); deferred to deployment → T143 |
+| V3.4.1 | HSTS header, max-age ≥ 1 year | Met | `Strict-Transport-Security: max-age=31536000` on every response (`crates/api/src/app.rs:36`, `:191`); checked by `assert_security_headers` (`crates/api/tests/static_files.rs:34`); no `includeSubDomains` or `preload` until a domain exists → T143 |
 | V3.4.2 | CORS `Access-Control-Allow-Origin` fixed or allowlisted | Met | No CORS layer in the router (`crates/api/src/app.rs:117`); single origin by design (`specs/001-tasklists-tracer/research.md`, R9 rationale: "one origin, no CORS") |
 | V3.5.1 | Anti-forgery if CORS preflight is not relied on | Not applicable | The application relies on the CORS preflight; see V3.5.2 |
 | V3.5.2 | Sensitive calls cannot avoid a CORS preflight | Met | Every write requires the non-safelisted `Idempotency-Key` header (`crates/api/tests/lists_http.rs:120`, `crates/api/tests/status_http.rs:282`); status changes also require `If-Match` (`crates/api/tests/status_http.rs:229`); no CORS headers allow the preflight (V3.4.2) |
@@ -60,7 +62,7 @@ This file is a status table, not a requirements-quality checklist: it has no che
 
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
-| V4.1.1 | `Content-Type` matches content, with charset for text types | Gap | `index.html` is served as `text/html` and `/metrics` as `text/plain; version=0.0.4`, both without `charset`; JSON (`application/json`, `application/problem+json`) is UTF-8 by definition; deferred to deployment → T146 |
+| V4.1.1 | `Content-Type` matches content, with charset for text types | Met | HTML is `text/html; charset=utf-8` (`html_charset`, `crates/api/src/static_files.rs:126`), `/metrics` is `text/plain; version=0.0.4; charset=utf-8` (`crates/api/src/telemetry.rs:155`); JSON is UTF-8 by definition; tests `html_responses_declare_utf8` (`crates/api/tests/static_files.rs:192`), `the_metrics_listener_serves_only_metrics_as_utf8_text` (`crates/api/tests/metrics.rs:194`) → T146 |
 | V4.4.1 | WebSocket over TLS | Not applicable | No WebSockets; live updates are out of scope (spec, Assumptions) |
 
 ## V5 File Handling
@@ -70,7 +72,7 @@ This file is a status table, not a requirements-quality checklist: it has no che
 | V5.2.1 | Accept only files of a processable size | Not applicable | No file upload |
 | V5.2.2 | Validate uploaded file extension and content | Not applicable | No file upload |
 | V5.3.1 | Uploaded files not executed as server code | Not applicable | No file upload |
-| V5.3.2 | File paths from trusted data; no path traversal | Gap | Static files are served by `tower_http::services::ServeDir` from the request path (`crates/api/src/static_files.rs:21`); no test in the repository proves that `..` segments cannot leave the UI directory; deferred to deployment → T147 |
+| V5.3.2 | File paths from trusted data; no path traversal | Met | `ServeDir` serves from the request path (`crates/api/src/static_files.rs:21`); raw requests with `..`, `%2e%2e`, mixed case, `%2f`, backslash and `%5c` cannot leave the UI directory: `traversal_segments_cannot_read_outside_the_ui_directory` (`crates/api/tests/static_files.rs:242`) → T147 |
 
 ## V6 Authentication
 
@@ -106,7 +108,7 @@ This file is a status table, not a requirements-quality checklist: it has no che
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
 | V8.1.1 | Documented function- and data-level access rules | Met | `specs/001-tasklists-tracer/spec.md` FR-021 (anyone with a list's address may view and change it), FR-022 (random, unguessable address); `specs/001-tasklists-tracer/plan.md:65` |
-| V8.2.1 | Function-level access restricted to permitted consumers | Gap | `/metrics` (`crates/api/src/app.rs:111`) is served on the public port to anyone; no rule documents who may read it; deferred to deployment → T144 |
+| V8.2.1 | Function-level access restricted to permitted consumers | Met | `/metrics` is served only on the internal listener (`metrics_router`, `crates/api/src/app.rs:102`; `crates/api/src/server.rs:127`), default `127.0.0.1:9090` (`crates/api/src/config.rs:83`); compose publishes only 8080; the public port answers 404 (`the_public_listener_does_not_serve_metrics`, `crates/api/tests/metrics.rs:179`); research R13 states who may read it → T144 |
 | V8.2.2 | Data-level access restricted (IDOR, BOLA) | Met | Tasks are read and changed only together with their list ID (`crates/repository/queries/select_task.sql`, `crates/repository/queries/update_task_status.sql`: `AND list_id = $2`); a task addressed under another list is `404` (`crates/api/tests/status_http.rs:325`); random addresses open no list (`crates/repository/tests/address_guessing.rs:17`, SC-007) |
 | V8.3.1 | Authorization enforced at a trusted service layer | Met | Same evidence as V8.2.2: the list-ID scope is enforced in the repository queries, not in the UI |
 
@@ -135,7 +137,7 @@ This file is a status table, not a requirements-quality checklist: it has no che
 |----|-------------|--------|--------------------|
 | V11.3.1 | No insecure block modes or padding | Not applicable | The application encrypts nothing; transport encryption is covered by V12 |
 | V11.3.2 | Only approved ciphers and modes | Not applicable | The application encrypts nothing; transport encryption is covered by V12 |
-| V11.4.1 | Only approved hash functions | Gap | Application code uses SHA-256 only (`crates/api/src/routes/lists.rs:80`), but `Cargo.lock` contains `md-5` (PostgreSQL `md5` password authentication in the database driver); the repository does not pin `scram-sha-256` for the database; deferred to deployment → T145 |
+| V11.4.1 | Only approved hash functions | Met | Application code uses SHA-256 only (`crates/api/src/routes/lists.rs:80`); compose pins `scram-sha-256` for storing and checking database passwords (`compose.yaml:87`–`:92`); `md-5` stays in `Cargo.lock` as unused driver support; the test containers use trust auth (research R13) → T145 |
 
 ## V12 Secure Communication
 
@@ -155,13 +157,13 @@ This file is a status table, not a requirements-quality checklist: it has no che
 
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
-| V14.2.1 | No sensitive data in URLs or query strings | Gap | The list ID is the access secret (FR-022) and is part of every list URL by design (FR-021); mitigations exist (`Referrer-Policy: no-referrer`, `crates/api/src/app.rs:29`; request paths kept out of logs, `crates/api/tests/log_privacy.rs`) but the requirement is not met as written; needs an accepted-risk decision or a design change; deferred to deployment → T149 |
+| V14.2.1 | No sensitive data in URLs or query strings | Accepted risk | The list ID is the access secret (FR-022) and is part of every list URL by design (FR-021). Accepted with mitigations: `Referrer-Policy: no-referrer` (`crates/api/src/app.rs:31`), request paths kept out of logs (`crates/api/tests/log_privacy.rs`), random UUIDv4 IDs; decision in research R1 → T149 |
 | V14.3.1 | Authenticated data cleared from client storage | Not applicable | No authentication or sessions (FR-021); "Your lists" keeps list IDs in `localStorage` by design (US3) |
 
 ## V15 Secure Coding and Architecture
 
 | ID | Requirement | Status | Evidence or reason |
 |----|-------------|--------|--------------------|
-| V15.1.1 | Documented remediation time frames for vulnerable components | Gap | `cargo-deny` advisories (`deny.toml`) and Trivy (`just image-check`) detect vulnerabilities, but no document defines remediation or update time frames; deferred to deployment → T150 |
-| V15.2.1 | Components within the documented time frames | Gap | Depends on V15.1.1; deferred to deployment → T150 |
+| V15.1.1 | Documented remediation time frames for vulnerable components | Met | `SECURITY.md`: fix critical within 7 days, high within 30, medium and low within 90; update dependencies at least monthly → T150 |
+| V15.2.1 | Components within the documented time frames | Gap | `just lint` finds 0 open findings today: `cargo-deny` advisories (all severities, Rust) and Trivy on `ui/` (HIGH and CRITICAL only); medium and low npm findings are not checked, and the monthly update has no automation → T173 |
 | V15.3.1 | Return only the required fields | Met | Responses are explicit DTOs, not storage rows (`crates/api/src/dto.rs:44`, `crates/api/src/dto.rs:56`); response shapes checked against `contracts/openapi.yaml` by Schemathesis (`just contract`) |

@@ -26,6 +26,10 @@ just up           # docker compose up -d api db; waits for /health/ready
 Expected:
 
 - `curl -fsS localhost:8080/health/ready` → `{"status":"ok"}`
+- `curl -s -o /dev/null -w '%{http_code}' localhost:8080/metrics` → `404` (metrics are on the
+  internal listener, port 9090, which compose does not publish; compose sets `METRICS_ADDR` to
+  `0.0.0.0:9090` in the container, the binary alone defaults to `127.0.0.1:9090`; scrape it from
+  a service on the compose network, e.g. `docker compose exec db wget -qO- http://api:9090/metrics`)
 - `docker image ls tasklists-api` → size ≤ 25 MB
 - `docker stats --no-stream tasklists-api` → memory ≤ 30 MiB while idle
 
