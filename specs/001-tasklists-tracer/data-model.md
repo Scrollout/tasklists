@@ -116,7 +116,7 @@ Migrations live in `crates/repository/migrations/`; queries in `crates/repositor
 | Column | Type | Constraints |
 |--------|------|-------------|
 | `id` | `uuid` | `PRIMARY KEY` |
-| `title` | `text` | `NOT NULL`, `CHECK (length(title) BETWEEN 1 AND 2000)` (byte guard; grapheme rule is in the domain) |
+| `title` | `text` | `NOT NULL`, `CHECK (title <> '')`; length rules live only in the domain (Principle IX); the request body limit bounds bytes |
 | `task_count` | `smallint` | `NOT NULL DEFAULT 0`, `CHECK (task_count BETWEEN 0 AND 100)` |
 | `created_at` | `timestamptz` | `NOT NULL` |
 
@@ -127,7 +127,7 @@ Migrations live in `crates/repository/migrations/`; queries in `crates/repositor
 | `id` | `uuid` | `PRIMARY KEY` |
 | `list_id` | `uuid` | `NOT NULL REFERENCES task_lists (id)` |
 | `position` | `smallint` | `NOT NULL`, `CHECK (position BETWEEN 1 AND 100)` |
-| `title` | `text` | `NOT NULL`, `CHECK (length(title) BETWEEN 1 AND 4000)` |
+| `title` | `text` | `NOT NULL`, `CHECK (title <> '')`; length rules live only in the domain (Principle IX); the request body limit bounds bytes |
 | `status` | `text` | `NOT NULL`, `CHECK (status IN ('open', 'done'))` |
 | `version` | `integer` | `NOT NULL DEFAULT 1`, `CHECK (version >= 1)` |
 | `created_at`, `updated_at` | `timestamptz` | `NOT NULL` |

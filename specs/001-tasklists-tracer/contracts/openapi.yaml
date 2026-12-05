@@ -11,7 +11,8 @@ info:
       `422 idempotency-key-reused`. Only successful responses are stored.
     - Title limits count grapheme clusters (characters as users see them), stated as
       `x-max-graphemes`. `maxLength` is not used because JSON Schema counts code points.
-    - Write requests are limited to 30 per client network address in any 60-second window.
+    - Write requests are rate-limited per client network address (FR-024); the limit and
+      window come from server configuration.
     - Errors use RFC 9457 Problem Details.
   contact:
     name: Tasklists Demo maintainers
@@ -378,7 +379,6 @@ components:
             retryAfterSeconds:
               type: integer
               minimum: 1
-              maximum: 60
     Health:
       type: object
       required: [status]
@@ -430,7 +430,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     RateLimited:
-      description: '`rate-limited`: more than 30 writes in 60 seconds (FR-024).'
+      description: '`rate-limited`: the client exceeded the configured write limit (FR-024).'
       headers:
         Retry-After:
           description: Seconds to wait.

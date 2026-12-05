@@ -294,11 +294,15 @@ The stack itself is fixed by the constitution (v3.3.1); entries below only decid
   - `Dockerfile` stages: `ui-build` (Node, `npm ci`, generate, build, precompress) →
     `rust-planner` / `rust-build` (`cargo-chef`, `musl` target, `SQLX_OFFLINE=true`,
     `--locked`) → runtime `gcr.io/distroless/static` (nonroot) with the binary and UI build only.
-  - `compose.yaml` services: `api` (1 replica, `cpus: 1`, `mem_limit: 128m`, read-only root
-    filesystem, `cap_drop: [ALL]`, `/tmp` tmpfs) and `db` (`postgres:18-alpine`, `mem_limit:
-    256m`, tuned `shared_buffers=32MB`, `max_connections=20`, named volume).
-  - Profiles: `dev` (adds seed loading via a one-shot `psql` container), `perf` (adds `k6`,
-    sets `RATE_LIMIT_CLIENT_IP_HEADER`), `tlc` (TLA+ checker).
+  - `compose.yaml`: every service runs non-root with a read-only root filesystem, tmpfs `/tmp`,
+    `cap_drop: [ALL]`, CPU and memory limits, and an image pinned by digest.
+    - `api`: 1 replica, `cpus: 1`, `mem_limit: 128m`.
+    - `db`: `postgres:18-alpine` as `user: "70:70"`, `cpus: 1`, `mem_limit: 256m`, tmpfs
+      `/var/run/postgresql`, `shared_buffers=32MB`, `max_connections=20`, named volume at
+      `/var/lib/postgresql` (PostgreSQL 18 image layout).
+  - Profiles: `dev` (one-shot `psql` seed loader), `test` and `perf` (set
+    `RATE_LIMIT_CLIENT_IP_HEADER`; `perf` adds `k6`), `contract` (Schemathesis), `tlc` (TLA+
+    checker). Profile services follow the same rules, each with its own CPU and memory limit.
   - Migrations embedded with `sqlx::migrate!` and run at start under the SQLx migration lock.
   - Health: `api` image has no shell, so the compose health check calls the binary itself
     (`/app/tasklists healthcheck`), which requests `/health/ready` on localhost.
