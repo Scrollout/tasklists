@@ -1,0 +1,19 @@
+# The one path-filter list for CI (constitution: "Development Workflow & Quality Gates").
+# Read by the `changes` job in workflows/ci.yml through dorny/paths-filter.
+# Pushes to main always run every gate; this list only applies to pull requests.
+
+# A change to CI configuration or the justfile runs every gate.
+# One brace pattern: with predicate-quantifier "every", a second pattern would have to match too.
+ci:
+  - "{.github/**,justfile}"
+
+# Anything that is not documentation or specification text runs the heavy gates.
+# Every pattern must match (predicate-quantifier: every): a file counts as code if no exclusion
+# below covers it.
+code:
+  - "**"
+  - "!specs/**"
+  - "!docs/**"
+  - "!.specify/**"
+  - "!**/*.md"
+  - "!LICENSE"

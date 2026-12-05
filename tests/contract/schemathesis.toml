@@ -1,0 +1,53 @@
+# Schemathesis contract tests (constitution Principle VI) for the US1 and US2 operations:
+# createList, getList, addTask, setTaskStatus. Run with `just contract`: compose profile
+# `contract` starts `api-contract`, a copy of the API with a raised RATE_LIMIT_MAX_CHANGES, so
+# fuzzing is not throttled.
+# hooks.py gives every request a fresh Idempotency-Key.
+#
+# Out of scope here:
+#   - live, ready: path-level `servers: [/]` outside /api/v1; covered by crates/api/tests/health.rs
+
+base-url = "http://api-contract:8080/api/v1"
+workers = 2
+continue-on-failure = true
+
+[reports]
+directory = "/tmp/schemathesis"
+
+[phases.examples]
+enabled = true
+
+[phases.coverage]
+enabled = true
+
+[phases.fuzzing]
+enabled = true
+
+[phases.stateful]
+enabled = true
+# Gate 7 checks schema conformance only. Stale `If-Match` semantics are pinned by the Rust tests
+# `us2_04_stale_if_match_is_412_task_changed_with_the_current_task` (crates/api/tests/status_http.rs)
+# and `us2_04_stale_version_is_rejected_with_the_current_task` (crates/features/tests/set_task_status.rs).
+
+# Schema-valid titles may still break limits JSON Schema cannot express: the grapheme limit
+# (`x-max-graphemes` → 422 validation-failed) and the body size (16 KiB → 413). Both are
+# documented responses, so accept them for schema-valid data. A schema-valid `If-Match` names
+# a version the task may not have (→ 412 task-changed).
+[checks.positive_data_acceptance]
+expected-statuses = ["2xx", "404", "409", "412", "413", "422", "429"]
+
+# A missing `If-Match` is `428 precondition-required` (constitution Principle VI, research R4),
+# not the generic 4xx this check expects by default.
+[checks.missing_required_header]
+expected-statuses = ["400", "401", "403", "406", "415", "422", "428"]
+
+[generation]
+max-examples = 100
+
+[[operations]]
+include-operation-id = "live"
+enabled = false
+
+[[operations]]
+include-operation-id = "ready"
+enabled = false

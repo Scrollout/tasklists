@@ -1,0 +1,20 @@
+{
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "svelte.svelte-vscode",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "editorconfig.editorconfig",
+    "tamasfe.even-better-toml",
+    "dorzey.vscode-sqlfluff",
+    "stoplight.spectral",
+    "exiasr.hadolint",
+    "alygin.vscode-tlaplus",
+    "ms-playwright.playwright",
+    "vitest.explorer",
+    "timonwong.shellcheck",
+    "semgrep.semgrep",
+    "webpro.vscode-knip",
+    "sbdchd.squawk"
+  ]
+}

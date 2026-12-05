@@ -1,4 +1,4 @@
-# TODO(PROJECT_NAME) Constitution
+# Tasklists Demo Constitution
 
 ## Core Principles
 
@@ -29,41 +29,305 @@ they are cheap to fix. The system stays demonstrable; progress stays measurable.
 **Rationale**: Requirements without tests, and decisions without requirements, are how gaps
 reach the plan. Covering the faults on the tracer path keeps its error handling explicit.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Test-First (NON-NEGOTIABLE)
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+- Tests MUST be written and MUST fail before the code that makes them pass
+  (Red → Green → Refactor)
+- Each layer MUST have its own test level:
+  - Domain → unit tests and property-based tests (`proptest`)
+  - Features → use-case tests against in-memory repository fakes
+  - Repository → integration tests against a real PostgreSQL container (`testcontainers`)
+  - API → contract tests generated from the OpenAPI document (Schemathesis)
+  - UI → component tests (Vitest + Testing Library)
+  - P1 tracer path → end-to-end tests (Playwright) against the composed containers
+- Each acceptance scenario in `spec.md` MUST map to at least one automated test; name the
+  test after the scenario (e.g. `us1_add_task_to_empty_list`)
+- Line coverage MUST be ≥ 90% for `domain` and `features`, ≥ 80% overall (`cargo-llvm-cov`)
+- Mutation score for `domain` MUST be ≥ 80% (`cargo-mutants`)
+- Tests MUST be deterministic: no sleeps, no wall-clock reads, no shared mutable state;
+  inject clocks and ID generators
+- If a bug is fixed: add a failing regression test first
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+**Rationale**: Tests written first pin behavior to requirements, not to implementation.
+One test level per layer keeps failures local and fast to diagnose.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+### IV. Layered Architecture
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+The system MUST have five layers with dependencies pointing inward only:
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+```text
+UI ──HTTP──▶ API ──▶ Features ──▶ Domain ◀── Repository
+```
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- **Domain**: entities, value objects, aggregates, invariants, and repository ports (traits).
+  MUST be pure: no I/O, no async runtime, no framework, no database crate
+- **Features**: one module per use case (vertical slice, e.g. `create_list`, `add_task`,
+  `complete_task`); each module holds its command or query, handler, and errors.
+  MUST depend only on Domain
+- **Repository**: adapters implementing Domain ports for PostgreSQL. MUST NOT contain
+  business rules. MUST run each use case in one transaction
+- **API**: HTTP adapter and composition root. Maps requests → feature commands and
+  feature results → responses. MUST NOT contain business rules
+- **UI**: renders state and collects input. MUST call only the public API. MUST NOT duplicate
+  business rules beyond input hints (e.g. max length)
+- Layer boundaries MUST be enforced at compile time: one Cargo crate per backend layer
+  (`domain`, `features`, `repository`, `api`); a forbidden dependency MUST fail the build
+- Illegal states MUST be unrepresentable: use newtypes and enums, validate in smart
+  constructors, return `Result`; domain code MUST NOT panic (`unwrap`/`expect` denied by Clippy)
+
+**Rationale**: Inward dependencies keep the domain testable and verifiable in isolation.
+Vertical feature slices keep each use case readable in one place.
+
+### V. Formally Verified Domain
+
+- If a feature adds or changes domain state, state transitions, or concurrency rules:
+  it MUST include a TLA+ model in `specs/<NNN-feature>/formal/` with a TLC config
+- Each model MUST state its safety invariants explicitly
+  (e.g. task belongs to exactly one list; task positions in a list are unique and contiguous;
+  a stale version never overwrites a newer one)
+- Each invariant MUST trace to at least one Functional Requirement and to at least one
+  property-based test asserting the same invariant in Rust code: the domain, or the repository
+  for invariants that depend on storage (e.g. locking, uniqueness, idempotency keys)
+- Concurrent behavior MUST be modeled with at least two concurrent clients
+  (e.g. two clients editing the same task → one succeeds, one gets a conflict)
+- TLC MUST run in CI on bounded constants (e.g. ≤ 3 lists, ≤ 4 tasks, ≤ 2 clients),
+  with deadlock checking on, and MUST report zero violations
+- Models MUST be written during planning, before implementation tasks start
+- If a feature changes no domain state or transitions: record "No formal model needed"
+  with the reason in the plan
+
+**Rationale**: Task ordering and concurrent edits are where simple apps hide subtle bugs.
+Model checking finds them in the design; property tests hold the code to the same rules.
+
+### VI. Contract-First API
+
+- The API MUST be defined in an OpenAPI 3.1 document before implementation; it is the
+  source of truth for server, typed UI client, and contract tests
+- Paths MUST be versioned (e.g. `/api/v1/lists/{listId}/tasks`); breaking changes MUST
+  use a new version
+- Errors MUST use RFC 9457 Problem Details (`application/problem+json`) with stable `type` URIs
+- Updates MUST use optimistic concurrency: `ETag` on reads, `If-Match` on writes;
+  stale version → `412 Precondition Failed`; missing `If-Match` → `428 Precondition Required`
+- `PUT` and `DELETE` MUST be idempotent; `POST` create MUST accept an `Idempotency-Key` header
+- Collection endpoints MUST be paginated with opaque cursors; page size ≤ 100
+- Input MUST be validated at the API boundary; unknown fields MUST be rejected
+- The UI client MUST be generated from the OpenAPI document (`openapi-typescript`)
+
+**Rationale**: A contract written first lets UI and API work in parallel and lets tests
+fail before code exists. Explicit concurrency and error semantics cover the faults
+required by Principle II.
+
+### VII. Resource Efficiency
+
+Budgets below are release gates; each MUST be measured in CI on every pull request.
+
+| Metric | Budget |
+|--------|--------|
+| API container image (uncompressed) | ≤ 25 MB |
+| API idle memory (RSS) | ≤ 30 MiB |
+| API memory under load test | ≤ 64 MiB |
+| API latency at 500 req/s mixed read/write, 1 vCPU | p95 ≤ 25 ms, p99 ≤ 100 ms |
+| API start → ready | ≤ 1 s |
+| UI initial JavaScript (gzip) | ≤ 50 KB |
+| UI Lighthouse performance score | ≥ 95 |
+| PostgreSQL container memory limit | ≤ 256 MiB |
+
+- A regression > 10% against the `main` baseline MUST fail CI, even within budget
+- Each query MUST be index-backed; N+1 queries are forbidden
+- Caches MUST be bounded (size and TTL); unbounded buffers and queues are forbidden
+- Release builds MUST use `lto = "fat"`, `codegen-units = 1`, `opt-level = 3`, `strip = true`
+- Blocking work MUST NOT run on async worker threads; use `spawn_blocking`
+- If a dependency adds > 1 MB to the binary or > 5 KB gzip to the UI: justify it in the plan
+
+**Rationale**: Measured budgets turn "fast and lean" into a testable property. Gating
+regressions in CI keeps efficiency from eroding one pull request at a time.
+
+### VIII. Container-Native Operations
+
+- Every runtime component MUST run as an OCI container; local dev and CI MUST use the same
+  `compose.yaml`
+- Images MUST use multi-stage builds and a minimal base: API → `gcr.io/distroless/static`
+  (static `musl` binary); PostgreSQL → official `alpine` image
+- Base images MUST be pinned by digest
+- Containers MUST run as non-root with a read-only root filesystem and all capabilities dropped
+- Each service MUST declare CPU and memory limits in `compose.yaml`
+- The API MUST expose `/health/live` and `/health/ready`; readiness MUST check the database
+- The API MUST shut down gracefully on `SIGTERM` within 10 s, draining in-flight requests
+- Configuration MUST come from environment variables; secrets MUST NOT be baked into images
+- Logs MUST be structured JSON on stdout (`tracing`), carrying a request ID per request
+- The API MUST expose Prometheus metrics at `/metrics` (request rate, errors, latency, RSS)
+- Images MUST pass a Trivy scan with zero HIGH or CRITICAL findings
+
+**Rationale**: Identical containers everywhere remove "works on my machine" gaps.
+Minimal, locked-down images shrink attack surface, image size, and memory.
+
+### IX. Single Source of Truth
+
+Each value, name, query, and text MUST be defined in exactly one place:
+
+- **SQL**: queries MUST live in `.sql` files under `repository/queries/`, loaded with
+  `sqlx::query_file!` or `sqlx::query_file_as!`; migrations MUST live in
+  `repository/migrations/`. Inline SQL strings are forbidden
+- **SQL access**: only the `repository` crate MAY depend on `sqlx` (`cargo-deny` `bans` with
+  `wrappers`); `just lint` MUST fail on SQL keywords (e.g. `SELECT`, `INSERT`) in Rust or
+  TypeScript sources outside `repository/`
+- **Schema names**: table and column names MUST appear only in migrations and query files
+- **Business limits and rules** (e.g. title max 200 chars, page size max 100): MUST be named
+  domain constants (e.g. `TaskTitle::MAX_LEN`). The OpenAPI schema MUST state the same value;
+  a test MUST assert each OpenAPI limit equals its domain constant. The UI MUST read limits
+  from a constants module generated from the OpenAPI document
+- **Magic numbers**: literals other than `0`, `1`, `-1` MUST be named constants. TypeScript:
+  `@typescript-eslint/no-magic-numbers`. Rust: enforced in review
+- **Runtime config** (e.g. database URL, port, timeouts, pool size, log level): MUST be loaded
+  once at startup into one typed, validated `Config` struct; defaults MUST live only in that
+  struct. Missing or invalid config MUST exit non-zero with a message naming the variable.
+  `.env.example` MUST list every variable. A test MUST cover the empty-environment case
+- **UI text** (labels, messages, errors): MUST live in a message catalog
+  (Paraglide JS, `messages/en.json`); literal user-facing strings in components are forbidden.
+  An E2E run in a pseudo-locale MUST fail on any untranslated text
+- **Error identifiers**: RFC 9457 `type` URIs MUST be defined in one constants module in `api`
+  and documented in the OpenAPI document
+- **Seed and demo data**: MUST live in `repository/seeds/`, MUST apply only in the dev profile,
+  and MUST NOT ship in production images; migrations MUST NOT insert demo data
+- **Test data**: MUST come from test-data builders and `proptest` generators, not literals
+  copied across tests
+- **Secrets**: credentials, tokens, and keys MUST NOT appear in the repo; `gitleaks` MUST run in
+  `just lint` and in the pre-commit hook with zero findings
+
+**Rationale**: A value defined twice drifts. One source per value, enforced by tooling, makes
+changes safe and keeps environments, layers, and languages in agreement.
+
+### X. Build-Time Compilation
+
+All compilation, code generation, and asset processing MUST happen during the image build,
+never at container start or at request time:
+
+- Image builds MUST use multi-stage Dockerfiles that produce, in build stages:
+  - The Rust release binary (static `musl`)
+  - The UI bundle, fully prerendered (SvelteKit `adapter-static`)
+  - The OpenAPI TypeScript client and the generated UI constants module
+  - The compiled Paraglide JS message catalog
+  - Optimized UI images (`@sveltejs/enhanced-img` → AVIF/WebP with explicit dimensions)
+- Migrations MUST be embedded in the binary at build time (`sqlx::migrate!`)
+- SQLx MUST build offline: `.sqlx/` query metadata MUST be committed (`cargo sqlx prepare`);
+  image builds MUST set `SQLX_OFFLINE=true`; CI MUST fail on stale metadata
+  (`cargo sqlx prepare --check`)
+- Runtime images built by this project MUST contain only release artifacts: no compiler,
+  package manager, shell, source code, or build cache. `container-structure-test` MUST assert
+  `cargo`, `rustc`, `node`, `npm`, `sh`, and source directories are absent
+- The entrypoint MUST execute the prebuilt binary directly; install, build, or codegen steps
+  at startup are forbidden
+- Builds MUST be reproducible: `cargo build --locked`, `npm ci`, pinned toolchains; cache
+  dependencies with `cargo-chef` and BuildKit cache mounts
+- Build once, deploy many: one image per commit, tagged with the git SHA and promoted by
+  digest; environments differ only by environment variables, never by rebuilds
+- Generated code MUST NOT be committed, except `.sqlx/`; `just generate` produces it locally
+
+**Rationale**: Work done at build time is done once and verified in CI. Nothing compiled at
+startup means fast, predictable starts, smaller images, and no toolchain in production.
+
+## Technology Stack & Engineering Standards
+
+**Stack** (major versions fixed here; exact versions pinned in the plan and lockfiles):
+
+| Concern | Choice |
+|---------|--------|
+| Backend language | Rust stable, edition 2024 |
+| HTTP server | Axum on Tokio |
+| Database access | SQLx with compile-time checked queries |
+| Database | PostgreSQL 18 |
+| Migrations | `sqlx::migrate!`, embedded at build time, forward-only, applied at startup |
+| UI | Svelte 5 + SvelteKit (`adapter-static`), TypeScript strict |
+| UI text | Paraglide JS (message catalog compiled at build time) |
+| UI images | `@sveltejs/enhanced-img` (optimized at build time) |
+| UI hosting | Static bundle served by the API process at `/`; API at `/api/v1` (one origin, no CORS) |
+| Formal methods | TLA+ with TLC (run in a container) |
+| Tests | `cargo-nextest`, `proptest`, `testcontainers`, `cargo-mutants`, Vitest, Playwright, Schemathesis |
+| Load tests | k6 |
+| Containers | Docker or Podman with Compose (BuildKit) |
+| Image build cache | `cargo-chef`, BuildKit cache mounts |
+| Image checks | Trivy, `container-structure-test` |
+| Secret scanning | `gitleaks` |
+| Task runner and hooks | `just`, `lefthook` |
+
+**Standards**:
+
+- Rust: `rustfmt`; Clippy with `-D warnings` and `clippy::pedantic`; `#![forbid(unsafe_code)]`
+  in every crate; `cargo-deny` for licenses and advisories
+- TypeScript: `strict: true`; ESLint + Prettier; `svelte-check` with zero errors
+- SQL: parameterized queries only; no string-built SQL; `sqlfluff` (PostgreSQL dialect) on
+  `repository/migrations/`, `repository/queries/`, and `repository/seeds/` with zero violations
+- OpenAPI: Spectral (`spectral:oas` ruleset) with zero errors
+- Containers: `hadolint` on every Dockerfile with zero warnings; `docker compose config` MUST pass
+- Commits: `commitlint` enforces Conventional Commits
+- Security: meet OWASP ASVS 5.0 Level 1; limit request body size; set security headers
+  (CSP, `X-Content-Type-Options`, `Referrer-Policy`)
+- Accessibility: meet WCAG 2.2 AA; Playwright E2E MUST run `axe-core` with zero violations
+- Time: store UTC (`timestamptz`); render in the user's locale
+- IDs: generated in the domain via an injected generator
+  - Default → UUIDv7
+  - If an ID acts as an access secret (e.g. a list address that MUST NOT be guessable):
+    UUIDv4 from the OS random source. UUIDv7 embeds a millisecond timestamp, and common
+    generators add a per-millisecond counter, so IDs created close together are predictable
+
+**Tooling parity** (editor, pre-commit, and CI MUST report the same findings):
+
+- Toolchains MUST be pinned: `rust-toolchain.toml` for Rust; `engines` and a lockfile for Node
+- Lint, format, and type-check config MUST live in the repo (e.g. `clippy.toml`,
+  `rustfmt.toml`, `eslint.config.js`, `tsconfig.json`, `.sqlfluff`, `.spectral.yaml`,
+  `.hadolint.yaml`, `.editorconfig`); editors MUST NOT rely on personal overrides
+- One `just lint` command MUST run every check in CI gate 1; CI MUST call that command
+- Pre-commit hooks (`lefthook`) MUST run format, lint, and `gitleaks` on staged files and
+  `commitlint` on the commit message
+- Language servers MUST read the repo config: `rust-analyzer` with Clippy as its check command;
+  Svelte and TypeScript language servers with the repo `tsconfig.json` and ESLint config.
+  Recommended editor setup lives in `AGENTS.md`
+
+## Development Workflow & Quality Gates
+
+- Follow the Spec Kit flow: constitution → specify → clarify → plan → tasks → analyze → implement
+- Develop each feature on its numbered branch (e.g. `001-tasklists-tracer`); merge to `main`
+  only through a pull request
+- Commit messages MUST follow Conventional Commits (e.g. `feat(features): add complete_task`)
+- The plan's Constitution Check MUST confirm, per feature:
+  - P1 story is an end-to-end tracer through UI → API → Features → Domain → Repository
+  - Every FR, edge case, and P1 fault traces to a test
+  - Layer and crate dependencies follow Principle IV
+  - TLA+ model present, or "No formal model needed" with a reason
+  - OpenAPI contract present and covers every new endpoint and error
+  - Resource budgets unchanged, or a constitution amendment proposed
+  - New SQL, limits, config, UI text, and error identifiers follow Principle IX
+  - Every new artifact is produced at image build time (Principle X)
+- CI MUST pass every gate before merge. The numbers name the gates, not a sequence: gates
+  without a dependency MAY run in parallel jobs; gates 7–9 MUST run against the image that
+  gate 6 built and checked, pulled by digest (Principle X: one image per commit, tagged with
+  the git SHA). CI MAY skip a gate only through one path-filter list kept in one place; a
+  change to CI configuration or the justfile MUST run every gate:
+  1. Format and lint via `just lint` (Rust, TypeScript, Svelte, SQL, OpenAPI, Dockerfiles,
+     Compose, commit messages), SQL-location check, `gitleaks`, `cargo sqlx prepare --check`
+  2. Unit, property, and use-case tests
+  3. Coverage and mutation thresholds
+  4. TLC model checking
+  5. Repository integration tests
+  6. Container build, Trivy scan, image size check, `container-structure-test`
+  7. Contract tests against the running container
+  8. Playwright E2E + `axe-core` against `compose.yaml`, plus the pseudo-locale run
+  9. k6 load test and resource budgets
+- A user story is done when its acceptance tests pass in CI against the composed containers
 
 ## Governance
 
 - This constitution supersedes other project practices. Plans MUST pass the Constitution
   Check in `plan-template.md` before implementation.
-- Amendments are made via `/speckit-constitution`, MUST update the version, and MUST
-  record changes in the Sync Impact Report.
+- Amendments are made via `/speckit-constitution` and MUST update the version. The Sync
+  Impact Report it drafts is removed before commit; the amendment's commit message MUST record
+  the changes instead: old and new version, sections changed, and the reason for the bump.
 - Versioning follows semantic versioning: MAJOR for principle removals or redefinitions,
   MINOR for new principles or sections, PATCH for clarifications.
 - Reviews of specs, plans, and pull requests MUST verify compliance with the principles above.
+- Replacing a stack choice or loosening a resource budget MUST be done by amendment;
+  tightening a budget is a PATCH amendment.
+- Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
+- Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.0.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-04
+**Version**: 3.3.4 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05

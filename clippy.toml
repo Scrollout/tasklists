@@ -1,0 +1,4 @@
+# Tests may unwrap: a failed unwrap fails only that test.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+doc-valid-idents = ["UUIDv4", "UUIDv7", "OpenAPI", "PostgreSQL", "SplitMix64", "TLA", ".."]

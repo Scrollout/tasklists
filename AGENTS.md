@@ -30,6 +30,86 @@ Example:
 - Avoid: "I think it might be a good idea to maybe split this requirement."
 - Prefer: "If a requirement has two triggers: split it."
 
+## CI
+
+Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the same `just` recipe as a local run.
+
+- Gate 6 (`image`) builds the API image once and pushes it to `ghcr.io/<owner>/<repo>:sha-<git sha>`
+- Gates 7–9 pull `...@sha256:<digest>` and never rebuild: they set `API_IMAGE` (read by `compose.yaml` and the justfile)
+- If a pull request cannot push packages (fork, Dependabot): the image travels as the `api-image` artifact
+- Path filter: `.github/ci-paths.yml` is the only list; a change under `.github/` or to `justfile` runs every gate
+- Required check: `CI result (required check)` (job `ci-ok`); skipped gates pass only through the path filter
+- Tool versions: `taiki-e/install-action` entries in `ci.yml`; update them there
+- If a gate needs a new variable: add it to the justfile with a local default, not to the workflow only
+
+## Editor Setup
+
+Implements "Tooling parity" in the constitution: editor, pre-commit, and CI report the same findings.
+
+- Use the repo config only; do not add personal lint, format, or type-check overrides
+- If a config file is missing: add it to the repo, not to editor settings
+- Before pushing, run `just lint`; it is the same command CI gate 1 runs
+- After cloning, run `lefthook install` to enable pre-commit hooks
+
+**Language servers** (any editor):
+
+| Language | Server | Required setting |
+|----------|--------|------------------|
+| Rust | `rust-analyzer` | Check command → `clippy` (e.g. VS Code: `"rust-analyzer.check.command": "clippy"`) |
+| Svelte | `svelte-language-server` | Uses the repo `tsconfig.json` |
+| TypeScript | `typescript-language-server` or `vtsls` | Use the workspace TypeScript version, not the editor's bundled one |
+| ESLint | `vscode-eslint-language-server` | Uses the repo `eslint.config.js` (flat config) |
+| TOML | `taplo` | Validates `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml` |
+
+**Static analyzers** (all run in `just lint`; versions pinned in the justfile and `ui/package.json`):
+
+| Tool | Scope | Config |
+|------|-------|--------|
+| ShellCheck | `scripts/*.sh`, bash recipes in the justfile | `.shellcheckrc` |
+| actionlint, zizmor | `.github/workflows/` | none (zizmor runs offline, auditor persona) |
+| Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml` |
+| typescript-eslint (type-checked) | `ui/` | `ui/eslint.config.js` |
+| Line length (Rust) | tracked `*.rs` lines longer than `max_width` | `rustfmt.toml` |
+| Squawk | `crates/repository/migrations/` | `.squawk.toml` |
+| cargo-machete | Rust dependencies | none |
+| Knip | unused files, exports, and dependencies in `ui/` | `ui/knip.jsonc` |
+| Semgrep CE | Rust, TypeScript, JavaScript, Dockerfile, workflows; fails on ERROR | `.semgrep/` (vendored rule packs), `.semgrepignore` |
+| `check-openapi-copies.sh` | `openapi/openapi.yaml` vs `specs/001-tasklists-tracer/contracts/openapi.yaml` (must be identical) | none |
+
+To change the API contract: edit `openapi/openapi.yaml`, copy it to the spec folder; `just lint` checks they match.
+
+Run one with `just <name>` (e.g. `just shellcheck`, `just trivy-ui`). If a license list changes: edit `deny.toml` and `trivy.yaml` together.
+
+**Formatters** (format on save):
+
+- Rust → `rustfmt` via `rust-analyzer`, reading `rustfmt.toml`
+- TypeScript, Svelte, JSON, YAML, Markdown → Prettier, reading the repo Prettier config
+- SQL → `sqlfluff fix`, reading `.sqlfluff`
+
+**VS Code extensions** (IDs for `.vscode/extensions.json`):
+
+| Purpose | Extension ID |
+|---------|--------------|
+| Rust | `rust-lang.rust-analyzer` |
+| Svelte | `svelte.svelte-vscode` |
+| ESLint | `dbaeumer.vscode-eslint` |
+| Prettier | `esbenp.prettier-vscode` |
+| EditorConfig | `editorconfig.editorconfig` |
+| TOML | `tamasfe.even-better-toml` |
+| SQL lint | `dorzey.vscode-sqlfluff` |
+| OpenAPI lint | `stoplight.spectral` |
+| Dockerfile lint | `exiasr.hadolint` |
+| TLA+ | `alygin.vscode-tlaplus` |
+| Tests (E2E) | `ms-playwright.playwright` |
+| Tests (UI) | `vitest.explorer` |
+| Shell lint | `timonwong.shellcheck` |
+| Static analysis | `semgrep.semgrep` |
+| Unused code (UI) | `webpro.vscode-knip` |
+| Migration lint | `sbdchd.squawk` |
+
+If using another editor (e.g. Neovim, Zed, JetBrains): configure the same language servers and
+formatters with the same repo config.
+
 ## Git
 
 - Default branch: `main`.

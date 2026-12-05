@@ -1,0 +1,21 @@
+[package]
+name = "domain"
+version = "0.1.0"
+description = "Tasklists domain: entities, value objects, invariants, and ports. Pure: no I/O, no async runtime."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+thiserror = "2"
+time = { version = "0.3", default-features = false, features = ["std"] }
+unicode-segmentation = "1"
+uuid = { version = "1", default-features = false, features = ["std", "v4", "v7"] }
+
+[dev-dependencies]
+proptest = "1"
+testkit = { path = "../testkit" }
+
+[lints]
+workspace = true

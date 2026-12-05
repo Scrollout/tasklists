@@ -1,0 +1,17 @@
+[package]
+name = "testkit"
+version = "0.1.0"
+description = "Test support only: builders, proptest generators, FixedClock, SequentialIds. Not a layer."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+domain = { path = "../domain" }
+proptest = "1"
+time = { version = "0.3", default-features = false, features = ["std"] }
+uuid = { version = "1", default-features = false, features = ["std", "v4", "v7"] }
+
+[lints]
+workspace = true

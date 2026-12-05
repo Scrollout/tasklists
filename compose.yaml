@@ -1,0 +1,199 @@
+# Tasklists: one file for local development and CI (constitution Principle VIII).
+# Every service runs non-root with a read-only root filesystem, no capabilities, CPU and
+# memory limits, and a digest-pinned image (research R12, R13).
+#
+#   docker compose up -d --wait api db                      # run the app (just up)
+#   docker compose --profile test up -d --wait api-test db  # E2E target (just e2e)
+#   docker compose --profile dev run --rm seed              # demo data (just seed)
+
+name: tasklists
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs:
+    - /tmp
+
+x-api: &api
+  <<: *hardening
+  # CI gates 7-9 set API_IMAGE to the digest-pinned image built by gate 6 (never rebuilt there).
+  image: ${API_IMAGE:-tasklists-api:latest}
+  user: "65532:65532"
+  cpus: 1
+  mem_limit: 128m
+  depends_on:
+    db:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "/app/tasklists", "healthcheck"]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 2s
+  stop_grace_period: 15s
+
+# Every API variable passes through from .env unchanged. Unset or empty means "use the default",
+# and defaults live only in the API's Config (constitution Principle IX).
+x-api-env: &api-env
+  # The password travels as PGPASSWORD (read by the Postgres client library), never inside the
+  # URL, so any character works: a `/`, `?`, `#` or `%` in a URL would break parsing.
+  DATABASE_URL: postgres://tasklists@db:5432/tasklists
+  PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+  LISTEN_ADDR: ${LISTEN_ADDR:-}
+  # Fixed by the container network, like DATABASE_URL (not a default): other containers scrape
+  # /metrics here; no host port publishes it.
+  METRICS_ADDR: 0.0.0.0:9090
+  STATIC_DIR: ${STATIC_DIR:-}
+  DB_POOL_MAX: ${DB_POOL_MAX:-}
+  DB_ACQUIRE_TIMEOUT_MS: ${DB_ACQUIRE_TIMEOUT_MS:-}
+  DB_STATEMENT_TIMEOUT_MS: ${DB_STATEMENT_TIMEOUT_MS:-}
+  REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-}
+  HEADER_READ_TIMEOUT_MS: ${HEADER_READ_TIMEOUT_MS:-}
+  REQUEST_BODY_LIMIT_BYTES: ${REQUEST_BODY_LIMIT_BYTES:-}
+  SHUTDOWN_GRACE_SECONDS: ${SHUTDOWN_GRACE_SECONDS:-}
+  RATE_LIMIT_MAX_CHANGES: ${RATE_LIMIT_MAX_CHANGES:-}
+  RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-}
+  RATE_LIMIT_MAX_CLIENTS: ${RATE_LIMIT_MAX_CLIENTS:-}
+  RATE_LIMIT_CLIENT_IP_HEADER: ${RATE_LIMIT_CLIENT_IP_HEADER:-}
+  IDEMPOTENCY_TTL_HOURS: ${IDEMPOTENCY_TTL_HOURS:-}
+  IDEMPOTENCY_SWEEP_INTERVAL_SECONDS: ${IDEMPOTENCY_SWEEP_INTERVAL_SECONDS:-}
+  IDEMPOTENCY_SWEEP_BATCH_SIZE: ${IDEMPOTENCY_SWEEP_BATCH_SIZE:-}
+  LOG_LEVEL: ${LOG_LEVEL:-}
+
+services:
+  api:
+    <<: *api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      <<: *api-env
+    ports:
+      - "8080:8080"
+
+  db:
+    <<: *hardening
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    user: "70:70"
+    cpus: 1
+    mem_limit: 256m
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - max_connections=20
+      # Store and check passwords as scram-sha-256 only (ASVS V11.4.1).
+      - -c
+      - password_encryption=scram-sha-256
+    environment:
+      # initdb writes pg_hba.conf with scram-sha-256 for local and host connections.
+      POSTGRES_INITDB_ARGS: --auth=scram-sha-256
+      POSTGRES_USER: tasklists
+      POSTGRES_DB: tasklists
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql:uid=70,gid=70,mode=0775
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tasklists", "-d", "tasklists", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 2s
+
+  # --- Profile test: E2E target; trusts X-Forwarded-For so each test has its own rate limit.
+  api-test:
+    <<: *api
+    profiles: [test, perf]
+    environment:
+      <<: *api-env
+      RATE_LIMIT_CLIENT_IP_HEADER: X-Forwarded-For
+    ports:
+      - "8080:8080"
+
+  # --- Profile dev: one-shot demo data loader (never part of migrations or the API image).
+  seed:
+    <<: *hardening
+    profiles: [dev]
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    user: "70:70"
+    cpus: 0.5
+    mem_limit: 64m
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+    volumes:
+      - ./crates/repository/seeds:/seeds:ro
+    entrypoint: ["psql", "-h", "db", "-U", "tasklists", "-d", "tasklists", "-v", "ON_ERROR_STOP=1", "-f", "/seeds/demo.sql"]
+    restart: "no"
+
+  # --- Profile contract: Schemathesis against a dedicated API with a raised write limit.
+  api-contract:
+    <<: *api
+    profiles: [contract]
+    environment:
+      <<: *api-env
+      RATE_LIMIT_MAX_CHANGES: "1000000"
+
+  contract:
+    <<: *hardening
+    profiles: [contract]
+    image: schemathesis/schemathesis:stable@sha256:ea0be63919ce3aec1fb4b1a3d26e20981af9696271b71cf23f37e3a7acd7339e
+    user: "65532:65532"
+    cpus: 1
+    mem_limit: 512m
+    depends_on:
+      api-contract:
+        condition: service_healthy
+    working_dir: /tmp
+    environment:
+      HOME: /tmp
+      PYTHONPATH: /work/tests/contract
+      PYTHONDONTWRITEBYTECODE: "1"
+      SCHEMATHESIS_HOOKS: hooks
+    volumes:
+      - ./openapi:/work/openapi:ro
+      - ./tests/contract:/work/tests/contract:ro
+    command: ["--config-file", "/work/tests/contract/schemathesis.toml", "run", "/work/openapi/openapi.yaml"]
+
+  # --- Profile perf: k6 load tests against api-test.
+  k6:
+    <<: *hardening
+    profiles: [perf]
+    image: grafana/k6:latest@sha256:3d8e5c7f1d53ec59408c2ffbd9943602a0985ffcbd4a2430ec00f3ffca89796e
+    user: "65532:65532"
+    cpus: 1
+    mem_limit: 256m
+    depends_on:
+      api-test:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://api-test:8080
+      # The internal metrics listener; no host port publishes it.
+      METRICS_URL: http://api-test:9090
+    volumes:
+      - ./tests/load:/scripts:ro
+      - ./openapi:/openapi:ro
+
+  # --- Profile tlc: TLA+ model checker (Principle V). tla2tools.jar is fetched by `just tlc`.
+  tlc:
+    <<: *hardening
+    profiles: [tlc]
+    image: eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
+    user: "65532:65532"
+    cpus: 2
+    mem_limit: 2g
+    working_dir: /tmp/model
+    volumes:
+      - ./specs:/specs:ro
+      - ./.cache/tla:/tla:ro
+    entrypoint: ["java", "-Xmx1500m", "-XX:+UseParallelGC", "-cp", "/tla/tla2tools.jar", "tlc2.TLC"]
+
+volumes:
+  db-data:

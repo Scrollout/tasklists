@@ -1,0 +1,544 @@
+openapi: 3.1.0
+info:
+  title: Tasklists Demo API
+  version: 1.0.0
+  description: |
+    API for the Tasklists Demo, feature 001 (tracer).
+    Design notes: specs/001-tasklists-tracer/research.md (R1–R8).
+
+    - All write requests require an `Idempotency-Key` header (UUID). A repeated key with the same
+      request replays the stored response (the same JSON value; key order and whitespace may
+      differ); a repeated key with a different request returns
+      `422 idempotency-key-reused`. Only successful responses are stored.
+    - Title limits count grapheme clusters (characters as users see them), stated as
+      `x-max-graphemes`. `maxLength` is not used because JSON Schema counts code points.
+    - Write requests are rate-limited per client network address (FR-024); the limit and
+      window come from server configuration.
+    - Errors use RFC 9457 Problem Details.
+  contact:
+    name: Tasklists Demo maintainers
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /api/v1
+tags:
+  - name: lists
+  - name: tasks
+  - name: health
+paths:
+  /lists:
+    post:
+      tags: [lists]
+      operationId: createList
+      summary: Create a task list
+      description: FR-001 to FR-004, FR-013, FR-015, FR-024.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateListRequest'
+      responses:
+        '201':
+          description: List created (or replayed from the idempotency store).
+          headers:
+            Location:
+              description: Address of the new list resource.
+              schema:
+                type: string
+              example: /api/v1/lists/3f2b8c1e-5d4a-4c7e-9b1f-2a6d8e0c4b19
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+  /lists/{listId}:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+    get:
+      tags: [lists]
+      operationId: getList
+      summary: Get a task list with all its tasks
+      description: FR-009 to FR-012, FR-014.
+      responses:
+        '200':
+          description: The list and its tasks, ordered by position.
+          headers:
+            ETag:
+              description: Strong entity tag over the response body.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskList'
+          links:
+            SetListedTaskStatus:
+              operationId: setTaskStatus
+              description: Change the status of a listed task, based on its listed version.
+              parameters:
+                listId: '$response.body#/id'
+                taskId: '$response.body#/tasks/0/id'
+                If-Match: '"{$response.body#/tasks/0/version}"'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/ListNotFound'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+  /lists/{listId}/tasks:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+    post:
+      tags: [tasks]
+      operationId: addTask
+      summary: Add a task to the end of a list
+      description: FR-005 to FR-008, FR-013, FR-015, FR-016, FR-023, FR-024.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddTaskRequest'
+      responses:
+        '201':
+          description: Task added (or replayed from the idempotency store).
+          headers:
+            Location:
+              description: Address of the new task's status resource.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          links:
+            SetNewTaskStatus:
+              operationId: setTaskStatus
+              description: Change the status of the new task, based on its version.
+              parameters:
+                listId: '$response.body#/listId'
+                taskId: '$response.body#/id'
+                If-Match: '"{$response.body#/version}"'
+            GetListWithNewTask:
+              operationId: getList
+              description: Load the list that holds the new task.
+              parameters:
+                listId: '$response.body#/listId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/ListNotFound'
+        '409':
+          $ref: '#/components/responses/ListFull'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+  /lists/{listId}/tasks/{taskId}/status:
+    parameters:
+      - $ref: '#/components/parameters/ListId'
+      - $ref: '#/components/parameters/TaskId'
+    put:
+      tags: [tasks]
+      operationId: setTaskStatus
+      summary: Mark a task done or open
+      description: |
+        FR-017 to FR-020, FR-024. Compare-and-set on the task version given in `If-Match`.
+        Setting the current status again is accepted and increments the version.
+        A request with several faults gets the first of: rate limit, `Idempotency-Key`, body,
+        path IDs, `If-Match` (research R4). A bad body without `If-Match` is `400`, not `428`.
+        A task at version 2147483647 accepts no change and answers `412` (research R4, limit).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - name: If-Match
+          in: header
+          required: true
+          description: |
+            The task `version` the client last loaded, as a quoted string, e.g. `"3"`.
+            Versions run from 1 to 2147483647 (`Task.version` maximum); the pattern spells out
+            that range. Send the header once; a repeated header is `400 malformed-request`.
+          schema:
+            type: string
+            pattern: '^"([1-9][0-9]{0,8}|1[0-9]{9}|20[0-9]{8}|21[0-3][0-9]{7}|214[0-6][0-9]{6}|2147[0-3][0-9]{5}|21474[0-7][0-9]{4}|214748[0-2][0-9]{3}|2147483[0-5][0-9]{2}|21474836[0-3][0-9]|214748364[0-7])"$'
+          example: '"3"'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetTaskStatusRequest'
+      responses:
+        '200':
+          description: Status stored (or replayed from the idempotency store).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+          links:
+            SetTaskStatusAgain:
+              operationId: setTaskStatus
+              description: Change the status again, based on the version the change returned.
+              parameters:
+                listId: '$response.body#/listId'
+                taskId: '$response.body#/id'
+                If-Match: '"{$response.body#/version}"'
+            GetListAfterStatusChange:
+              operationId: getList
+              description: Load the list to read the state after the change.
+              parameters:
+                listId: '$response.body#/listId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          description: List or task not found.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          $ref: '#/components/responses/TaskChanged'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '408':
+          $ref: '#/components/responses/RequestTimeout'
+        '503':
+          $ref: '#/components/responses/StorageUnavailable'
+  /health/live:
+    servers:
+      - url: /
+    get:
+      tags: [health]
+      operationId: live
+      summary: Process is running
+      description: Liveness probe; does not check dependencies.
+      responses:
+        '200':
+          description: Alive.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /health/ready:
+    servers:
+      - url: /
+    get:
+      tags: [health]
+      operationId: ready
+      summary: Ready to serve; checks the database
+      description: Readiness probe; returns 503 while the database is unreachable.
+      responses:
+        '200':
+          description: Ready.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+        '503':
+          description: Database unreachable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  parameters:
+    ListId:
+      name: listId
+      in: path
+      required: true
+      description: Random UUIDv4 list ID (FR-022).
+      schema:
+        type: string
+        format: uuid
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        UUID chosen by the client per submission. Reuse it only to resend the same request
+        (e.g. after a lost response). Send the header once; a repeated header is
+        `400 malformed-request`.
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    ListTitle:
+      type: string
+      description: Trimmed before checking. 1 to 100 grapheme clusters; no U+0000.
+      minLength: 1
+      x-max-graphemes: 100
+      examples: [Groceries]
+    TaskTitle:
+      type: string
+      description: |
+        Trimmed before checking. 1 to 200 grapheme clusters; no U+0000. Repeats allowed.
+      minLength: 1
+      x-max-graphemes: 200
+      examples: [Buy milk]
+    TaskStatus:
+      type: string
+      enum: [open, done]
+    CreateListRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          $ref: '#/components/schemas/ListTitle'
+    AddTaskRequest:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          $ref: '#/components/schemas/TaskTitle'
+    SetTaskStatusRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+    TaskList:
+      type: object
+      additionalProperties: false
+      required: [id, title, createdAt, tasks]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          $ref: '#/components/schemas/ListTitle'
+        createdAt:
+          type: string
+          format: date-time
+        tasks:
+          type: array
+          description: All tasks of the list, ordered by position (oldest first).
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Task'
+    Task:
+      type: object
+      additionalProperties: false
+      required: [id, listId, title, position, status, version]
+      properties:
+        id:
+          type: string
+          format: uuid
+        listId:
+          type: string
+          format: uuid
+        title:
+          $ref: '#/components/schemas/TaskTitle'
+        position:
+          type: integer
+          minimum: 1
+          maximum: 100
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          description: Send as `If-Match` (quoted) when changing the status.
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      required: [type, title, status]
+      properties:
+        type:
+          type: string
+          format: uri
+          description: |
+            Problem type URI, defined in the API's problem types module (checked by a test).
+            `about:blank` (RFC 9457) marks generic HTTP errors: unknown route, method not
+            allowed, request timeout.
+          enum:
+            - https://tasklists.example/problems/validation-failed
+            - https://tasklists.example/problems/malformed-request
+            - https://tasklists.example/problems/idempotency-key-missing
+            - https://tasklists.example/problems/idempotency-key-reused
+            - https://tasklists.example/problems/list-not-found
+            - https://tasklists.example/problems/task-not-found
+            - https://tasklists.example/problems/list-full
+            - https://tasklists.example/problems/precondition-required
+            - https://tasklists.example/problems/task-changed
+            - https://tasklists.example/problems/rate-limited
+            - https://tasklists.example/problems/storage-unavailable
+            - https://tasklists.example/problems/payload-too-large
+            - about:blank
+          examples: ['https://tasklists.example/problems/list-full']
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: array
+              minItems: 1
+              items:
+                type: object
+                additionalProperties: false
+                required: [field, code]
+                properties:
+                  field:
+                    type: string
+                    examples: [title]
+                  code:
+                    type: string
+                    enum: [required, too-long, invalid-character]
+                  limit:
+                    type: integer
+                    description: Present for `too-long`; the grapheme limit.
+    TaskChangedProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [currentTask]
+          properties:
+            currentTask:
+              $ref: '#/components/schemas/Task'
+    RateLimitedProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [retryAfterSeconds]
+          properties:
+            retryAfterSeconds:
+              type: integer
+              minimum: 1
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+  responses:
+    BadRequest:
+      description: |
+        `malformed-request` (invalid JSON, unknown field, invalid ID or header) or
+        `idempotency-key-missing`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unprocessable:
+      description: |
+        `validation-failed` (title required or too long; FR-003, FR-004, FR-006, FR-007) or
+        `idempotency-key-reused`.
+      content:
+        application/problem+json:
+          schema:
+            anyOf:
+              - $ref: '#/components/schemas/ValidationProblem'
+              - $ref: '#/components/schemas/Problem'
+    PayloadTooLarge:
+      description: |
+        `payload-too-large`: the request body exceeds the configured limit
+        (`REQUEST_BODY_LIMIT_BYTES`, research R12).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ListNotFound:
+      description: '`list-not-found` (FR-012).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ListFull:
+      description: '`list-full`: the list already has 100 tasks (FR-023).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TaskChanged:
+      description: '`task-changed`: the task changed since the given version (FR-018).'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/TaskChangedProblem'
+    PreconditionRequired:
+      description: '`precondition-required`: `If-Match` is missing.'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RequestTimeout:
+      description: |
+        The request took longer than the configured limit (`REQUEST_TIMEOUT_MS`, research R12).
+        Generic HTTP error: `about:blank` problem.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RateLimited:
+      description: '`rate-limited`: the client exceeded the configured write limit (FR-024).'
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/RateLimitedProblem'
+    StorageUnavailable:
+      description: '`storage-unavailable`: nothing was stored or loaded (FR-013, FR-014, FR-019).'
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

@@ -1,0 +1,49 @@
+# cargo-deny: licenses, advisories, and layer bans (constitution Principles IV and IX).
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.9
+allow = [
+    "0BSD",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BlueOak-1.0.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Python-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+
+[licenses.private]
+# Workspace crates are unpublished (publish = false).
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    # Only the repository crate may use sqlx (Principle IX: SQL access).
+    { crate = "sqlx", wrappers = ["repository"] },
+    # Only the api crate may use the HTTP framework (Principle IV). tonic reaches axum through
+    # testcontainers' Docker client (dev-dependency only).
+    { crate = "axum", wrappers = ["api", "tonic"] },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

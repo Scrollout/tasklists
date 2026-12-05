@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE idempotency_keys\nSET\n    response_status = $2,\n    response_body = $3::text::jsonb\nWHERE key = $1\n",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int2",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "42e6f7f52a876f79482b037bd5523f4212daa4cd0f1fead8db52a42fc830caab"
+}

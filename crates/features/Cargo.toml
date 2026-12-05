@@ -1,0 +1,26 @@
+[package]
+name = "features"
+version = "0.1.0"
+description = "Tasklists use cases, one module per vertical slice. Depends on domain only."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Exposes the in-memory repository fake to other crates' tests.
+testing = []
+
+[dependencies]
+domain = { path = "../domain" }
+thiserror = "2"
+
+[dev-dependencies]
+features = { path = ".", features = ["testing"] }
+testkit = { path = "../testkit" }
+proptest = "1"
+time = { version = "0.3", default-features = false, features = ["std"] }
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[lints]
+workspace = true

@@ -1,5 +1,42 @@
 # Claude Code personal settings
 .claude/settings.local.json
+# Claude Code agent worktrees (full repo copies with their own target/)
+.claude/worktrees/
 
 # Spec Kit extension catalog cache
 .specify/extensions/.cache/
+
+# Rust build output
+/target/
+**/*.rs.bk
+*.prof*
+
+# Environment files (copy .env.example to .env locally)
+.env
+.env.*
+!.env.example
+
+# Node and UI build output
+node_modules/
+ui/build/
+ui/.svelte-kit/
+ui/test-results/
+ui/playwright-report/
+ui/blob-report/
+coverage/
+*.log
+
+# Generated code: produced by `just generate` and in the image build (Principle X)
+ui/src/lib/generated/
+ui/src/lib/paraglide/
+ui/messages/en-XA.json
+
+# Editors and OS
+.idea/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+
+# Tool downloads (e.g. tla2tools.jar for `just tlc`)
+.cache/
