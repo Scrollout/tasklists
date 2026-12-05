@@ -25,6 +25,9 @@ enabled = true
 
 [phases.stateful]
 enabled = true
+# Gate 7 checks schema conformance only. Stale `If-Match` semantics are pinned by the Rust tests
+# `us2_04_stale_if_match_is_412_task_changed_with_the_current_task` (crates/api/tests/status_http.rs)
+# and `us2_04_stale_version_is_rejected_with_the_current_task` (crates/features/tests/set_task_status.rs).
 
 # Schema-valid titles may still break limits JSON Schema cannot express: the grapheme limit
 # (`x-max-graphemes` → 422 validation-failed) and the body size (16 KiB → 413). Both are
