@@ -19,12 +19,12 @@ function setup(task: TaskDto) {
 }
 
 const checkboxFor = (task: TaskDto) =>
-  screen.getByRole('checkbox', {
+  screen.getByRole<HTMLInputElement>('checkbox', {
     name:
       task.status === 'open'
         ? m.mark_done({ title: task.title })
         : m.mark_open({ title: task.title }),
-  }) as HTMLInputElement;
+  });
 
 const changedTo = (task: TaskDto, status: TaskDto['status']): TaskDto => ({
   ...task,

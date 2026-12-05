@@ -405,3 +405,4 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [ ] T148 Stop API responses rendering when opened directly: e.g. CSP `sandbox` on `/api/` responses or a `Sec-Fetch-Dest` check, per ASVS V3.2.1 (deferred to deployment)
 - [ ] T149 Record a decision on the list ID in the URL (FR-021, FR-022): accepted risk with the current mitigations (`Referrer-Policy: no-referrer`, paths kept out of logs), or a design change, per ASVS V14.2.1 (deferred to deployment)
 - [ ] T150 Document time frames for fixing vulnerable and updating outdated dependencies, and check `cargo-deny` and Trivy findings against them, per ASVS V15.1.1, V15.2.1 (deferred to deployment)
+- [ ] T151 Upgrade `@sveltejs/kit` to 3.1.1 or later and delete the CVE-2026-128120 entry from `.trivyignore.yaml` before it expires on 2027-03-01; the ignore holds only while remote functions stay off in `ui/svelte.config.js` (deferred to deployment)

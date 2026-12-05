@@ -13,6 +13,7 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
+    "knip": "knip",
     "test": "vitest run",
     "e2e": "playwright test"
   },
@@ -36,6 +37,7 @@
     "eslint-plugin-svelte": "^3.24.1",
     "globals": "^17.15.0",
     "jsdom": "^31.0.1",
+    "knip": "6.52.0",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.2",
     "prettier-plugin-svelte": "^4.2.0",

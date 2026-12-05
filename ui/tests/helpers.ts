@@ -12,9 +12,7 @@ export function stubFetch(handler: FetchHandler) {
 }
 
 export function stubFetchNetworkFailure() {
-  const mock = vi.fn(async () => {
-    throw new TypeError('Failed to fetch');
-  });
+  const mock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
   vi.stubGlobal('fetch', mock);
   return mock;
 }

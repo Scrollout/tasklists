@@ -163,7 +163,7 @@ describe('list page', () => {
     render(ListPage);
     await screen.findByRole('heading', { level: 1, name: list.title });
     expect(loadYourLists()).toEqual([
-      { id: list.id, title: list.title, lastUsedAt: expect.any(String) },
+      { id: list.id, title: list.title, lastUsedAt: expect.any(String) as string },
     ]);
   });
 

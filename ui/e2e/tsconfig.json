@@ -1,0 +1,6 @@
+{
+  // Lets typescript-eslint (projectService) type-check these files; not used by the build.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true, "types": ["node"] },
+  "include": ["./**/*.ts", "../src/lib/generated/**/*.d.ts"]
+}

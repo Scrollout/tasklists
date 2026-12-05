@@ -17,22 +17,20 @@ for crate in domain features repository api; do
     }
     tree[$crate]=$(awk '{print $1}' <<<"$out" | sort -u)
 done
-deps() { printf '%s\n' "${tree[$1]}"; }
-
 for banned in tokio sqlx axum proptest; do
-    if deps domain | grep -qx "$banned"; then
+    if grep -qx "$banned" <<<"${tree[domain]}"; then
         echo "domain must not depend on $banned" >&2
         fail=1
     fi
 done
 for banned in repository api; do
-    if deps features | grep -qx "$banned"; then
+    if grep -qx "$banned" <<<"${tree[features]}"; then
         echo "features must not depend on $banned" >&2
         fail=1
     fi
 done
 for crate in domain features repository api; do
-    if deps "$crate" | grep -qx testkit; then
+    if grep -qx testkit <<<"${tree[$crate]}"; then
         echo "$crate must not depend on testkit outside [dev-dependencies]" >&2
         fail=1
     fi

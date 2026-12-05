@@ -8,7 +8,7 @@ const LANG = process.env.E2E_LANG;
 if (LANG !== undefined && isLocale(LANG)) overwriteGetLocale(() => LANG);
 
 /** The pseudo-locale: every message is bracketed and accented (scripts/pseudo-locale.ts). */
-export const PSEUDO_LOCALE = 'en-XA';
+const PSEUDO_LOCALE = 'en-XA';
 /** True for `just e2e-pseudo`, which sets `E2E_LANG` to the pseudo-locale. */
 export const isPseudoLocaleRun = LANG === PSEUDO_LOCALE;
 

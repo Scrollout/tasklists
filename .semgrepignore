@@ -1,0 +1,14 @@
+.semgrep/
+target/
+node_modules/
+.cache/
+ui/.svelte-kit/
+ui/build/
+ui/src/lib/generated/
+ui/src/lib/paraglide/
+ui/playwright-report/
+ui/test-results/
+specs/
+docs/
+.specify/
+.claude/

@@ -10,11 +10,12 @@ cd "$(dirname "$0")/.."
 pattern='(?<!Method::)\b(SELECT|INSERT|UPDATE|DELETE)\b'
 excluded='^(crates/repository/(queries|migrations|seeds|tests/queries)/|ui/src/lib/(generated|paraglide)/)'
 
-mapfile -t listed < <(git ls-files --cached --others --exclude-standard -- '*.rs' '*.ts' '*.svelte')
-if [[ ${#listed[@]} -eq 0 ]]; then
+listing=$(git ls-files --cached --others --exclude-standard -- '*.rs' '*.ts' '*.svelte')
+if [[ -z "$listing" ]]; then
     echo "check-sql-location: no source files listed; refusing to pass" >&2
     exit 2
 fi
+mapfile -t listed <<<"$listing"
 files=()
 for file in "${listed[@]}"; do
     [[ "$file" =~ $excluded ]] || files+=("$file")

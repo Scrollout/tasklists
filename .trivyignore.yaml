@@ -1,0 +1,10 @@
+# Trivy vulnerability exceptions. Each entry needs a reason and a review date.
+vulnerabilities:
+  # SvelteKit: quadratic parsing of remote `form` functions. Affects only apps that enable the
+  # experimental remote functions flag; ui/ does not (no `kit.experimental.remoteFunctions`).
+  # The fix is SvelteKit 3.1.1 (major upgrade); no 2.x patch exists.
+  - id: CVE-2026-128120
+    paths:
+      - package-lock.json
+    statement: remote functions flag is off
+    expired_at: 2027-03-01

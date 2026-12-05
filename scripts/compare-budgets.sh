@@ -27,4 +27,5 @@ report=$(jq -n -r --slurpfile cur "$current" --slurpfile base "$baseline" --argj
     (if any(.[]; .failed) then "budget comparison: regression over \($max)% against main" else "budget comparison: no regression over \($max)%" end)
 ')
 echo "$report"
-[[ "$(tail -1 <<<"$report")" == "budget comparison: no regression"* ]]
+last_line=$(tail -1 <<<"$report")
+[[ "$last_line" == "budget comparison: no regression"* ]]

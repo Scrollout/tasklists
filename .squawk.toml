@@ -1,0 +1,11 @@
+# Squawk: migration linter (`just squawk`, part of `just lint`). Target: PostgreSQL 18.
+pg_version = "18.0"
+# sqlx runs each migration file in one transaction.
+assume_in_transaction = true
+
+# sqlx records applied migrations in `_sqlx_migrations` and never reruns one, so "rerunnable
+# after a partial failure" has no value here: the transaction rolls the file back whole.
+excluded_rules = ["prefer-robust-stmts"]
+
+# Every migration passes without path exclusions. A justified exception is an inline
+# `-- squawk-ignore <rule>` on the line above the column, with the reason in a comment above it.

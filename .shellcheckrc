@@ -1,0 +1,7 @@
+# ShellCheck config: read by `just lint`, lefthook, and the editor extension.
+shell=bash
+external-sources=true
+# SC2312: flags command substitutions and process substitutions that hide a failing command.
+enable=check-extra-masked-returns
+# Not enabled: require-variable-braces (SC2250). It adds 70+ findings in scripts/ alone and
+# no real defects; quoting rules (SC2086) already cover the unsafe cases.

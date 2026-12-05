@@ -25,26 +25,29 @@ gzip_size() {
 imports_of() {
     local dir
     dir=$(dirname "$1")
-    grep -o -E '(from|import)"[^"]+\.js"' "$1" | sed -E 's/^(from|import)"//; s/"$//' |
+    { grep -o -E '(from|import)"[^"]+\.js"' "$1" || true; } | sed -E 's/^(from|import)"//; s/"$//' |
         while read -r rel; do realpath -m "$dir/$rel"; done
 }
 
 # Total gzip bytes of the static import closure of the given modules.
 closure_size() {
     local -A seen=()
-    local queue=("$@") total=0 file next
+    local queue=("$@") total=0 file next imports
     while [[ ${#queue[@]} -gt 0 ]]; do
         file="${queue[0]}"
         queue=("${queue[@]:1}")
         [[ -n "${seen[$file]:-}" ]] && continue
         seen[$file]=1
         total=$((total + $(gzip_size "$file")))
-        while read -r next; do queue+=("$next"); done < <(imports_of "$file")
+        imports=$(imports_of "$file")
+        while read -r next; do [[ -z "$next" ]] || queue+=("$next"); done <<<"$imports"
     done
     echo "$total"
 }
 
-mapfile -t preloaded < <(grep -o -E 'href="/_app/[^"]+\.js"' "$ui/index.html" | sed -E 's|^href="/|'"$ui"'/|; s/"$//')
+preload_hrefs=$(grep -o -E 'href="/_app/[^"]+\.js"' "$ui/index.html")
+preload_paths=$(sed -E 's|^href="/|'"$ui"'/|; s/"$//' <<<"$preload_hrefs")
+mapfile -t preloaded <<<"$preload_paths"
 layout=$(ls "$app"/nodes/0.*.js)
 largest=0
 for node in "$app"/nodes/*.js; do

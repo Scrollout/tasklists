@@ -12,10 +12,12 @@ give_up_seconds=60
 poll_seconds=0.01
 
 container=$(docker compose ps -q "$service")
-started_ns=$(date -d "$(docker inspect --format '{{.State.StartedAt}}' "$container")" +%s%N)
+started_at=$(docker inspect --format '{{.State.StartedAt}}' "$container")
+started_ns=$(date -d "$started_at" +%s%N)
 deadline=$((started_ns + give_up_seconds * 1000000000))
 until curl -fs -o /dev/null --max-time 1 "$url"; do
-    if [[ $(date +%s%N) -gt $deadline ]]; then
+    now_ns=$(date +%s%N)
+    if [[ $now_ns -gt $deadline ]]; then
         echo "$service: not ready after ${give_up_seconds}s" >&2
         exit 1
     fi

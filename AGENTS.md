@@ -49,6 +49,21 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | ESLint | `vscode-eslint-language-server` | Uses the repo `eslint.config.js` (flat config) |
 | TOML | `taplo` | Validates `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml` |
 
+**Static analyzers** (all run in `just lint`; versions pinned in the justfile and `ui/package.json`):
+
+| Tool | Scope | Config |
+|------|-------|--------|
+| ShellCheck | `scripts/*.sh`, bash recipes in the justfile | `.shellcheckrc` |
+| actionlint, zizmor | `.github/workflows/` | none (zizmor runs offline, auditor persona) |
+| Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml`, `.trivyignore.yaml` |
+| typescript-eslint (type-checked) | `ui/` | `ui/eslint.config.js` |
+| Squawk | `crates/repository/migrations/` | `.squawk.toml` |
+| cargo-machete | Rust dependencies | none |
+| Knip | unused files, exports, and dependencies in `ui/` | `ui/knip.jsonc` |
+| Semgrep CE | Rust, TypeScript, JavaScript, Dockerfile, workflows; fails on ERROR | `.semgrep/` (vendored rule packs), `.semgrepignore` |
+
+Run one with `just <name>` (e.g. `just shellcheck`, `just trivy-ui`). If a license list changes: edit `deny.toml` and `trivy.yaml` together.
+
 **Formatters** (format on save):
 
 - Rust → `rustfmt` via `rust-analyzer`, reading `rustfmt.toml`
@@ -71,6 +86,10 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | TLA+ | `alygin.vscode-tlaplus` |
 | Tests (E2E) | `ms-playwright.playwright` |
 | Tests (UI) | `vitest.explorer` |
+| Shell lint | `timonwong.shellcheck` |
+| Static analysis | `semgrep.semgrep` |
+| Unused code (UI) | `webpro.vscode-knip` |
+| Migration lint | `sbdchd.squawk` |
 
 If using another editor (e.g. Neovim, Zed, JetBrains): configure the same language servers and
 formatters with the same repo config.

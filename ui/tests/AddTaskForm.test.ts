@@ -23,7 +23,7 @@ const LIST_ID = 'list-id-under-test';
 function setup() {
   const onAdded = vi.fn();
   render(AddTaskForm, { listId: LIST_ID, onAdded });
-  const input = screen.getByLabelText(m.task_title_label()) as HTMLInputElement;
+  const input = screen.getByLabelText<HTMLInputElement>(m.task_title_label());
   const submit = () => userEvent.click(screen.getByRole('button', { name: m.add_task_button() }));
   return { onAdded, input, submit };
 }

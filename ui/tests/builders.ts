@@ -1,10 +1,5 @@
-// Test-data builders (Principle IX): no literal titles; lengths come from the generated limits.
+// Test-data builders (Principle IX): no literal titles.
 import { randomUUID } from 'node:crypto';
-import {
-  LIST_TITLE_MAX_GRAPHEMES,
-  MAX_TASKS,
-  TASK_TITLE_MAX_GRAPHEMES,
-} from '../src/lib/generated/limits';
 import { PROBLEM_TYPE_BASE, type ProblemSlug } from '../src/lib/problems';
 
 const UNIQUE_SUFFIX_LENGTH = 8;
@@ -16,15 +11,8 @@ const GRAPHEME_EDGE_CASES = [
   '\u{1F44D}',
   '\u{1F468}‍\u{1F469}‍\u{1F467}',
 ];
-const SCRIPT_LIMIT_EXAMPLES = ['é', '\u{1F44D}'];
 
-export const LISTS = {
-  titleMax: LIST_TITLE_MAX_GRAPHEMES,
-  taskTitleMax: TASK_TITLE_MAX_GRAPHEMES,
-  maxTasks: MAX_TASKS,
-};
-
-export function uniqueTitle(prefix = 'title'): string {
+function uniqueTitle(prefix = 'title'): string {
   return `${prefix} ${randomUUID().slice(0, UNIQUE_SUFFIX_LENGTH)}`;
 }
 
@@ -45,22 +33,6 @@ export function aListTitle(): string {
 
 export function aTaskTitle(): string {
   return uniqueTitle('task');
-}
-
-export function tooLongListTitle(): string {
-  return titleOfLength(LIST_TITLE_MAX_GRAPHEMES + 1);
-}
-
-export function tooLongTaskTitle(): string {
-  return titleOfLength(TASK_TITLE_MAX_GRAPHEMES + 1);
-}
-
-/** A task title of exactly the limit that includes "é" and "👍". */
-export function maxTaskTitleWithEdgeCases(): string {
-  return (
-    SCRIPT_LIMIT_EXAMPLES.join('') +
-    titleOfLength(TASK_TITLE_MAX_GRAPHEMES - SCRIPT_LIMIT_EXAMPLES.length)
-  );
 }
 
 export function graphemeEdgeCases(): string[] {

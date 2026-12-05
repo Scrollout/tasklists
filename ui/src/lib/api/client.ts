@@ -6,13 +6,13 @@ export type TaskList = components['schemas']['TaskList'];
 export type Task = components['schemas']['Task'];
 export type TaskStatus = Task['status'];
 
-export interface FieldError {
+interface FieldError {
   field: string;
   code: 'required' | 'too-long' | 'invalid-character';
   limit?: number;
 }
 
-export interface ProblemInfo {
+interface ProblemInfo {
   slug: ProblemSlug | 'unknown';
   status: number;
   title: string;
@@ -94,7 +94,7 @@ export function addTask(
 }
 
 /** `If-Match` value for a task version: the version as a quoted string (research R4). */
-export function ifMatch(version: number): string {
+function ifMatch(version: number): string {
   return `"${version}"`;
 }
 

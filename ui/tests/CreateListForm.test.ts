@@ -21,7 +21,7 @@ const SECONDS = 17;
 function setup() {
   const onCreated = vi.fn();
   render(CreateListForm, { onCreated });
-  const input = screen.getByLabelText(m.list_title_label()) as HTMLInputElement;
+  const input = screen.getByLabelText<HTMLInputElement>(m.list_title_label());
   const submit = () =>
     userEvent.click(screen.getByRole('button', { name: m.create_list_button() }));
   return { onCreated, input, submit };
@@ -192,7 +192,7 @@ describe('CreateListForm', () => {
     await submit();
     await waitFor(() => expect(onCreated).toHaveBeenCalledWith(list));
     expect(loadYourLists()).toEqual([
-      { id: list.id, title: list.title, lastUsedAt: expect.any(String) },
+      { id: list.id, title: list.title, lastUsedAt: expect.any(String) as string },
     ]);
   });
 

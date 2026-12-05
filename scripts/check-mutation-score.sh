@@ -8,7 +8,8 @@ set -euo pipefail
 outcomes="$1"
 minimum="$2"
 
-read -r caught missed timeout < <(jq -r '"\(.caught) \(.missed) \(.timeout)"' "$outcomes")
+counts=$(jq -r '"\(.caught) \(.missed) \(.timeout)"' "$outcomes")
+read -r caught missed timeout <<<"$counts"
 viable=$((caught + missed + timeout))
 if [[ "$viable" -eq 0 ]]; then
     echo "mutation score: no viable mutants in $outcomes" >&2

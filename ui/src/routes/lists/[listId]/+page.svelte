@@ -76,5 +76,8 @@
       {/each}
     </ol>
   {/if}
-  <AddTaskForm listId={page.params.listId ?? ''} onAdded={(task) => (tasks = [...tasks, task])} />
+  <AddTaskForm
+    listId={page.params.listId ?? ''}
+    onAdded={(task: Task) => (tasks = [...tasks, task])}
+  />
 {/if}

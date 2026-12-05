@@ -16,6 +16,6 @@
   label={m.task_title_label()}
   buttonLabel={m.add_task_button()}
   max={TASK_TITLE_MAX_GRAPHEMES}
-  send={(title, key) => addTask(listId, title, key)}
+  send={(title: string, key: string) => addTask(listId, title, key)}
   onSuccess={onAdded}
 />

@@ -18,7 +18,7 @@ export default ts.config(
     ],
   },
   js.configs.recommended,
-  ...ts.configs.recommended,
+  ...ts.configs.recommendedTypeChecked,
   ...svelte.configs.recommended,
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
@@ -26,7 +26,11 @@ export default ts.config(
   {
     files: ['**/*.ts', '**/*.svelte'],
     languageOptions: {
-      parserOptions: { projectService: false, extraFileExtensions: ['.svelte'] },
+      parserOptions: {
+        projectService: { allowDefaultProject: ['playwright.config.ts', 'vitest.config.ts'] },
+        tsconfigRootDir: import.meta.dirname,
+        extraFileExtensions: ['.svelte'],
+      },
     },
     rules: {
       '@typescript-eslint/no-magic-numbers': [
@@ -38,6 +42,11 @@ export default ts.config(
   {
     files: ['**/*.svelte', '**/*.svelte.ts'],
     languageOptions: { parserOptions: { parser: ts.parser } },
+  },
+  {
+    // Plain JavaScript (config files) is outside the TypeScript project: no type information.
+    files: ['**/*.js', '**/*.mjs'],
+    ...ts.configs.disableTypeChecked,
   },
   {
     // Scripts format tables of letters and sizes; keep the magic-number rule on them too.

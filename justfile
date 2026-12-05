@@ -14,6 +14,13 @@ spectral_image := "stoplight/spectral:6@sha256:3b05e6cd9d43375c454cc0c022e91b328
 hadolint_image := "hadolint/hadolint:latest-alpine@sha256:a1d49ae1a4e83c1dbad26b8c1ad7588c8bd1e04f4866b34ad3cac50335198552"
 gitleaks_image := "zricethezav/gitleaks:latest@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
 trivy_image := "aquasec/trivy:latest@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
+# Trivy vulnerability database and check bundle cache (gitignored).
+trivy_fs := "docker run --rm -v \"$PWD\":/work:ro -v \"$PWD/.cache/trivy\":/root/.cache/trivy -w /work " + trivy_image
+shellcheck_image := "koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149"
+actionlint_image := "rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667"
+zizmor_image := "ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516"
+squawk_image := "ghcr.io/sbdchd/squawk:2.74.0@sha256:54319ad1c14de54abc3471029c62d7eccd485dddff31dad96238384f7a89d1d4"
+semgrep_image := "semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8"
 structure_test_image := "gcr.io/gcp-runtimes/container-structure-test:latest@sha256:377f9a9bc00376b9fa6dc6a3a020dbe40e84ebe9481b71969aa3ff9d1c9ea17e"
 
 tla_version := "v1.8.0"
@@ -69,22 +76,73 @@ seed: env-file
 env-file:
     [[ -f .env ]] || cp .env.example .env
 
-# CI gate 1: format, lint, SQL location, layers, secrets, sqlx metadata, commit messages.
+# CI gate 1: format, lint, static analysis, SQL location, layers, secrets, sqlx metadata, commit
+# messages. Needs cargo-machete@0.10.1 (`cargo install --locked`, as in ci.yml).
 lint:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo deny check
+    cargo machete
     just sqlx-check
     {{docker_ro}} {{sqlfluff_image}} lint crates/repository/migrations crates/repository/queries crates/repository/seeds crates/repository/tests/queries
     {{docker_ro}} {{spectral_image}} lint --fail-severity=error openapi/openapi.yaml
     {{docker_ro}} {{hadolint_image}} hadolint Dockerfile
     docker compose --env-file .env.example config -q
-    cd ui && npm run lint && npm run check
+    cd ui && npm run lint && npm run check && npm run knip
     scripts/check-sql-location.sh
     scripts/check-layers.sh
+    just squawk
+    just actionlint
+    just zizmor
+    just semgrep
+    just shellcheck
+    just trivy-ui
     {{docker_ro}} {{gitleaks_image}} git --no-banner --redact /work
     # Pull-request checkouts have `origin/main` but no local `main`; local clones may have no remote.
     ui/node_modules/.bin/commitlint --config commitlint.config.mjs --from "$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)" --to HEAD
+
+# npm lockfile scan of ui/ (dev dependencies included): HIGH/CRITICAL vulnerabilities fail, and so
+# does any license outside the allow list in trivy.yaml. Config: trivy.yaml, .trivyignore.yaml.
+trivy-ui:
+    mkdir -p .cache/trivy
+    {{trivy_fs}} fs --config trivy.yaml --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --exit-code 1 --quiet ui
+    {{trivy_fs}} fs --config trivy.yaml --scanners license --include-dev-deps --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL --exit-code 1 --quiet ui
+
+# Migration lint (PostgreSQL 18). Config and the excluded legacy migrations: .squawk.toml.
+# Squawk expands the quoted pattern itself; with every file excluded it reports the pattern as
+# unmatched, which `--no-error-on-unmatched-pattern` accepts.
+squawk:
+    {{docker_ro}} {{squawk_image}} --config .squawk.toml --no-error-on-unmatched-pattern 'crates/repository/migrations/*.sql'
+
+# actionlint (workflow syntax and expressions) and zizmor (workflow security) over .github/workflows.
+# zizmor runs offline with the strictest persona: online audits need a token and change with the
+# GitHub API, so runs would not be reproducible.
+actionlint:
+    {{docker_ro}} {{actionlint_image}}
+
+zizmor:
+    {{docker_ro}} {{zizmor_image}} --offline --no-progress --persona auditor .github/workflows
+
+# Semgrep CE with the vendored registry packs in .semgrep/ (rust, javascript/typescript,
+# dockerfile, github-actions; no p/svelte pack exists; p/secrets is covered by gitleaks). Vendored
+# so runs do not change when the registry does; no network and no metrics. Fails on ERROR findings.
+# Paths excluded from the scan: .semgrepignore.
+semgrep:
+    docker run --rm -v "$PWD":/src:ro -w /src -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' --network none {{semgrep_image}} semgrep scan --config .semgrep/ --metrics=off --disable-version-check --quiet --error --severity ERROR .
+
+# ShellCheck over scripts/*.sh and every `#!/usr/bin/env bash` recipe of this justfile.
+# `just --dry-run` prints a recipe with its `{{...}}` interpolations resolved; each one is written
+# to target/shellcheck/<recipe>.sh and checked as a script.
+shellcheck:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=target/shellcheck
+    rm -rf "$out" && mkdir -p "$out"
+    recipes=$(just --dump --dump-format json | jq -r '.recipes | to_entries[] | select(.value.shebang) | .key')
+    while read -r recipe; do
+        just --no-deps --dry-run "$recipe" 2> "$out/$recipe.sh" > /dev/null
+    done <<<"$recipes"
+    {{docker_ro}} {{shellcheck_image}} scripts/*.sh "$out"/*.sh
 
 # Fails if .sqlx/ query metadata is stale (needs a migrated database: started here).
 sqlx-check:
@@ -236,8 +294,9 @@ perf: env-file
             run --quiet "/scripts/$script.js" | tee "$results/$script.json"
     done
     # Lighthouse on the home page and a list page (sandbox off: Chrome runs inside the container).
+    idempotency_key=$(cat /proc/sys/kernel/random/uuid)
     list=$(curl -fsS -X POST {{perf_api_url}}/lists -H 'Content-Type: application/json' \
-        -H "Idempotency-Key: $(cat /proc/sys/kernel/random/uuid)" -H 'X-Forwarded-For: 10.255.255.1' \
+        -H "Idempotency-Key: $idempotency_key" -H 'X-Forwarded-For: 10.255.255.1' \
         -d '{"title":"Lighthouse"}' | jq -r .id)
     docker run --rm --network {{compose_network}} -v "$PWD/tests/lighthouse":/config:ro -w /tmp {{lhci_image}} sh -c '
         lhci collect --config=/config/lighthouserc.json --url=http://api-test:8080/ --url="http://api-test:8080/lists/$0" >&2 || exit 1

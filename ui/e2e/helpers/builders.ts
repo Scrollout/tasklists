@@ -17,7 +17,7 @@ export const LIMITS = {
   maxTasks: MAX_TASKS,
 };
 
-export function uniqueTitle(prefix: string): string {
+function uniqueTitle(prefix: string): string {
   return `${prefix} ${randomUUID().slice(0, UNIQUE_SUFFIX_LENGTH)}`;
 }
 
@@ -30,7 +30,7 @@ export const aTitleWithNul = () => `${uniqueTitle('nul')}\u0000${uniqueTitle('nu
 export const aListTitle = () => uniqueTitle('list');
 export const aTaskTitle = () => uniqueTitle('task');
 
-export function titleOfLength(length: number): string {
+function titleOfLength(length: number): string {
   return FILLER.repeat(length);
 }
 
