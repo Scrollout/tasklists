@@ -19,6 +19,12 @@ and list what can't be proved together with the tests that cover it."
   version), not in the proved rule. Where is the decision made? → A: In the proved rule. Storage
   locks the task, reads it, lets the proved rule decide, then writes; the lock goes on the
   trusted list (FR-006)
+- Q: Are the planted bugs re-checked on every CI run, or shown to fail only once? → A: Every CI
+  run: gate 10 applies each planted bug, kept in the repository, and requires the proof check to
+  fail on it (FR-008, FR-017)
+- Q: Does gate 10 run on every change, or only when relevant files change? → A: Through the path
+  filter: it runs when Rust code, the Rust manifests or lockfile, the trusted facts, the planted
+  bugs, CI configuration, or the task runner change, and is skipped otherwise (FR-012, FR-018)
 
 In this spec, **System** means the Tasklists application together with its build and CI checks.
 **001 FR-xxx** names a requirement of feature `001-tasklists-tracer`.
@@ -61,6 +67,11 @@ stale-change test → the user still sees the current status and the notice.
 6. **Given** two users changed the same task from the same loaded version, **When** both
    changes reach System, **Then** exactly one is stored and the other user sees the current
    status and the "changed by another user" notice
+7. **Given** the planted stale-change bug is kept in the repository, **When** gate 10 runs,
+   **Then** the proof check rejects it; **if** a change makes the proof accept it, gate 10 fails
+   and names the planted bug and 001 FR-018
+8. **Given** a change that touches only documentation, **When** CI runs, **Then** gate 10 is
+   skipped and the required check still passes; **given** a change to Rust code, gate 10 runs
 
 ---
 
@@ -148,6 +159,8 @@ The first skips gate 4; the second runs it.
 - The proof tool cannot be installed or crashes in CI → gate 10 fails; it never passes silently
 - A change edits a rule's limit in one place only (e.g. 100 → 101 in code) → the proof check
   fails until the stated rule and the code agree
+- A change weakens a stated rule until it no longer constrains the code, or marks a proved
+  function as trusted → its planted bug now passes the proof check, and gate 10 fails (FR-017)
 
 ## Requirements *(mandatory)*
 
@@ -172,16 +185,19 @@ The first skips gate 4; the second runs it.
   only locks, reads, and writes, and does not decide whether a change is stale
 - **FR-007** (Unwanted behavior): **If** a change breaks any proved rule, **then** System SHALL
   fail the proof check (gate 10), name the rule and its requirement, and block the merge
-- **FR-008** (Ubiquitous): System SHALL record, for each proved rule, at least one planted bug
-  that the proof check rejects
+- **FR-008** (Ubiquitous): System SHALL keep in the repository, for each proved rule, at least
+  one planted bug that the proof check rejects, and SHALL re-check every planted bug in gate 10
+  on every CI run
 - **FR-009** (Ubiquitous): System SHALL keep one trusted list naming each part of 001 FR-010,
   FR-018, and FR-023 that is not proved, with the reason and the automated test that covers it
 - **FR-010** (Unwanted behavior): **If** a test named on the trusted list is missing or fails,
   **then** System SHALL fail CI
 - **FR-011** (Ubiquitous): System SHALL ship an application whose behavior is unchanged by the
   proofs and which contains no proof code
-- **FR-012** (Event-driven): **When** a pull request is opened or updated, System SHALL run the
-  proof check as gate 10, as part of the required check
+- **FR-012** (Event-driven): **When** a pull request or a push to the main branch changes Rust
+  code, the Rust manifests or lockfile, the trusted facts, the planted bugs, the CI
+  configuration, or the task runner, System SHALL run the proof check as gate 10, as part of the
+  required check
 - **FR-013** (Ubiquitous): System SHALL let the maintainer run the proof check locally with the
   same single command CI runs, and SHALL report the same result
 - **FR-014** (Unwanted behavior): **If** the proof tool cannot be installed or does not finish,
@@ -191,6 +207,10 @@ The first skips gate 4; the second runs it.
   (gate 4)
 - **FR-016** (Event-driven): **When** a change touches the formal model, System SHALL run the
   model check (gate 4) and require zero violations
+- **FR-017** (Unwanted behavior): **If** the proof check accepts a planted bug, **then** System
+  SHALL fail gate 10 and name the planted bug and the rule it targets
+- **FR-018** (Complex): **While** a change touches none of the files listed in FR-012, **when** CI
+  runs, System SHALL skip gate 10 and still let the required check pass
 
 ### Key Entities
 
@@ -213,10 +233,12 @@ The first skips gate 4; the second runs it.
   trusted list, and 100% of trusted-list tests exist and pass
 - **SC-004**: List users see no change: 100% of feature 001's acceptance tests pass unchanged,
   and every resource budget of feature 001 still holds
-- **SC-005**: The proof check finishes within 2 minutes on a cold CI runner and within 1 minute
-  with a warm cache, and the time from push to required check grows by at most 2 minutes
+- **SC-005**: Gate 10, including the planted-bug re-check, finishes within 3 minutes on a cold CI
+  runner and within 2 minutes with a warm cache, and the time from push to required check grows
+  by at most 2 minutes
 - **SC-006**: Changes that touch no model, CI, or task-runner file skip the model check in 100%
-  of CI runs; changes that touch the model run it in 100% of CI runs
+  of CI runs; changes that touch the model run it in 100% of CI runs. Gate 10 follows the same
+  rule for the files listed in FR-012
 
 ## Assumptions
 
