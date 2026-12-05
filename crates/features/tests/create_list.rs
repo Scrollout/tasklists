@@ -152,7 +152,9 @@ async fn replayed_response_is_the_stored_one() {
 
 proptest! {
     #[test]
-    fn invalid_titles_never_store(raw in prop_oneof![blank_title(), too_long_title(ListTitle::MAX_GRAPHEMES)]) {
+    fn invalid_titles_never_store(
+        raw in prop_oneof![blank_title(), too_long_title(ListTitle::MAX_GRAPHEMES)],
+    ) {
         let fx = Fixture::new();
         let runtime = tokio::runtime::Builder::new_current_thread().build().unwrap();
         let result = runtime.block_on(fx.run(fx.command(&raw)));

@@ -128,7 +128,9 @@ async fn a_request_timed_out_with_408_is_counted() {
     let address = server.base.trim_start_matches("http://");
     let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
     let head = format!(
-        "POST {CREATE_LIST_ROUTE} HTTP/1.1\r\nHost: {address}\r\nContent-Type: application/json\r\nIdempotency-Key: {IDEMPOTENCY_KEY}\r\nContent-Length: 10\r\nConnection: close\r\n\r\n"
+        "POST {CREATE_LIST_ROUTE} HTTP/1.1\r\nHost: {address}\r\n\
+         Content-Type: application/json\r\nIdempotency-Key: {IDEMPOTENCY_KEY}\r\n\
+         Content-Length: 10\r\nConnection: close\r\n\r\n"
     );
     stream.write_all(head.as_bytes()).await.unwrap();
     let mut response = String::new();

@@ -156,16 +156,22 @@ proptest! {
     /// I6 and I2: N concurrent adds to a list with `MAX − room` tasks → exactly min(N, room)
     /// succeed; I3: positions stay 1..n; I1: task_count matches.
     #[test]
-    fn concurrent_adds_near_the_limit(room in 0..=MAX_CONCURRENT / 2, adds in 1..=MAX_CONCURRENT, seed in any::<u64>()) {
+    fn concurrent_adds_near_the_limit(
+        room in 0..=MAX_CONCURRENT / 2,
+        adds in 1..=MAX_CONCURRENT,
+        seed in any::<u64>(),
+    ) {
         run(async {
             let db = shared_db().await;
             let repo = db.task_lists();
             let ids = Arc::new(Ids::seeded(seed));
             let list = list_with_tasks(&repo, &ids, TaskList::MAX_TASKS - room).await;
             let outcomes = concurrent_adds(&repo, &ids, list, adds).await;
-            let created = outcomes.iter().filter(|o| matches!(o, AddTaskOutcome::Created(_))).count();
+            let created =
+                outcomes.iter().filter(|o| matches!(o, AddTaskOutcome::Created(_))).count();
             assert_eq!(created, adds.min(room));
-            assert_eq!(outcomes.len() - created, outcomes.iter().filter(|o| **o == AddTaskOutcome::ListFull).count());
+            let full = outcomes.iter().filter(|o| **o == AddTaskOutcome::ListFull).count();
+            assert_eq!(outcomes.len() - created, full);
             let stored = count_tasks_by_list(&db, list).await;
             let expected: Vec<i64> = (1..=stored).collect();
             assert_eq!(positions(&db, list).await, expected);

@@ -135,7 +135,10 @@ proptest! {
     /// I4: every task belongs to exactly one existing list; unknown lists store nothing.
     /// I1: each list's task_count equals its number of task rows.
     #[test]
-    fn tasks_only_in_existing_lists(ops in proptest::collection::vec(op(), 1..=MAX_OPS), seed in any::<u64>()) {
+    fn tasks_only_in_existing_lists(
+        ops in proptest::collection::vec(op(), 1..=MAX_OPS),
+        seed in any::<u64>(),
+    ) {
         run(async {
             let db = shared_db().await;
             let repo = db.task_lists();
@@ -146,12 +149,21 @@ proptest! {
                     Op::CreateList => lists.push(create(&repo, &ids).await.id()),
                     Op::AddToExisting(index) if !lists.is_empty() => {
                         let list = lists[index % lists.len()];
-                        let outcome = repo.add_task(list, new_task(&ids), &ids.write(), &JsonEncoder).await.unwrap();
-                        assert!(matches!(outcome, AddTaskOutcome::Created(_) | AddTaskOutcome::ListFull));
+                        let outcome = repo
+                            .add_task(list, new_task(&ids), &ids.write(), &JsonEncoder)
+                            .await
+                            .unwrap();
+                        assert!(matches!(
+                            outcome,
+                            AddTaskOutcome::Created(_) | AddTaskOutcome::ListFull
+                        ));
                     }
                     Op::AddToExisting(_) | Op::AddToUnknown => {
                         let unknown = a_list().build_with(&ids.ids).id();
-                        let outcome = repo.add_task(unknown, new_task(&ids), &ids.write(), &JsonEncoder).await.unwrap();
+                        let outcome = repo
+                            .add_task(unknown, new_task(&ids), &ids.write(), &JsonEncoder)
+                            .await
+                            .unwrap();
                         assert_eq!(outcome, AddTaskOutcome::NotFound);
                         assert_eq!(count_tasks_by_list(&db, unknown).await, 0);
                     }
@@ -159,7 +171,10 @@ proptest! {
             }
             assert_eq!(count_orphan_tasks(&db).await, 0);
             for list in lists {
-                assert_eq!(task_count_column(&db, list).await, count_tasks_by_list(&db, list).await);
+                assert_eq!(
+                    task_count_column(&db, list).await,
+                    count_tasks_by_list(&db, list).await
+                );
             }
         });
     }

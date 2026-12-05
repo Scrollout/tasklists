@@ -218,7 +218,8 @@ proptest! {
                 let list = a_list().build_with(&ids.ids);
                 let delivery = delivery.clone();
                 handles.push(tokio::spawn(async move {
-                    let outcome = repo.create_list(list.clone(), &write, &JsonEncoder).await.unwrap();
+                    let outcome =
+                        repo.create_list(list.clone(), &write, &JsonEncoder).await.unwrap();
                     (delivery, list.id(), outcome)
                 }));
             }
@@ -232,9 +233,14 @@ proptest! {
                 if of_key.is_empty() {
                     continue;
                 }
-                let created: Vec<_> = of_key.iter().filter(|(_, _, o)| matches!(o, CreateListOutcome::Created(_))).collect();
+                let created: Vec<_> = of_key
+                    .iter()
+                    .filter(|(_, _, o)| matches!(o, CreateListOutcome::Created(_)))
+                    .collect();
                 assert_eq!(created.len(), 1, "exactly one delivery per key creates");
-                let (winner, _, CreateListOutcome::Created(list)) = created[0] else { unreachable!() };
+                let (winner, _, CreateListOutcome::Created(list)) = created[0] else {
+                    unreachable!()
+                };
                 let stored = JsonEncoder.encode(list);
                 for (delivery, _, outcome) in &of_key {
                     match outcome {
@@ -243,12 +249,18 @@ proptest! {
                             assert_eq!(delivery.variant, winner.variant);
                             assert_eq!(json(&response.body), json(&stored.body));
                         }
-                        CreateListOutcome::KeyReused => assert_ne!(delivery.variant, winner.variant),
+                        CreateListOutcome::KeyReused => {
+                            assert_ne!(delivery.variant, winner.variant);
+                        }
                     }
                 }
                 all_lists.extend(of_key.iter().map(|(_, id, _)| *id));
             }
-            let used = results.iter().map(|(d, _, _)| d.key).collect::<std::collections::HashSet<_>>().len();
+            let used = results
+                .iter()
+                .map(|(d, _, _)| d.key)
+                .collect::<std::collections::HashSet<_>>()
+                .len();
             assert_eq!(count_task_lists(&db, &all_lists).await, i64::try_from(used).unwrap());
         });
     }

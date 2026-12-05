@@ -64,13 +64,20 @@ proptest! {
                     let now = tick(index + 1);
                     if task.change_status(status, held[client], now).is_ok() {
                         prop_assert_eq!(held[client], before.version());
-                        prop_assert!(accepted_from.insert(held[client]), "two changes accepted from one version");
+                        prop_assert!(
+                            accepted_from.insert(held[client]),
+                            "two changes accepted from one version"
+                        );
                         accepted += 1;
                         prop_assert_eq!(task.status(), status);
                         prop_assert_eq!(task.updated_at(), now);
                     } else {
                         prop_assert_ne!(held[client], before.version());
-                        prop_assert_eq!(&task, &before, "a rejected change leaves the task as it was");
+                        prop_assert_eq!(
+                            &task,
+                            &before,
+                            "a rejected change leaves the task as it was"
+                        );
                     }
                     // Either way the client's page now shows the stored task (FR-018).
                     held[client] = task.version();
@@ -85,7 +92,10 @@ proptest! {
 
     /// Setting the status a task already has is accepted and still bumps the version.
     #[test]
-    fn same_status_change_is_accepted_and_versioned(status in status(), version in 1..=u32::from(u8::MAX)) {
+    fn same_status_change_is_accepted_and_versioned(
+        status in status(),
+        version in 1..=u32::from(u8::MAX),
+    ) {
         let mut task = a_task().with_status(status).with_version(version).build();
         let before = task.version();
         task.change_status(status, before, tick(1)).unwrap();

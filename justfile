@@ -93,6 +93,7 @@ lint:
     cd ui && npm run lint && npm run check && npm run knip
     scripts/check-sql-location.sh
     scripts/check-layers.sh
+    just rust-line-length
     just squawk
     just actionlint
     just zizmor
@@ -102,6 +103,10 @@ lint:
     {{docker_ro}} {{gitleaks_image}} git --no-banner --redact /work
     # Pull-request checkouts have `origin/main` but no local `main`; local clones may have no remote.
     ui/node_modules/.bin/commitlint --config commitlint.config.mjs --from "$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)" --to HEAD
+
+# Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
+rust-line-length:
+    scripts/check-rust-line-length.sh
 
 # npm lockfile scan of ui/ (dev dependencies included): HIGH/CRITICAL vulnerabilities fail, and so
 # does any license outside the allow list in trivy.yaml. Config: trivy.yaml.

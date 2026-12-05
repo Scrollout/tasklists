@@ -376,7 +376,10 @@ proptest! {
                     let (client, based_on, outcome) = handle.await.unwrap();
                     match outcome {
                         SetTaskStatusOutcome::Changed(changed) => {
-                            assert!(!accepted_from.contains(&based_on), "two changes accepted from version {based_on:?}");
+                            assert!(
+                                !accepted_from.contains(&based_on),
+                                "two changes accepted from version {based_on:?}"
+                            );
                             accepted_from.push(based_on);
                             held[client] = changed.version();
                         }

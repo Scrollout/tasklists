@@ -10,7 +10,10 @@ const EXTRA_ADDS: usize = 50;
 
 proptest! {
     #[test]
-    fn adds_keep_count_positions_and_limit(adds in 0..=TaskList::MAX_TASKS + EXTRA_ADDS, seed in any::<u64>()) {
+    fn adds_keep_count_positions_and_limit(
+        adds in 0..=TaskList::MAX_TASKS + EXTRA_ADDS,
+        seed in any::<u64>(),
+    ) {
         let ids = SequentialIds::new(seed, std::sync::Arc::new(testkit::FixedClock::new()));
         let mut list = a_list().build_with(&ids);
         let mut accepted = 0_usize;

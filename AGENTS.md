@@ -69,6 +69,7 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | actionlint, zizmor | `.github/workflows/` | none (zizmor runs offline, auditor persona) |
 | Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml` |
 | typescript-eslint (type-checked) | `ui/` | `ui/eslint.config.js` |
+| Line length (Rust) | tracked `*.rs` lines longer than `max_width` | `rustfmt.toml` |
 | Squawk | `crates/repository/migrations/` | `.squawk.toml` |
 | cargo-machete | Rust dependencies | none |
 | Knip | unused files, exports, and dependencies in `ui/` | `ui/knip.jsonc` |
