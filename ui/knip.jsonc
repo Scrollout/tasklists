@@ -2,6 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // src/lib/generated and src/lib/paraglide come from `npm run generate`; both are gitignored, and
   // Knip skips gitignored files.
+  // Used by `just repo-checks` (`vitest --config vitest.repo.config.ts`), not by a plugin default.
+  "entry": ["vitest.repo.config.ts"],
   "ignoreDependencies": [
     // Run through the justfile and lefthook (`ui/node_modules/.bin/commitlint`), config in the repo root.
     "@commitlint/cli",

@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/domain",
+    "crates/verus-trusted",
     "crates/features",
     "crates/repository",
     "crates/api",
@@ -17,6 +18,8 @@ publish = false
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# `verus_only` is set by `cargo verus` only; declared so normal builds do not warn.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(verus_only)"] }
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }

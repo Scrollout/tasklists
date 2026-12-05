@@ -17,3 +17,8 @@ code:
   - "!.specify/**"
   - "!**/*.md"
   - "!LICENSE"
+
+# Rust, Cargo, toolchain, or proof files: gate 10 (code proofs and planted bugs) runs.
+# One brace pattern: with predicate-quantifier "every", a second pattern would have to match too.
+proofs:
+  - "{crates/**/*.rs,**/Cargo.toml,Cargo.lock,rust-toolchain.toml,proofs/**}"

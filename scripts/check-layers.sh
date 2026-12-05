@@ -3,6 +3,8 @@
 #   - domain has no async runtime, database, HTTP framework, or test crate
 #   - features depends on neither repository nor api
 #   - no crate depends on testkit as a normal (non-dev) dependency
+#   - only domain depends on vstd or verus-trusted (and verus-trusted on vstd), and only optionally
+#     (constitution XI: proof code never ships)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -35,6 +37,21 @@ for crate in domain features repository api; do
         fail=1
     fi
 done
+
+# Proof dependencies: every (package, dependency) pair on vstd or verus-trusted must be allowed.
+meta=$(cargo metadata --offline --no-deps --format-version 1) || {
+    echo "check-layers: 'cargo metadata' failed" >&2
+    exit 2
+}
+rows=$(jq -r '.packages[] | .name as $p | .dependencies[] | select(.name == "vstd" or .name == "verus-trusted") | "\($p) \(.name) \(.optional)"' <<<"$meta")
+while read -r pkg dep optional; do
+    [[ -n "$pkg" ]] || continue
+    if [[ "$pkg" == domain && "$optional" == true ]] || [[ "$pkg" == verus-trusted && "$dep" == vstd && "$optional" == true ]]; then
+        continue
+    fi
+    echo "$pkg must not depend on $dep (only domain, optionally; verus-trusted on vstd, optionally)" >&2
+    fail=1
+done <<<"$rows"
 
 [[ $fail -eq 0 ]] && echo "check-layers: ok"
 exit $fail

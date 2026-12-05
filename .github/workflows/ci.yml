@@ -4,6 +4,7 @@
 #            ├─ test  (gates 2-3)
 #            ├─ tlc   (gate 4)
 #            ├─ repo  (gate 5)
+#            ├─ verify (gate 10: Verus proofs and planted bugs, filter `proofs`)
 #            └─ image (gate 6: build once, check, push by digest)
 #                 ├─ contract (gate 7) ─┐   gates 7-9 pull the image by digest and
 #                 ├─ e2e      (gate 8) ─┼─  never rebuild it (Principle X)
@@ -11,8 +12,9 @@
 #   ci-ok: the single required check; it fails unless every gate passed or the path filter skipped it.
 #
 # Path filter: .github/ci-paths.yml is the only list. A change under .github/ or to the justfile
-# runs every gate; pushes to main run every gate; documentation-only pull requests skip gates 2-9
-# (gate 1 always runs: commit messages and secrets apply to every change).
+# runs every gate; pushes to main run every gate; documentation-only pull requests skip gates 2-10
+# (gate 1 always runs: commit messages and secrets apply to every change). The decision logic is
+# scripts/ci-decide.sh (tested by ui/tests/repo/ci-paths.test.ts).
 #
 # Tools come as prebuilt binaries (taiki-e/install-action, exact versions). sqlx-cli has no
 # prebuilt binary: it is compiled once and cached by version.
@@ -62,6 +64,7 @@ jobs:
       pull-requests: read # list the files of the pull request
     outputs:
       heavy: ${{ steps.decide.outputs.heavy }}
+      proofs: ${{ steps.decide.outputs.proofs }}
       reason: ${{ steps.decide.outputs.reason }}
     steps:
       - name: Check out the repository
@@ -84,19 +87,13 @@ jobs:
           EVENT: ${{ github.event_name }}
           CI_CHANGED: ${{ steps.filter.outputs.ci }}
           CODE_CHANGED: ${{ steps.filter.outputs.code }}
+          PROOFS_CHANGED: ${{ steps.filter.outputs.proofs }}
         run: |
-          if [[ "$EVENT" != "pull_request" ]]; then
-            heavy=true reason="push to main: every gate runs"
-          elif [[ "$CI_CHANGED" == "true" ]]; then
-            heavy=true reason="CI configuration or justfile changed: every gate runs"
-          elif [[ "$CODE_CHANGED" == "true" ]]; then
-            heavy=true reason="code changed: every gate runs"
-          else
-            heavy=false reason="documentation and specification changes only: gates 2-9 skipped"
-          fi
-          echo "$reason"
-          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
-          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          {
+            echo "verus=$(just --evaluate verus_version)"
+            echo "rust=$(just --evaluate verus_rust_toolchain)"
+            echo "target=$(just --evaluate verus_target_dir)"
+          } >> "$GITHUB_OUTPUT"scripts/ci-decide.sh
 
   lint:
     name: Gate 1 · Format and lint (just lint)
@@ -294,6 +291,66 @@ jobs:
         env:
           GATE_OUTCOME: ${{ steps.gate.outcome }}
         run: scripts/ci-summary.sh repo target/ci
+
+  verify:
+    name: Gate 10 · Code proofs and planted bugs (just verify)
+    needs: changes
+    if: needs.changes.outputs.proofs == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain
+
+      - name: Install just (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Read the Verus and Rust pins from the justfile
+        id: pins
+        run: |
+          {
+            echo "verus=$(just --evaluate verus_version)"
+            echo "rust=$(just --evaluate verus_rust_toolchain)"
+            echo "target=$(just --evaluate verus_target_dir)"
+          } >> "$GITHUB_OUTPUT"
+
+      # Cached: the Verus download, the pinned toolchain, and the proof build directory.
+      # Key: Cargo.lock, the Verus pin, and the Rust pin.
+      - name: Restore the Verus download, toolchain, and build directory
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/verus
+            ~/.rustup/toolchains/${{ steps.pins.outputs.rust }}-*
+            ${{ steps.pins.outputs.target }}
+          key: verus-${{ steps.pins.outputs.verus }}-${{ steps.pins.outputs.rust }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            verus-${{ steps.pins.outputs.verus }}-${{ steps.pins.outputs.rust }}-
+
+      - name: Prepare the log folder
+        run: mkdir -p target/ci
+
+      - name: Run gate 10 · code proofs and planted bugs (just verify)
+        id: gate
+        run: |
+          { just verify; } 2>&1 | tee target/ci/gate-10.log
+
+      - name: Write the job summary
+        if: always()
+        continue-on-error: true
+        env:
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+        run: scripts/ci-summary.sh verify target/ci
 
   image:
     name: Gate 6 · Build image, Trivy, size, structure test (just image-check)
@@ -686,7 +743,7 @@ jobs:
 
   ci-ok:
     name: CI result (required check)
-    needs: [changes, lint, test, tlc, repo, image, contract, e2e, perf]
+    needs: [changes, lint, test, tlc, repo, verify, image, contract, e2e, perf]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -707,11 +764,13 @@ jobs:
           RESULT_TEST: ${{ needs.test.result }}
           RESULT_TLC: ${{ needs.tlc.result }}
           RESULT_REPO: ${{ needs.repo.result }}
+          RESULT_VERIFY: ${{ needs.verify.result }}
           RESULT_IMAGE: ${{ needs.image.result }}
           RESULT_CONTRACT: ${{ needs.contract.result }}
           RESULT_E2E: ${{ needs.e2e.result }}
           RESULT_PERF: ${{ needs.perf.result }}
           PATHS_HEAVY: ${{ needs.changes.outputs.heavy }}
+          PATHS_PROOFS: ${{ needs.changes.outputs.proofs }}
           PATHS_REASON: ${{ needs.changes.outputs.reason }}
           IMAGE_REF: ${{ needs.image.outputs.ref }}
         run: scripts/ci-summary.sh overview
@@ -724,11 +783,13 @@ jobs:
           RESULT_TEST: ${{ needs.test.result }}
           RESULT_TLC: ${{ needs.tlc.result }}
           RESULT_REPO: ${{ needs.repo.result }}
+          RESULT_VERIFY: ${{ needs.verify.result }}
           RESULT_IMAGE: ${{ needs.image.result }}
           RESULT_CONTRACT: ${{ needs.contract.result }}
           RESULT_E2E: ${{ needs.e2e.result }}
           RESULT_PERF: ${{ needs.perf.result }}
           PATHS_HEAVY: ${{ needs.changes.outputs.heavy }}
+          PATHS_PROOFS: ${{ needs.changes.outputs.proofs }}
         run: |
           status=0
           check() { # <label> <result> <may be skipped: true|false>
@@ -741,11 +802,14 @@ jobs:
           }
           skip_ok=false
           [[ "$PATHS_HEAVY" == "false" ]] && skip_ok=true
+          skip_proofs_ok=false
+          [[ "$PATHS_PROOFS" == "false" ]] && skip_proofs_ok=true
           check "changes" "$RESULT_CHANGES" false
           check "gate 1 lint" "$RESULT_LINT" false
           check "gates 2-3 test" "$RESULT_TEST" "$skip_ok"
           check "gate 4 tlc" "$RESULT_TLC" "$skip_ok"
           check "gate 5 repo" "$RESULT_REPO" "$skip_ok"
+          check "gate 10 verify" "$RESULT_VERIFY" "$skip_proofs_ok"
           check "gate 6 image" "$RESULT_IMAGE" "$skip_ok"
           check "gate 7 contract" "$RESULT_CONTRACT" "$skip_ok"
           check "gate 8 e2e" "$RESULT_E2E" "$skip_ok"

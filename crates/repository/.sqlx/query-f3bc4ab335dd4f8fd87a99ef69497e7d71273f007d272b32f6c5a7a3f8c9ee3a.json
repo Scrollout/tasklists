@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- Compare-and-set on the task version (research R4, invariant I7): $3 is the version the client\n-- loaded, $5 the next version from the domain (`Version::next`). No row → stale or not found.\nUPDATE tasks\nSET\n    status = $4,\n    version = $5,\n    updated_at = $6\nWHERE\n    id = $1\n    AND list_id = $2\n    AND version = $3\nRETURNING\n    id,\n    list_id,\n    position,\n    title,\n    status,\n    version,\n    created_at,\n    updated_at\n",
+  "query": "-- Locks one task and reads it for a status change (002 research R3): the proved rule\n-- `Task::change_status` decides on this read, and the row lock keeps other writers of the task\n-- waiting until this transaction ends (trusted-list TL-1).\nSELECT\n    id,\n    list_id,\n    position,\n    title,\n    status,\n    version,\n    created_at,\n    updated_at\nFROM tasks\nWHERE\n    id = $1\n    AND list_id = $2\nFOR UPDATE\n",
   "describe": {
     "columns": [
       {
@@ -47,11 +47,7 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid",
-        "Int4",
-        "Text",
-        "Int4",
-        "Timestamptz"
+        "Uuid"
       ]
     },
     "nullable": [
@@ -65,5 +61,5 @@
       false
     ]
   },
-  "hash": "36d46be2b9abda923f9b29b911c8df447fe9055a2dd34779dee233d86689e449"
+  "hash": "f3bc4ab335dd4f8fd87a99ef69497e7d71273f007d272b32f6c5a7a3f8c9ee3a"
 }

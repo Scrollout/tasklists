@@ -1,0 +1,12 @@
+# PR-2 · Version::next · 001 FR-018, 002 FR-003: advance past the maximum version
+--- a/crates/domain/src/task.rs
++++ b/crates/domain/src/task.rs
+@@ -109,7 +109,7 @@
+         )
+     )]
+     pub const fn next(self) -> Option<Self> {
+-        if self.0.get() >= Self::MAX.0.get() {
++        if self.0.get() > Self::MAX.0.get() {
+             return None;
+         }
+         // Below `MAX`, so one more never saturates.

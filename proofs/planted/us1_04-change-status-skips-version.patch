@@ -1,0 +1,11 @@
+# PR-1 · Task::change_status · 001 FR-017/FR-020, 002 FR-002: accept a change without advancing the version
+--- a/crates/domain/src/task.rs
++++ b/crates/domain/src/task.rs
+@@ -261,7 +261,6 @@
+         match self.version.next() {
+             Some(next) => {
+                 self.status = status;
+-                self.version = next;
+                 self.updated_at = now;
+                 Ok(())
+             }

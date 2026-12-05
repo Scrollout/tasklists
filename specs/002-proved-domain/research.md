@@ -97,6 +97,12 @@ uncommitted). It proved `Version::next`, `Position::new`, `TaskList::can_add`, a
   `cargo verus` does not pass `--verify-function` through, the script runs the patches in
   parallel worktrees instead (record the choice here). T027 times a warm `just verify` before
   the CI run. Shell, not Python (project rule); ShellCheck covers it.
+- **Measured (T010, 2026-12-06)**: `cargo verus` passes `--verify-function` through, but only with
+  `--verify-only-module <module>` (the script takes the module from the patched file). It does not
+  shorten a run: `cargo verus focus` re-checks `vstd` on every call (about 20 s), and Verus itself
+  needs about 1 s for one function. The runner therefore runs the patches in parallel worktrees
+  (one build directory per job under `verus_target_dir`, `PLANTED_JOBS` jobs, default: CPUs).
+  6 patches: 49 s warm on 8 CPUs.
 - **Stale patches**: if a patch no longer applies, gate 10 fails and names it (FR-019); a
   refactor must update its planted bugs.
 - **Alternatives considered**: in-place `git apply` with a revert trap (an interrupted run

@@ -27,6 +27,15 @@ tla_version := "v1.8.0"
 tla_sha256 := "05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e"
 model_dir := "/specs/001-tasklists-tracer/formal"
 
+# Verus (constitution XI). A Verus upgrade changes version, hash, Rust toolchain, and the vstd pin in
+# crates/domain/Cargo.toml together; Dependabot does not track them.
+verus_version := "0.2026.11.29.f823b28"
+verus_zip_sha256 := "1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16"
+verus_rust_toolchain := "1.100.0"
+# The one Verus build directory (every Verus recipe and script uses this name).
+verus_target_dir := "target/verus"
+verus_cache_dir := env("VERUS_CACHE_DIR", ".cache/verus/" + verus_version)
+
 # Image under test. CI gates 7-9 set API_IMAGE to the registry reference pinned by digest (the image
 # gate 6 built and checked); compose.yaml reads the same variable, so nothing is rebuilt there.
 api_image := env("API_IMAGE", "tasklists-api:latest")
@@ -91,6 +100,7 @@ lint:
     {{docker_ro}} {{hadolint_image}} hadolint Dockerfile
     docker compose --env-file .env.example config -q
     cd ui && npm run lint && npm run check && npm run knip
+    just repo-checks
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     just rust-line-length
@@ -104,6 +114,10 @@ lint:
     {{docker_ro}} {{gitleaks_image}} git --no-banner --redact /work
     # Pull-request checkouts have `origin/main` but no local `main`; local clones may have no remote.
     ui/node_modules/.bin/commitlint --config commitlint.config.mjs --from "$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)" --to HEAD
+
+# Repository-level checks (Vitest, node environment): scripts, CI decisions, proofs, trusted list.
+repo-checks:
+    cd ui && npx vitest run --config vitest.repo.config.ts --passWithNoTests
 
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:
@@ -327,3 +341,27 @@ perf: env-file
               better: "higher" } }) }' > "$results/summary.json"
     cat "$results/summary.json"
     scripts/compare-budgets.sh "$results/summary.json" target/perf-baseline/summary.json
+
+# Installs the pinned Verus release and Rust toolchain (cached download, hash checked every run).
+verus-tools:
+    scripts/verus-tools.sh {{verus_version}} {{verus_zip_sha256}} {{verus_rust_toolchain}}
+
+# Proof check (constitution XI): Verus proves the rules annotated in crates/domain. Only this recipe
+# caps lints (Verus's own expansion contains `unsafe`, which the workspace forbids; research R2).
+verify-proofs: verus-tools
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PATH="$PWD/{{verus_cache_dir}}/verus-x86-linux:$PATH" RUSTUP_TOOLCHAIN={{verus_rust_toolchain}}
+    export RUSTFLAGS=--cap-lints=warn CARGO_TARGET_DIR={{verus_target_dir}}
+    cargo verus focus -F verus -p domain
+
+# Every planted bug in proofs/planted/ must be rejected by the proof check (FR-008, FR-017, FR-019).
+verify-planted: verus-tools
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export VERUS_BIN_DIR="$PWD/{{verus_cache_dir}}/verus-x86-linux" VERUS_RUST_TOOLCHAIN={{verus_rust_toolchain}}
+    export VERUS_TARGET_DIR={{verus_target_dir}}
+    scripts/check-planted-bugs.sh
+
+# CI gate 10: code proofs and planted bugs (constitution XI). The same command runs locally and in CI.
+verify: verus-tools verify-proofs verify-planted

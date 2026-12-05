@@ -2,14 +2,20 @@
 
 use std::num::NonZeroU32;
 
+#[cfg(verus_only)]
+use vstd::prelude::*;
+
 use crate::errors::{InvalidVersion, StaleVersion};
 use crate::ids::{ListId, TaskId};
 use crate::task_list::TaskList;
 use crate::time::Timestamp;
 use crate::title::TaskTitle;
+#[cfg(verus_only)]
+use crate::verus_specs::SPEC_MAX_VERSION;
 
 /// Whether a task is open or done (FR-005, FR-017, FR-020).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(verus_only, verus_verify)]
 pub enum TaskStatus {
     /// Not done yet. Every new task starts open.
     Open,
@@ -41,15 +47,22 @@ impl TaskStatus {
 /// Optimistic-concurrency version of a task: starts at 1, +1 per accepted status change
 /// (FR-018, research R4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(verus_only, verus_verify)]
 pub struct Version(NonZeroU32);
 
+#[cfg_attr(verus_only, verus_verify)]
 impl Version {
     /// The version of a new task.
+    #[cfg_attr(verus_only, verus_verify(external))]
     pub const INITIAL: Self = Self(NonZeroU32::MIN);
 
+    // Trusted: the body calls `NonZeroU32::saturating_add` (assumed in `verus-trusted`, TL-8);
+    // the statement ties the constant to the spec constant, and unit tests cover the value.
     /// The largest version: the largest value storage holds (`i32::MAX`, a PostgreSQL
     /// `integer`). Mirrored in OpenAPI `maximum` of `Task.version` and in the `If-Match`
     /// pattern.
+    #[cfg_attr(verus_only, verus_verify(external_body))]
+    #[cfg_attr(verus_only, verus_spec(ensures Self::MAX.get() == SPEC_MAX_VERSION))]
     pub const MAX: Self = Self(NonZeroU32::MIN.saturating_add(i32::MAX.unsigned_abs() - 1));
 
     /// A version from a positive integer.
@@ -57,21 +70,44 @@ impl Version {
     /// # Errors
     ///
     /// [`InvalidVersion`] if `value` is 0 or above [`Self::MAX`].
+    #[cfg_attr(verus_only, verus_verify)]
+    #[cfg_attr(
+        verus_only,
+        verus_spec(r =>
+            ensures
+                1 <= value && value <= SPEC_MAX_VERSION ==> ( // 001 FR-018, 002 FR-003
+                    r matches Ok(v) && v.get() == value
+                ),
+                !(1 <= value && value <= SPEC_MAX_VERSION) ==> r is Err, // 001 FR-018, 002 FR-003
+        )
+    )]
     pub fn new(value: u32) -> Result<Self, InvalidVersion> {
-        NonZeroU32::new(value)
-            .filter(|value| *value <= Self::MAX.0)
-            .map(Self)
-            .ok_or(InvalidVersion)
+        match NonZeroU32::new(value) {
+            Some(number) if number.get() <= Self::MAX.0.get() => Ok(Self(number)),
+            _ => Err(InvalidVersion),
+        }
     }
 
     /// The version number.
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     #[must_use]
     pub const fn get(self) -> u32 {
         self.0.get()
     }
 
     /// The version after one more accepted change, or `None` after [`Self::MAX`].
+    #[cfg_attr(verus_only, verus_verify)]
     #[must_use]
+    #[cfg_attr(
+        verus_only,
+        verus_spec(r =>
+            ensures
+                self.get() < SPEC_MAX_VERSION ==> ( // 001 FR-018, 002 FR-002
+                    r matches Some(v) && v.get() == self.get() + 1
+                ),
+                self.get() >= SPEC_MAX_VERSION ==> r.is_none(), // 001 FR-018, 002 FR-003
+        )
+    )]
     pub const fn next(self) -> Option<Self> {
         if self.0.get() >= Self::MAX.0.get() {
             return None;
@@ -83,6 +119,7 @@ impl Version {
 
 /// Position of a task in its list: `1..=TaskList::MAX_TASKS`, assigned once (FR-010).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[cfg_attr(verus_only, verus_verify)]
 pub struct Position(u8);
 
 impl Position {
@@ -118,6 +155,7 @@ pub struct TaskParts {
 
 /// A task in a list.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(verus_only, verus_verify)]
 pub struct Task {
     id: TaskId,
     list_id: ListId,
@@ -185,58 +223,96 @@ impl Task {
     ///
     /// [`StaleVersion`] if `expected` is not the current version (FR-018), or if the version is
     /// already [`Version::MAX`] and cannot advance. The task is left unchanged.
+    #[cfg_attr(verus_only, verus_verify)]
+    #[cfg_attr(
+        verus_only,
+        verus_spec(r =>
+            ensures
+                expected.get() != old(self).version().get() ==> ( // 001 FR-018, 002 FR-001
+                    r is Err && *final(self) == *old(self)
+                ),
+                (expected.get() == old(self).version().get() // 001 FR-017/FR-020, 002 FR-002
+                    && old(self).version().get() < SPEC_MAX_VERSION) ==> (
+                    r is Ok
+                        && final(self).status() == status
+                        && final(self).version().get() == old(self).version().get() + 1
+                        && final(self).updated_at() == now
+                        && final(self).id() == old(self).id()
+                        && final(self).list_id() == old(self).list_id()
+                        && final(self).title() == old(self).title()
+                        && final(self).position() == old(self).position()
+                        && final(self).created_at() == old(self).created_at()
+                ),
+                (expected.get() == old(self).version().get() // 001 FR-018, 002 FR-003
+                    && old(self).version().get() >= SPEC_MAX_VERSION) ==> (
+                    r is Err && *final(self) == *old(self)
+                ),
+        )
+    )]
     pub fn change_status(
         &mut self,
         status: TaskStatus,
         expected: Version,
         now: Timestamp,
     ) -> Result<(), StaleVersion> {
-        if expected != self.version {
+        if expected.0.get() != self.version.0.get() {
             return Err(StaleVersion);
         }
-        let next = self.version.next().ok_or(StaleVersion)?;
-        self.status = status;
-        self.version = next;
-        self.updated_at = now;
-        Ok(())
+        match self.version.next() {
+            Some(next) => {
+                self.status = status;
+                self.version = next;
+                self.updated_at = now;
+                Ok(())
+            }
+            None => Err(StaleVersion),
+        }
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn id(&self) -> TaskId {
         self.id
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn list_id(&self) -> ListId {
         self.list_id
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn title(&self) -> &TaskTitle {
         &self.title
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn position(&self) -> Position {
         self.position
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn status(&self) -> TaskStatus {
         self.status
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn version(&self) -> Version {
         self.version
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn created_at(&self) -> Timestamp {
         self.created_at
     }
 
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
     pub const fn updated_at(&self) -> Timestamp {
         self.updated_at
     }

@@ -3,7 +3,7 @@
 # when run locally. Each gate job calls it once for its own section; `ci-ok` calls it for the
 # overview. A summary must never fail a job: the script always exits 0.
 #   Usage: scripts/ci-summary.sh <mode> [log dir]
-#   Modes: lint | test | tlc | repo | image | contract | e2e | perf | overview
+#   Modes: lint | test | tlc | repo | verify | image | contract | e2e | perf | overview
 # Inputs (environment):
 #   GATE_OUTCOME   outcome of the gate step: success | failure | cancelled | skipped
 #   gate logs      <log dir>/gate-<id>.log, written with `tee` in .github/workflows/ci.yml
@@ -11,7 +11,7 @@
 #   image          IMAGE_REF, IMAGE_DIGEST, IMAGE_MODE (registry | artifact), IMAGE_TAG,
 #                  IMAGE_ID, IMAGE_SIZE and IMAGE_BUDGET (bytes)
 #   overview       RESULT_CHANGES, RESULT_LINT, RESULT_TEST, RESULT_TLC, RESULT_REPO,
-#                  RESULT_IMAGE, RESULT_CONTRACT, RESULT_E2E, RESULT_PERF (job results),
+#                  RESULT_VERIFY, RESULT_IMAGE, RESULT_CONTRACT, RESULT_E2E, RESULT_PERF (job results),
 #                  PATHS_HEAVY (true | false), PATHS_REASON, IMAGE_REF
 # A missing log or file leaves its part out.
 set -uo pipefail
@@ -93,6 +93,18 @@ section_repo() {
     # One `test result:` line per test binary; sum them.
     plain "$log" | awk '/^test result: /{p+=$4; f+=$6; i+=$8; n++}
         END { if (n > 0) printf "%d passed, %d failed, %d ignored across %d test binaries\n", p, f, i, n }'
+}
+
+section_verify() {
+    head_section 10 "10 · Code proofs and planted bugs (\`just verify\`)"
+    local log="$logs/gate-10.log"
+    [[ -f "$log" ]] || return 0
+    local lines
+    lines=$(plain "$log" | grep -E '^verification results|^planted |check-planted-bugs:' | sed -E 's/^/- /')
+    if [[ -n "$lines" ]]; then
+        echo
+        echo "$lines"
+    fi
 }
 
 section_image() {
@@ -203,6 +215,7 @@ section_overview() {
         "2–3 · Tests, coverage, mutation score|RESULT_TEST"
         "4 · TLC model checking|RESULT_TLC"
         "5 · Repository integration tests|RESULT_REPO"
+        "10 · Code proofs and planted bugs|RESULT_VERIFY"
         "6 · Build image, Trivy, size, structure test|RESULT_IMAGE"
         "7 · Contract tests|RESULT_CONTRACT"
         "8 · E2E and accessibility|RESULT_E2E"
@@ -227,6 +240,7 @@ section_overview() {
         test) section_test ;;
         tlc) section_tlc ;;
         repo) section_repo ;;
+        verify) section_verify ;;
         image) section_image ;;
         contract) section_contract ;;
         e2e) section_e2e ;;

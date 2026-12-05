@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "-- Reads a task after a failed compare-and-set (research R4): stale or not found.\nSELECT\n    id,\n    list_id,\n    position,\n    title,\n    status,\n    version,\n    created_at,\n    updated_at\nFROM tasks\nWHERE\n    id = $1\n    AND list_id = $2\n",
+  "query": "-- Writes the task after the proved status change (002 research R3). The caller holds the row lock\n-- from `lock_task_for_status.sql` and has already decided that the change is not stale, so there\n-- is no version predicate: $3 is the new status, $4 the next version from `Task::change_status`.\nUPDATE tasks\nSET\n    status = $3,\n    version = $4,\n    updated_at = $5\nWHERE\n    id = $1\n    AND list_id = $2\nRETURNING\n    id,\n    list_id,\n    position,\n    title,\n    status,\n    version,\n    created_at,\n    updated_at\n",
   "describe": {
     "columns": [
       {
@@ -47,7 +47,10 @@
     "parameters": {
       "Left": [
         "Uuid",
-        "Uuid"
+        "Uuid",
+        "Text",
+        "Int4",
+        "Timestamptz"
       ]
     },
     "nullable": [
@@ -61,5 +64,5 @@
       false
     ]
   },
-  "hash": "f42046ef9dbdf8c150332473a8f5a8da708250cf7c343169f7087e235c360cfb"
+  "hash": "2f9d936d3d14e9fd8abc5c34cea7d47a60b55cae0048020f2a12c0e13c979d89"
 }

@@ -12,6 +12,12 @@ thiserror = "2"
 time = { version = "0.3", default-features = false, features = ["std"] }
 unicode-segmentation = "1"
 uuid = { version = "1", default-features = false, features = ["std", "v4", "v7"] }
+# Proof code (constitution XI): pulled in only by `cargo verus focus -F verus`; absent from builds.
+vstd = { version = "=0.0.0-2026-11-29-0413", optional = true }
+verus-trusted = { path = "../verus-trusted", optional = true }
+
+[features]
+verus = ["dep:vstd", "dep:verus-trusted", "verus-trusted/verus"]
 
 [dev-dependencies]
 proptest = "1"
@@ -19,3 +25,6 @@ testkit = { path = "../testkit" }
 
 [lints]
 workspace = true
+
+[package.metadata.verus]
+verify = true
