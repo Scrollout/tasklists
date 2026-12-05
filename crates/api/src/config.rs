@@ -1,6 +1,7 @@
 //! Runtime configuration (constitution Principle IX, research R12): loaded once at start from
 //! environment variables into one typed, validated struct. Defaults live only here.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -106,7 +107,21 @@ impl Config {
     pub fn from_vars(
         vars: impl IntoIterator<Item = (String, String)>,
     ) -> Result<Self, ConfigError> {
-        let env = Env(vars.into_iter().filter(|(_, v)| !v.is_empty()).collect());
+        Self::load(&Env::new(vars))
+    }
+
+    /// Every variable the configuration reads, in reading order (for `compose.yaml` and
+    /// `.env.example` checks).
+    #[must_use]
+    pub fn variables() -> Vec<&'static str> {
+        // An empty environment stops at the first required variable; supply it so every read
+        // happens. The value only has to pass the URL check.
+        let env = Env::new([(String::from("DATABASE_URL"), String::from("postgres://"))]);
+        let _ = Self::load(&env);
+        env.read.into_inner()
+    }
+
+    fn load(env: &Env) -> Result<Self, ConfigError> {
         Ok(Self {
             database_url: env.database_url("DATABASE_URL")?,
             listen_addr: env.parsed("LISTEN_ADDR", Self::DEFAULT_LISTEN_ADDR)?,
@@ -191,14 +206,26 @@ impl Config {
     }
 }
 
-struct Env(HashMap<String, String>);
+/// Environment variables (empty values dropped) and the names read so far.
+struct Env {
+    vars: HashMap<String, String>,
+    read: RefCell<Vec<&'static str>>,
+}
 
 impl Env {
-    fn get(&self, name: &str) -> Option<&str> {
-        self.0.get(name).map(String::as_str)
+    fn new(vars: impl IntoIterator<Item = (String, String)>) -> Self {
+        Self {
+            vars: vars.into_iter().filter(|(_, v)| !v.is_empty()).collect(),
+            read: RefCell::new(Vec::new()),
+        }
     }
 
-    fn text(&self, name: &str, default: &str) -> String {
+    fn get(&self, name: &'static str) -> Option<&str> {
+        self.read.borrow_mut().push(name);
+        self.vars.get(name).map(String::as_str)
+    }
+
+    fn text(&self, name: &'static str, default: &str) -> String {
         self.get(name).unwrap_or(default).to_owned()
     }
 
