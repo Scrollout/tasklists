@@ -10,6 +10,8 @@ use reqwest::Method;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 const REQUESTS_METRIC: &str = "http_requests_total";
+/// A UI build, so the public listener has its SPA fallback, as in the image.
+const UI_INDEX: &str = "<!doctype html><title>UI fallback</title>";
 /// Distinct extension methods sent after the first one.
 const EXTRA_METHODS: usize = 20;
 
@@ -178,15 +180,21 @@ async fn arbitrary_methods_do_not_add_series() {
 #[tokio::test]
 async fn the_public_listener_does_not_serve_metrics() {
     let dir = empty_static_dir();
+    std::fs::write(dir.path().join("index.html"), UI_INDEX).unwrap();
     let config = test_config(UNREACHABLE_DATABASE_URL, dir.path(), &[]);
     let server = TestServer::start(state(config, &Injected::seeded(45))).await;
 
     let response = client().get(server.url("/metrics")).send().await.unwrap();
 
-    assert_eq!(response.status(), 404);
+    assert_eq!(response.status(), 404, "not the SPA fallback page");
+    let body = response.text().await.unwrap();
     assert!(
-        !response.text().await.unwrap().contains(REQUESTS_METRIC),
+        !body.contains(REQUESTS_METRIC),
         "metrics leaked on the public listener"
+    );
+    assert!(
+        !body.contains(UI_INDEX),
+        "the SPA fallback answered /metrics"
     );
 }
 

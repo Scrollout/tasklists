@@ -40,6 +40,8 @@ const STRICT_TRANSPORT_SECURITY: &str = "max-age=31536000";
 const API_SANDBOX: &str = "sandbox";
 /// Path prefix of every API response.
 const API_PREFIX: &str = "/api";
+/// Served only by the internal metrics listener; the public router reserves it as `404`.
+pub const METRICS_PATH: &str = "/metrics";
 
 /// Shared state of every handler.
 #[derive(Clone)]
@@ -100,7 +102,7 @@ impl AppState {
 /// Router of the internal metrics listener: `GET /metrics` only. Never bind it to a published
 /// address (ASVS V8.2.1, research R6).
 pub fn metrics_router() -> Router {
-    Router::new().route("/metrics", get(telemetry::metrics_endpoint))
+    Router::new().route(METRICS_PATH, get(telemetry::metrics_endpoint))
 }
 
 /// Appends `sandbox` to the Content Security Policy of `/api/` responses.
@@ -151,6 +153,8 @@ pub fn router(state: AppState) -> Router {
         .nest("/api/v1", api)
         .route("/api", any(routes::not_found))
         .route("/api/{*rest}", any(routes::not_found))
+        // Reserved, so the SPA fallback never answers it on the public port (ASVS V8.2.1).
+        .route(METRICS_PATH, any(routes::not_found))
         .route("/health/live", get(health::live))
         .route("/health/ready", get(health::ready))
         .nest_service(
