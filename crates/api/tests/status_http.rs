@@ -11,7 +11,7 @@ use common::{
 };
 use domain::Version;
 use serde_json::{Value, json};
-use testkit::{list_title_text, task_title_text};
+use testkit::{a_malformed_id, list_title_text, task_title_text};
 
 const IP_HEADER_NAME: &str = "X-Forwarded-For";
 const IP_HEADER: (&str, &str) = ("RATE_LIMIT_CLIENT_IP_HEADER", IP_HEADER_NAME);
@@ -342,8 +342,8 @@ async fn malformed_ids_are_400() {
     let fx = Fixture::new(4010).await;
     let task = fx.task().await;
     for target in [
-        json!({ "listId": "not-a-uuid", "id": task["id"] }),
-        json!({ "listId": task["listId"], "id": "not-a-uuid" }),
+        json!({ "listId": a_malformed_id(), "id": task["id"] }),
+        json!({ "listId": task["listId"], "id": a_malformed_id() }),
     ] {
         let response = fx
             .put(&fx.status_url(&target), DONE)
@@ -381,7 +381,7 @@ async fn replay_after_a_lost_response_returns_the_same_200() {
 }
 
 #[tokio::test]
-async fn us2_06_database_stopped_is_503_and_the_status_is_kept() {
+async fn us2_06_database_stopped_is_503_with_retry_after() {
     let postgres = start_migrated_postgres().await;
     let fx = Fixture::on(&postgres.url, 4012).await;
     let task = fx.task().await;

@@ -179,6 +179,12 @@ fn shared_ids() -> &'static SequentialIds {
     &SHARED
 }
 
+/// Text that is not a UUID: a malformed list ID, task ID, or idempotency key.
+#[must_use]
+pub fn a_malformed_id() -> String {
+    "not-a-uuid".to_owned()
+}
+
 // ---------------------------------------------------------------------------------------------
 // Titles
 // ---------------------------------------------------------------------------------------------

@@ -9,7 +9,9 @@ use common::{
 };
 use domain::ListTitle;
 use serde_json::{Value, json};
-use testkit::{a_blank_title, a_title_with_nul, list_title_text, title_of_graphemes};
+use testkit::{
+    a_blank_title, a_malformed_id, a_title_with_nul, list_title_text, title_of_graphemes,
+};
 
 async fn server(seed: u64) -> (TestServer, Injected, tempfile::TempDir) {
     let url = shared_database_url().await;
@@ -129,7 +131,7 @@ async fn bad_requests_are_400() {
 
     let bad_key = create(
         &server,
-        "not-a-uuid",
+        &a_malformed_id(),
         &json!({ "title": list_title_text() }),
     )
     .await;
@@ -237,7 +239,7 @@ async fn us1_12_20_unknown_or_malformed_id() {
     );
 
     let response = client()
-        .get(server.url("/api/v1/lists/not-a-uuid"))
+        .get(server.url(&format!("/api/v1/lists/{}", a_malformed_id())))
         .send()
         .await
         .unwrap();

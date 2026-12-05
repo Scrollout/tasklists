@@ -85,17 +85,38 @@ async fn request_logs_never_contain_a_list_id() {
         .await
         .unwrap();
     let id = created["id"].as_str().unwrap().to_owned();
-    // The API read, the UI page for the list, and an add-task write.
+    // The API read, the UI page for the list, an add-task write, and two status changes:
+    // one stored (`200`) and one from a stale version (`412`).
     let api_read = http.get(format!("{base}/api/v1/lists/{id}")).send().await;
     assert_eq!(api_read.unwrap().status(), 200);
     http.get(format!("{base}/lists/{id}")).send().await.unwrap();
-    http.post(format!("{base}/api/v1/lists/{id}/tasks"))
+    let task: Value = http
+        .post(format!("{base}/api/v1/lists/{id}/tasks"))
         .header("idempotency-key", key(&injected))
         .json(&json!({ "title": testkit::task_title_text() }))
         .send()
         .await
+        .unwrap()
+        .json()
+        .await
         .unwrap();
-    wait_for(FINISHED_MESSAGE, 4).await;
+    let status_url = format!(
+        "{base}/api/v1/lists/{id}/tasks/{}/status",
+        task["id"].as_str().unwrap()
+    );
+    let if_match = format!("\"{}\"", task["version"]);
+    for expected in [200, 412] {
+        let response = http
+            .put(&status_url)
+            .header("idempotency-key", key(&injected))
+            .header("if-match", &if_match)
+            .json(&json!({ "status": "done" }))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), expected);
+    }
+    wait_for(FINISHED_MESSAGE, 6).await;
 
     let leaked: Vec<&String> = lines.iter().filter(|line| line.contains(&id)).collect();
     assert!(leaked.is_empty(), "list ID in logs: {leaked:#?}");
