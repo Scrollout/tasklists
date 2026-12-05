@@ -226,18 +226,18 @@ scenarios 1–6)
 
 **Purpose**: Budgets, quality gates, and validation across all stories
 
-- [ ] T113 [P] Write the pseudo-locale E2E test in `ui/e2e/pseudo-locale.spec.ts`: open each page and state with `?lang=en-XA`; reach error states (`404`, `409`, `412`, `429`, `503`) with `page.route` returning the matching problem JSON, never by stopping the database; fail on any visible text without pseudo-locale markers
-- [ ] T114 [P] Write the k6 script `tests/load/sc002.js` (SC-002: 50 virtual users on distinct `X-Forwarded-For` values, one add every 2 s each; 95% of adds ≤ 1 s)
-- [ ] T115 [P] Write the k6 script `tests/load/sc003.js` (SC-003: 50 adds to one empty list within one second, 100 trials; exactly 50 tasks each time)
-- [ ] T116 [P] Write the k6 script `tests/load/budgets.js` (constitution VII: 500 req/s mixed read/write on 1 vCPU, p95 ≤ 25 ms, p99 ≤ 100 ms; RSS from `/metrics` ≤ 30 MiB idle and ≤ 64 MiB under load; start → ready ≤ 1 s)
-- [ ] T117 [P] Write `scripts/check-ui-budget.sh` (initial JavaScript ≤ 50 KB gzip from the build output) and add a Lighthouse CI run (`@lhci/cli`, performance ≥ 95) to `just perf`
+- [X] T113 [P] Write the pseudo-locale E2E test in `ui/e2e/pseudo-locale.spec.ts`: open each page and state with `?lang=en-XA`; reach error states (`404`, `409`, `412`, `429`, `503`) with `page.route` returning the matching problem JSON, never by stopping the database; fail on any visible text without pseudo-locale markers
+- [X] T114 [P] Write the k6 script `tests/load/sc002.js` (SC-002: 50 virtual users on distinct `X-Forwarded-For` values, one add every 2 s each; 95% of adds ≤ 1 s)
+- [X] T115 [P] Write the k6 script `tests/load/sc003.js` (SC-003: 50 adds to one empty list within one second, 100 trials; exactly 50 tasks each time)
+- [X] T116 [P] Write the k6 script `tests/load/budgets.js` (constitution VII: 500 req/s mixed read/write on 1 vCPU, p95 ≤ 25 ms, p99 ≤ 100 ms; RSS from `/metrics` ≤ 30 MiB idle and ≤ 64 MiB under load; start → ready ≤ 1 s)
+- [X] T117 [P] Write `scripts/check-ui-budget.sh` (initial JavaScript ≤ 50 KB gzip from the build output) and add a Lighthouse CI run (`@lhci/cli`, performance ≥ 95) to `just perf`
 - [ ] T118 [P] Write `scripts/compare-budgets.sh`: fail on a regression > 10% against the `main` baseline stored as a CI artifact; call it from `just perf` and `.github/workflows/ci.yml`
-- [ ] T119 Set coverage and mutation thresholds in the `justfile` `test` recipe: `cargo-llvm-cov` ≥ 90% lines for `domain` and `features`, ≥ 80% overall; `cargo-mutants` on `domain` ≥ 80%; exclude `testkit` (`--exclude testkit`) from coverage and mutation runs
-- [ ] T120 Complete the `justfile` `image-check` recipe: Trivy with zero HIGH or CRITICAL findings, image ≤ 25 MB, `container-structure-test` with `tests/container/structure-test.yaml`
-- [ ] T121 [P] Create `specs/001-tasklists-tracer/walkthroughs.md` with a results table for SC-006 and SC-009 (date, participants, successes, problems observed)
-- [ ] T122 [P] Write the query-plan test in `crates/repository/tests/query_plans.rs` (Principle VII: each query index-backed): connect with `enable_seqscan=off` set through `PgConnectOptions::options` (a connection setting, not SQL); for every file in `crates/repository/queries/`, read its text at run time and run it behind the prefix in `tests/queries/explain_prefix.sql` through `sqlx::raw_sql` (simple query protocol: a prepared statement with `$n` and no bound values is rejected) (`EXPLAIN (GENERIC_PLAN, FORMAT JSON)`, PostgreSQL 16+, so no parameter values are needed) on a database filled by `testkit` builders; fail on any `Seq Scan` node, without naming tables in Rust. New query files are picked up automatically; `tests/queries/` is not checked (test counts may scan)
-- [ ] T123 [P] Create `specs/001-tasklists-tracer/checklists/asvs-l1.md`: one row per OWASP ASVS 5.0 Level 1 requirement with status `Met` (linked to the test, config, or header that proves it, e.g. `crates/api/tests/static_files.rs` for security headers, `crates/api/tests/problems.rs` for the body limit), `Not applicable` (with the reason, e.g. authentication and sessions: the feature has no sign-in, FR-021), or `Gap` (each gap becomes a task before merge)
-- [ ] T124 Run every `just` recipe in [quickstart.md](quickstart.md#5-automated-validation) and the manual checks in sections 2–4; all exit `0`
+- [X] T119 Set coverage and mutation thresholds in the `justfile` `test` recipe: `cargo-llvm-cov` ≥ 90% lines for `domain` and `features`, ≥ 80% overall; `cargo-mutants` on `domain` ≥ 80%; exclude `testkit` (`--exclude testkit`) from coverage and mutation runs
+- [X] T120 Complete the `justfile` `image-check` recipe: Trivy with zero HIGH or CRITICAL findings, image ≤ 25 MB, `container-structure-test` with `tests/container/structure-test.yaml`
+- [X] T121 [P] Create `specs/001-tasklists-tracer/walkthroughs.md` with a results table for SC-006 and SC-009 (date, participants, successes, problems observed)
+- [X] T122 [P] Write the query-plan test in `crates/repository/tests/query_plans.rs` (Principle VII: each query index-backed): connect with `enable_seqscan=off` set through `PgConnectOptions::options` (a connection setting, not SQL); for every file in `crates/repository/queries/`, read its text at run time and run it behind the prefix in `tests/queries/explain_prefix.sql` through `sqlx::raw_sql` (simple query protocol: a prepared statement with `$n` and no bound values is rejected) (`EXPLAIN (GENERIC_PLAN, FORMAT JSON)`, PostgreSQL 16+, so no parameter values are needed) on a database filled by `testkit` builders; fail on any `Seq Scan` node, without naming tables in Rust. New query files are picked up automatically; `tests/queries/` is not checked (test counts may scan)
+- [X] T123 [P] Create `specs/001-tasklists-tracer/checklists/asvs-l1.md`: one row per OWASP ASVS 5.0 Level 1 requirement with status `Met` (linked to the test, config, or header that proves it, e.g. `crates/api/tests/static_files.rs` for security headers, `crates/api/tests/problems.rs` for the body limit), `Not applicable` (with the reason, e.g. authentication and sessions: the feature has no sign-in, FR-021), or `Gap` (each gap becomes a task before merge)
+- [X] T124 Run every `just` recipe in [quickstart.md](quickstart.md#5-automated-validation) and the manual checks in sections 2–4; all exit `0`
 
 ---
 
@@ -389,3 +389,19 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [X] T139 CRITICAL: Remove the `.expect("i32::MAX is positive")` from `Version::MAX` in `crates/domain/src/task.rs` (e.g. build it with `NonZeroU32::MIN.saturating_add(i32::MAX.unsigned_abs() - 1)`), so the domain crate holds no `expect` even in a const context; Clippy's `expect_used` skips const items, so `just lint` did not catch it per Constitution IV (contradicts)
 - [X] T140 Pin the upper version boundary in tests: assert `Version::new(Version::MAX.get()) == Ok(Version::MAX)` in `crates/domain/tests/task_status_properties.rs`, and add a status change with `If-Match` set to `Version::MAX` in `crates/api/tests/status_http.rs` that returns `412` `task-changed` (not `400`), so a `<=` → `<` change in `Version::new` fails a test per data-model `Version` (partial)
 - [X] T141 Update the comment above the compare-and-set in `crates/repository/src/pg_task_list_repository.rs`: every `Version` now fits the `integer` column, so only `Version::MAX` (no successor) skips the update and reads as stale per research R4 (partial)
+
+---
+
+## Phase 10: Deferred to Deployment
+
+**Purpose**: OWASP ASVS 5.0 Level 1 gaps from T123 (`checklists/asvs-l1.md`). Decision (2026-12-05): defer all of them to the deployment work; they do not block merging 001
+
+- [ ] T142 Terminate TLS in front of the API for every external-facing service, TLS 1.2 and 1.3 only, with publicly trusted certificates per ASVS V12.1.1, V12.2.1, V12.2.2 (deferred to deployment)
+- [ ] T143 Send `Strict-Transport-Security` with `max-age` ≥ 1 year on HTTPS responses, at the TLS terminator or in `crates/api/src/app.rs`, per ASVS V3.4.1 (deferred to deployment)
+- [ ] T144 Restrict `/metrics` to the metrics scraper (e.g. a separate internal port or a network rule), and document who may read it, per ASVS V8.2.1 (deferred to deployment)
+- [ ] T145 Require `scram-sha-256` password authentication for PostgreSQL in every deployed environment (e.g. `POSTGRES_INITDB_ARGS=--auth=scram-sha-256` and `password_encryption`), per ASVS V11.4.1 (deferred to deployment)
+- [ ] T146 Serve `text/html` and `/metrics` with `charset=utf-8` in `Content-Type`, per ASVS V4.1.1 (deferred to deployment)
+- [ ] T147 Add a test that `..` and encoded `%2e%2e` segments cannot read files outside the UI directory served by `crates/api/src/static_files.rs`, per ASVS V5.3.2 (deferred to deployment)
+- [ ] T148 Stop API responses rendering when opened directly: e.g. CSP `sandbox` on `/api/` responses or a `Sec-Fetch-Dest` check, per ASVS V3.2.1 (deferred to deployment)
+- [ ] T149 Record a decision on the list ID in the URL (FR-021, FR-022): accepted risk with the current mitigations (`Referrer-Policy: no-referrer`, paths kept out of logs), or a design change, per ASVS V14.2.1 (deferred to deployment)
+- [ ] T150 Document time frames for fixing vulnerable and updating outdated dependencies, and check `cargo-deny` and Trivy findings against them, per ASVS V15.1.1, V15.2.1 (deferred to deployment)
