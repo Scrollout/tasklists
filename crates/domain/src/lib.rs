@@ -1,4 +1,5 @@
 //! Tasklists domain: entities, value objects, invariants, and repository ports.
+//! CI probe for 002 T034 (Rust-only change): this pull request is closed, never merged.
 //!
 //! Pure by design (constitution Principle IV): no I/O, no async runtime, no framework, and no
 //! database crate. Code here never panics; `unwrap` and `expect` are denied.
