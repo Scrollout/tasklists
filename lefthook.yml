@@ -29,6 +29,10 @@ pre-commit:
     zizmor:
       glob: ".github/workflows/*.{yml,yaml}"
       run: just zizmor
+    tlc:
+      # Same command as CI gate 4: TLC on every formal/*.tla (fails on a model without a .cfg).
+      glob: "formal/*.{tla,cfg}"
+      run: just tlc
     squawk:
       glob: "crates/repository/migrations/*.sql"
       run: just squawk
