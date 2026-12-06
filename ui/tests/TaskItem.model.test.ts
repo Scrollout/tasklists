@@ -58,13 +58,13 @@ function expectMatches(model: TaskModel, real: TaskReal): void {
   );
   expect(retryButton).toBe(model.retry !== null);
   expect(real.container.querySelector('.notice')?.textContent ?? '').toBe(model.notice);
-  expect(real.open.length).toBe(model.pending === null ? 0 : 1);
+  expect(real.open).toHaveLength(model.pending === null ? 0 : 1);
 }
 
 /** Checks the request a click or retry sent, then records it as pending. */
 async function expectSent(model: TaskModel, real: TaskReal, change: Change, before: number) {
   await settle();
-  expect(real.requests.length).toBe(before + 1);
+  expect(real.requests).toHaveLength(before + 1);
   const sent = real.requests[before];
   expect(sent.change).toEqual(change);
   const keysBefore = new Set(real.requests.slice(0, before).map((request) => request.key));
@@ -91,7 +91,7 @@ class ClickCommand implements fc.AsyncCommand<TaskModel, TaskReal> {
       await expectSent(model, real, change, before);
     } else {
       await settle();
-      expect(real.requests.length).toBe(before);
+      expect(real.requests).toHaveLength(before);
     }
     expectMatches(model, real);
   }
@@ -171,6 +171,8 @@ class SettleCommand implements fc.AsyncCommand<TaskModel, TaskReal> {
 
 describe('A task row shows only confirmed statuses and offers retry only when it can work (spec 003 US4 #4–7, FR-008)', () => {
   it('us4_04 any sequence of clicks, retries, and replies matches the task model', async () => {
+    // The checks run inside the model commands; fail if none ran.
+    expect.hasAssertions();
     await fc.assert(
       fc.asyncProperty(
         aTaskArb,

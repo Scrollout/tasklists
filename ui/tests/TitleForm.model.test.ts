@@ -69,7 +69,7 @@ function resultOf(outcome: Exclude<FormOutcome, 'saved'>): ApiResult<unknown> {
 function expectMatches(model: FormModel, real: FormReal): void {
   expect(real.input.value).toBe(model.text);
   expect(real.button.disabled).toBe(model.inFlight !== null);
-  expect(real.open.length).toBe(model.inFlight === null ? 0 : 1);
+  expect(real.open).toHaveLength(model.inFlight === null ? 0 : 1);
 }
 
 class TypeCommand implements fc.AsyncCommand<FormModel, FormReal> {
@@ -93,9 +93,9 @@ class SubmitCommand implements fc.AsyncCommand<FormModel, FormReal> {
     await fireEvent.submit(real.form);
     flushSync();
     if (model.inFlight !== null) {
-      expect(real.sent.length).toBe(before);
+      expect(real.sent).toHaveLength(before);
     } else {
-      expect(real.sent.length).toBe(before + 1);
+      expect(real.sent).toHaveLength(before + 1);
       const { title, key } = real.sent[before];
       expect(title).toBe(model.text);
       // Same text after a failure → same key; otherwise a key never sent before (001 FR-015).
@@ -122,10 +122,10 @@ class SettleCommand implements fc.AsyncCommand<FormModel, FormReal> {
     if (this.outcome === 'saved') {
       model.failedText = null;
       if (model.text === model.inFlight) model.text = '';
-      expect(real.onSuccess.mock.calls.length).toBe(successes + 1);
+      expect(real.onSuccess.mock.calls).toHaveLength(successes + 1);
     } else {
       model.failedText = model.inFlight;
-      expect(real.onSuccess.mock.calls.length).toBe(successes);
+      expect(real.onSuccess.mock.calls).toHaveLength(successes);
     }
     model.inFlight = null;
     expectMatches(model, real);
@@ -135,6 +135,8 @@ class SettleCommand implements fc.AsyncCommand<FormModel, FormReal> {
 
 describe('Title forms keep one save and the right key (spec 003 US4 #1–3, FR-008)', () => {
   it('us4_01 any sequence of typing, submitting, and replies matches the form model', async () => {
+    // The checks run inside the model commands; fail if none ran.
+    expect.hasAssertions();
     await fc.assert(
       fc.asyncProperty(
         fc.commands(
