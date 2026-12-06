@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Principle VII: fail on a regression of more than 10% against the `main` baseline, even within
 # budget. Both files hold {"metrics": {"<name>": {"value": <number>, "better": "lower"|"higher"}}}
-# as written by `just perf` (target/perf/summary.json); CI stores main's file as the artifact
-# `perf-budgets` and downloads it to the baseline path on pull requests.
+# as written by `just perf` (target/perf/summary.json). On pull requests `just perf` measures main's
+# image on the same runner first (target/perf-baseline/summary.json); if that image cannot be
+# pulled, CI downloads the stored `perf-budgets` artifact of a `main` run to the same path.
 #   Usage: compare-budgets.sh <current summary.json> <baseline summary.json> [max regression %]
 # No baseline file (e.g. the first run on main): nothing to compare, exit 0 with a notice.
 # Latency noise floor (constitution VII, v3.5.0): a metric in milliseconds (name ends in `_ms`)

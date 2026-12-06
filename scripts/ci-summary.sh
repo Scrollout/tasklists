@@ -180,6 +180,13 @@ section_perf() {
         jq -r '.metrics | to_entries[] | select(.value.value != null)
                | "| \(.key) | \((.value.value * 100 | round) / 100) | \(.value.better) |"' "$perf"
     fi
+    local source="target/ci/perf-baseline.txt"
+    if [[ -f "$source" ]]; then
+        local baseline
+        baseline=$(< "$source")
+        echo
+        echo "**Baseline:** $baseline"
+    fi
     [[ -f "$log" ]] || return 0
     local comparison
     comparison=$(plain "$log" | grep -m1 '^budget comparison: ')

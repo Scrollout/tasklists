@@ -43,6 +43,8 @@ Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the
 - Decisions live in `scripts/ci-decide.sh` (the `changes` job runs it and prints the reason for each gate); `ui/tests/repo/ci-paths.test.ts` tests it
 - `just repo-checks` (Vitest in `ui/tests/repo/`) runs inside gate 1 (`just lint`)
 - Update `picomatch` in `ui/package.json` together with the `dorny/paths-filter` pin in `ci.yml`, so `ci-paths.test.ts` matches CI
+- Gate 9 (`perf`) measures `main` and the pull request on the same runner: `scripts/perf-baseline.sh` pulls the image of the last successful `main` run (`:sha-<main sha>`, `PERF_BASELINE_IMAGE`), `just perf` measures it, then the pull request image, then `scripts/compare-budgets.sh` compares the two
+- If `main`'s image cannot be pulled (e.g. a fork without package read): gate 9 falls back to the `perf-budgets` artifact of that `main` run and says so in the log and job summary; a push to `main` measures alone and stores the artifact
 - Required check: `CI result (required check)` (job `ci-ok`); skipped gates pass only through the path filter
 - Tool versions: `taiki-e/install-action` entries in `ci.yml`; update them there
 - If a gate needs a new variable: add it to the justfile with a local default, not to the workflow only

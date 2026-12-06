@@ -38,6 +38,8 @@ verus_cache_dir := env("VERUS_CACHE_DIR", ".cache/verus/" + verus_version)
 # Image under test. CI gates 7-9 set API_IMAGE to the registry reference pinned by digest (the image
 # gate 6 built and checked); compose.yaml reads the same variable, so nothing is rebuilt there.
 api_image := env("API_IMAGE", "tasklists-api:latest")
+# CI gate 9 on pull requests: the `main` image measured on the same runner (empty: no such run).
+perf_baseline_image := env("PERF_BASELINE_IMAGE", "")
 # Test thresholds (constitution Principle III): line coverage and domain mutation score, percent.
 coverage_core_min := "90"
 coverage_all_min := "80"
@@ -309,13 +311,12 @@ sonar:
         -e SONAR_USER_HOME="$PWD/target/sonar/home" -v "$PWD":"$PWD" -w "$PWD" \
         {{sonar_scanner_image}} -Dsonar.projectBaseDir="$PWD" -Dsonar.working.directory=target/sonar/scannerwork
 
-# CI gate 9: resource budgets and load tests (Principle VII, SC-002, SC-003; perf profile).
-# Results go to target/perf/summary.json and are compared with the `main` baseline, which CI
-# downloads to target/perf-baseline/summary.json (no baseline: comparison skipped).
-perf: env-file
+# Measures the image in `API_IMAGE`: load tests, budgets, Lighthouse. Writes <results>/summary.json.
+# Used by `perf`; the results folder is replaced.
+perf-measure results="target/perf": env-file
     #!/usr/bin/env bash
     set -euo pipefail
-    results=target/perf
+    results="{{results}}"
     rm -rf "$results" && mkdir -p "$results"
     scripts/check-ui-budget.sh {{api_image}} {{ui_js_budget_bytes}} > "$results/ui.json"
     # A freshly started API: start → ready and idle memory are measured on it.
@@ -349,7 +350,25 @@ perf: env-file
               value: ([$lh[0][] | select(.isRepresentativeRun) | .summary.performance] | min),
               better: "higher" } }) }' > "$results/summary.json"
     cat "$results/summary.json"
-    scripts/compare-budgets.sh "$results/summary.json" target/perf-baseline/summary.json
+
+# CI gate 9: resource budgets and load tests (Principle VII, SC-002, SC-003; perf profile).
+# Results go to target/perf/summary.json and are compared with the `main` baseline. If
+# PERF_BASELINE_IMAGE is set (CI, pull requests): `main` is measured first on this machine with that
+# image into target/perf-baseline, on a fresh database, so both runs share one runner. If not: the
+# comparison uses target/perf-baseline/summary.json when it exists (CI fallback: the stored
+# artifact of a `main` run) and is skipped otherwise.
+perf: env-file
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -n "{{perf_baseline_image}}" ]]; then
+        echo "measuring main: {{perf_baseline_image}}"
+        rm -rf target/perf-baseline
+        API_IMAGE="{{perf_baseline_image}}" just perf-measure target/perf-baseline
+        docker compose --profile perf down -v
+        echo "measuring this change: {{api_image}}"
+    fi
+    just perf-measure target/perf
+    scripts/compare-budgets.sh target/perf/summary.json target/perf-baseline/summary.json
 
 # Installs the pinned Verus release and Rust toolchain (cached download, hash checked every run).
 verus-tools:

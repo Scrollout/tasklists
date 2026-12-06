@@ -22,6 +22,10 @@
 # Image handoff (gate 6 -> gates 7-9): pushed to ghcr.io/<owner>/<repo>:sha-<git sha>; consumers pull
 # `...@sha256:<digest>`. Pull requests from forks and Dependabot cannot write packages: the image
 # travels as the `api-image` artifact (docker save); scripts/use-image.sh compares its image ID.
+#
+# Gate 9 on a pull request also pulls main's image (tag sha-<main sha>, scripts/perf-baseline.sh) and
+# measures it on the same runner before the pull request image; the stored `perf-budgets` artifact
+# is the fallback when that image cannot be pulled.
 name: CI
 
 run-name: >-
@@ -511,7 +515,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read # check out the repository
-      packages: read # pull the image by digest
+      packages: read # pull the image by digest, and the `main` image to measure it here
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -576,7 +580,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read # check out the repository
-      packages: read # pull the image by digest
+      packages: read # pull the image by digest, and the `main` image to measure it here
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -673,8 +677,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read # check out the repository
-      packages: read # pull the image by digest
-      actions: read # download the `main` budget baseline artifact
+      packages: read # pull the image by digest, and the `main` image to measure it here
+      actions: read # find the last successful `main` run and its `perf-budgets` artifact (fallback)
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -715,20 +719,14 @@ jobs:
       - name: Prepare the environment file and log folder
         run: cp .env.example .env && mkdir -p target/ci
 
-      # Principle VII: a regression over 10% against main fails, even within budget.
-      - name: Download the budget baseline from main
-        if: github.event_name == 'pull_request'
+      # Principle VII: a regression over 10% against main fails, even within budget. Runner speed
+      # varies, so `just perf` measures main's gate 6 image on this runner (PERF_BASELINE_IMAGE) and
+      # then this pull request. If main's image cannot be pulled: the stored artifact (fallback).
+      - name: Find the main baseline (main image to measure here, else the stored artifact)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --workflow ci.yml \
-            --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$run_id" ]; then
-            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name perf-budgets \
-              --dir target/perf-baseline || echo "main run $run_id has no perf-budgets artifact"
-          else
-            echo "no successful main run yet: no baseline"
-          fi
+          EVENT_NAME: ${{ github.event_name }}
+        run: scripts/perf-baseline.sh >> "$GITHUB_ENV"
 
       - name: Run gate 9 · load tests and resource budgets (just perf)
         id: gate
