@@ -23,13 +23,23 @@ squawk_image := "ghcr.io/sbdchd/squawk:2.74.0@sha256:54319ad1c14de54abc3471029c6
 semgrep_image := "semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8"
 structure_test_image := "gcr.io/gcp-runtimes/container-structure-test:latest@sha256:377f9a9bc00376b9fa6dc6a3a020dbe40e84ebe9481b71969aa3ff9d1c9ea17e"
 
-tla_version := "v1.8.0"
-tla_sha256 := "05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e"
-model_dir := "/specs/001-tasklists-tracer/formal"
+tla_version := "v1.7.4"
+tla_sha256 := "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
+
+# Verus (constitution XI). A Verus upgrade changes version, hash, Rust toolchain, and the vstd pin in
+# crates/domain/Cargo.toml together; Dependabot does not track them.
+verus_version := "0.2026.11.29.f823b28"
+verus_zip_sha256 := "1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678acb16"
+verus_rust_toolchain := "1.100.0"
+# The one Verus build directory (every Verus recipe and script uses this name).
+verus_target_dir := "target/verus"
+verus_cache_dir := env("VERUS_CACHE_DIR", ".cache/verus/" + verus_version)
 
 # Image under test. CI gates 7-9 set API_IMAGE to the registry reference pinned by digest (the image
 # gate 6 built and checked); compose.yaml reads the same variable, so nothing is rebuilt there.
 api_image := env("API_IMAGE", "tasklists-api:latest")
+# CI gate 9 on pull requests: the `main` image measured on the same runner (empty: no such run).
+perf_baseline_image := env("PERF_BASELINE_IMAGE", "")
 # Test thresholds (constitution Principle III): line coverage and domain mutation score, percent.
 coverage_core_min := "90"
 coverage_all_min := "80"
@@ -91,6 +101,7 @@ lint:
     {{docker_ro}} {{hadolint_image}} hadolint Dockerfile
     docker compose --env-file .env.example config -q
     cd ui && npm run lint && npm run check && npm run knip
+    just repo-checks
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     just rust-line-length
@@ -104,6 +115,10 @@ lint:
     {{docker_ro}} {{gitleaks_image}} git --no-banner --redact /work
     # Pull-request checkouts have `origin/main` but no local `main`; local clones may have no remote.
     ui/node_modules/.bin/commitlint --config commitlint.config.mjs --from "$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD)" --to HEAD
+
+# Repository-level checks (Vitest, node environment): scripts, CI decisions, proofs, trusted list.
+repo-checks:
+    cd ui && npx vitest run --config vitest.repo.config.ts --passWithNoTests
 
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:
@@ -217,9 +232,19 @@ test-repo:
     trap 'docker ps -aq --filter label=tasklists.test=repository | xargs -r docker rm -f >/dev/null' EXIT
     cargo test -p repository
 
-# CI gate 4: TLC on the feature's TLA+ model (zero violations, deadlock checking on).
+# CI gate 4: TLC on every formal/*.tla that has a .cfg of the same name (zero violations, deadlock checking on).
 tlc: tla-tools
-    docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -config {{model_dir}}/Tasklists.cfg {{model_dir}}/Tasklists.tla
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shopt -s nullglob
+    models=(formal/*.tla)
+    [[ ${#models[@]} -gt 0 ]] || { echo "no model in formal/" >&2; exit 1; }
+    for tla in "${models[@]}"; do
+        name=$(basename "$tla" .tla)
+        [[ -f "formal/$name.cfg" ]] || { echo "formal/$name.cfg is missing" >&2; exit 1; }
+        echo "TLC: $name"
+        docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -config "/formal/$name.cfg" "/formal/$name.tla"
+    done
 
 [private]
 tla-tools:
@@ -286,13 +311,12 @@ sonar:
         -e SONAR_USER_HOME="$PWD/target/sonar/home" -v "$PWD":"$PWD" -w "$PWD" \
         {{sonar_scanner_image}} -Dsonar.projectBaseDir="$PWD" -Dsonar.working.directory=target/sonar/scannerwork
 
-# CI gate 9: resource budgets and load tests (Principle VII, SC-002, SC-003; perf profile).
-# Results go to target/perf/summary.json and are compared with the `main` baseline, which CI
-# downloads to target/perf-baseline/summary.json (no baseline: comparison skipped).
-perf: env-file
+# Measures the image in `API_IMAGE`: load tests, budgets, Lighthouse. Writes <results>/summary.json.
+# Used by `perf`; the results folder is replaced.
+perf-measure results="target/perf": env-file
     #!/usr/bin/env bash
     set -euo pipefail
-    results=target/perf
+    results="{{results}}"
     rm -rf "$results" && mkdir -p "$results"
     scripts/check-ui-budget.sh {{api_image}} {{ui_js_budget_bytes}} > "$results/ui.json"
     # A freshly started API: start → ready and idle memory are measured on it.
@@ -326,4 +350,46 @@ perf: env-file
               value: ([$lh[0][] | select(.isRepresentativeRun) | .summary.performance] | min),
               better: "higher" } }) }' > "$results/summary.json"
     cat "$results/summary.json"
-    scripts/compare-budgets.sh "$results/summary.json" target/perf-baseline/summary.json
+
+# CI gate 9: resource budgets and load tests (Principle VII, SC-002, SC-003; perf profile).
+# Results go to target/perf/summary.json and are compared with the `main` baseline. If
+# PERF_BASELINE_IMAGE is set (CI, pull requests): `main` is measured first on this machine with that
+# image into target/perf-baseline, on a fresh database, so both runs share one runner. If not: the
+# comparison uses target/perf-baseline/summary.json when it exists (CI fallback: the stored
+# artifact of a `main` run) and is skipped otherwise.
+perf: env-file
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -n "{{perf_baseline_image}}" ]]; then
+        echo "measuring main: {{perf_baseline_image}}"
+        rm -rf target/perf-baseline
+        API_IMAGE="{{perf_baseline_image}}" just perf-measure target/perf-baseline
+        docker compose --profile perf down -v
+        echo "measuring this change: {{api_image}}"
+    fi
+    just perf-measure target/perf
+    scripts/compare-budgets.sh target/perf/summary.json target/perf-baseline/summary.json
+
+# Installs the pinned Verus release and Rust toolchain (cached download, hash checked every run).
+verus-tools:
+    scripts/verus-tools.sh {{verus_version}} {{verus_zip_sha256}} {{verus_rust_toolchain}}
+
+# Proof check (constitution XI): Verus proves the rules annotated in crates/domain. Only this recipe
+# caps lints (Verus's own expansion contains `unsafe`, which the workspace forbids; research R2).
+verify-proofs: verus-tools
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export PATH="$PWD/{{verus_cache_dir}}/verus-x86-linux:$PATH" RUSTUP_TOOLCHAIN={{verus_rust_toolchain}}
+    export RUSTFLAGS=--cap-lints=warn CARGO_TARGET_DIR={{verus_target_dir}}
+    cargo verus focus -F verus -p domain
+
+# Every planted bug in proofs/planted/ must be rejected by the proof check (FR-008, FR-017, FR-019).
+verify-planted: verus-tools
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export VERUS_BIN_DIR="$PWD/{{verus_cache_dir}}/verus-x86-linux" VERUS_RUST_TOOLCHAIN={{verus_rust_toolchain}}
+    export VERUS_TARGET_DIR={{verus_target_dir}}
+    scripts/check-planted-bugs.sh
+
+# CI gate 10: code proofs and planted bugs (constitution XI). The same command runs locally and in CI.
+verify: verus-tools verify-proofs verify-planted

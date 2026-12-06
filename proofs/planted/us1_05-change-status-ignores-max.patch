@@ -1,0 +1,16 @@
+# PR-1 · Task::change_status · 001 FR-018, 002 FR-003: accept a change at the maximum version
+--- a/crates/domain/src/task.rs
++++ b/crates/domain/src/task.rs
+@@ -265,7 +265,11 @@
+                 self.updated_at = now;
+                 Ok(())
+             }
+-            None => Err(StaleVersion),
++            None => {
++                self.status = status;
++                self.updated_at = now;
++                Ok(())
++            }
+         }
+     }
+ 

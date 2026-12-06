@@ -9,7 +9,7 @@ description: "Task list for feature 001-tasklists-tracer"
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/openapi.yaml](contracts/openapi.yaml),
-[quickstart.md](quickstart.md), [formal/Tasklists.tla](formal/Tasklists.tla)
+[quickstart.md](quickstart.md), [formal/Tasklists.tla](../../formal/Tasklists.tla)
 
 **Tests**: Required. Constitution Principle III (Test-First) is non-negotiable: write each test
 task first, run it, and confirm it fails before starting the implementation tasks it covers.
@@ -89,7 +89,7 @@ database connection, UI shell, and test harnesses
 - [X] T037 Implement `crates/api/src/routes/health.rs`, the `healthcheck` subcommand in `crates/api/src/main.rs`, and the router in `crates/api/src/app.rs` with middleware order request ID → trace → timeout → body limit (`413`) → security headers → routes (makes the `health.rs` and `problems.rs` tests pass)
 - [X] T038 Implement startup and shutdown in `crates/api/src/main.rs`: load `Config` (exit `2` on error), connect, migrate, serve on `LISTEN_ADDR`, drain on `SIGTERM` within `SHUTDOWN_GRACE_SECONDS` (makes the `shutdown.rs` test pass)
 - [X] T039 [P] Implement the UI shell: `ui/src/app.html`, `ui/src/routes/+layout.ts` (`prerender = true`, `ssr = false`), `ui/src/routes/+layout.svelte` (locale from `?lang=`), `ui/src/lib/api/client.ts` (`openapi-fetch` client that turns problem JSON into a typed result), `ui/src/lib/components/Notice.svelte` (`aria-live="polite"`)
-- [X] T040 Run `just tlc` on `specs/001-tasklists-tracer/formal/Tasklists.tla` and confirm zero violations before story work starts (Principle V)
+- [X] T040 Run `just tlc` on `formal/Tasklists.tla` and confirm zero violations before story work starts (Principle V)
 
 **Checkpoint**: `just build && just up` → `/health/ready` returns `200`; `/` serves the UI shell;
 `just lint` passes
@@ -406,7 +406,7 @@ Task: "E2E tests in ui/e2e/us3.spec.ts"
 - [X] T149 Record a decision on the list ID in the URL (FR-021, FR-022): accepted risk with the current mitigations (`Referrer-Policy: no-referrer`, paths kept out of logs), or a design change, per ASVS V14.2.1 (deferred to deployment)
 - [X] T150 Document time frames for fixing vulnerable and updating outdated dependencies, and check `cargo-deny` and Trivy findings against them, per ASVS V15.1.1, V15.2.1 (deferred to deployment)
 - [X] T151 Upgrade `@sveltejs/kit` to 3.1.1 or later and delete the CVE-2026-128120 entry from `.trivyignore.yaml` before it expires on 2027-03-01; the ignore holds only while remote functions stay off in `ui/svelte.config.js` (deferred to deployment)
-- [ ] T152 Confirm the CI budget baseline end to end once the repository has a remote: a successful `main` run uploads the `perf-budgets` artifact, and the next pull request downloads it to `target/perf-baseline/summary.json` and logs the per-metric comparison from `scripts/compare-budgets.sh` (T118 was verified locally only) per Constitution VII (deferred to deployment)
+- [ ] T152 Confirm the CI budget baseline end to end once the repository has a remote: a successful `main` run uploads the `perf-budgets` artifact, and the next pull request downloads it to `target/perf-baseline/summary.json` and logs the per-metric comparison from `scripts/compare-budgets.sh` (T118 was verified locally only) per Constitution VII (deferred to deployment). Update (T048): on pull requests the baseline is main's image measured on the same runner; the artifact is the fallback
 - [X] T153 Treat a claim that conflicts with an expired row the sweeper deletes in between as a new request: in `crates/repository/src/idempotency.rs`, read the stored row with `fetch_optional` and retry the claim once if it is gone, instead of `fetch_one` returning `RowNotFound` (503) per research R3 and code review of `idempotency.rs:~54` (deferred)
 - [X] T154 Decide how `rememberList` handles two tabs writing at once: the read-modify-write on `localStorage` in `ui/src/lib/your-lists.ts` can drop one entry; accept it and document it, or re-read before writing or listen for the `storage` event, per code review of `your-lists.ts:~99` (deferred)
 - [X] T155 Decide and document the validation precedence in `crates/api/src/routes/tasks.rs`: the body is checked before `If-Match` and the path IDs, so a request with no `If-Match` and a bad body gets `400`, not `428`; record the order in research R4 and pin it in `crates/api/tests/status_http.rs` per code review of `routes/tasks.rs:~81` (deferred)

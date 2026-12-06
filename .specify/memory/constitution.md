@@ -33,6 +33,8 @@ reach the plan. Covering the faults on the tracer path keeps its error handling 
 
 - Tests MUST be written and MUST fail before the code that makes them pass
   (Red → Green → Refactor)
+- For a function under Principle XI: its Verus statement MUST be written first and MUST fail
+  verification before the code that satisfies it
 - Each layer MUST have its own test level:
   - Domain → unit tests and property-based tests (`proptest`)
   - Features → use-case tests against in-memory repository fakes
@@ -80,8 +82,9 @@ Vertical feature slices keep each use case readable in one place.
 
 ### V. Formally Verified Domain
 
-- If a feature adds or changes domain state, state transitions, or concurrency rules:
-  it MUST include a TLA+ model in `specs/<NNN-feature>/formal/` with a TLC config
+- The TLA+ model of the domain lives in `formal/` at the repository root, each module with a
+  TLC config of the same base name. A feature that changes domain state, state transitions, or
+  concurrency rules MUST update it during planning, and its plan names what changed
 - Each model MUST state its safety invariants explicitly
   (e.g. task belongs to exactly one list; task positions in a list are unique and contiguous;
   a stale version never overwrites a newer one)
@@ -92,9 +95,9 @@ Vertical feature slices keep each use case readable in one place.
   (e.g. two clients editing the same task → one succeeds, one gets a conflict)
 - TLC MUST run in CI on bounded constants (e.g. ≤ 3 lists, ≤ 4 tasks, ≤ 2 clients),
   with deadlock checking on, and MUST report zero violations
-- Models MUST be written during planning, before implementation tasks start
-- If a feature changes no domain state or transitions: record "No formal model needed"
-  with the reason in the plan
+- Model updates MUST be written during planning, before implementation tasks start
+- If a feature changes no domain state, transitions, or concurrency rules: the plan records
+  "No formal model change" with the reason
 
 **Rationale**: Task ordering and concurrent edits are where simple apps hide subtle bugs.
 Model checking finds them in the design; property tests hold the code to the same rules.
@@ -133,6 +136,8 @@ Budgets below are release gates; each MUST be measured in CI on every pull reque
 | PostgreSQL container memory limit | ≤ 256 MiB |
 
 - A regression > 10% against the `main` baseline MUST fail CI, even within budget
+- A latency change of less than 1 ms against the `main` baseline is measurement noise and MUST
+  NOT fail CI: at a p95 near 1 ms, 10% is within shared-runner variance (CI run 47629767789)
 - Each query MUST be index-backed; N+1 queries are forbidden
 - Caches MUST be bounded (size and TTL); unbounded buffers and queues are forbidden
 - Release builds MUST use `lto = "fat"`, `codegen-units = 1`, `opt-level = 3`, `strip = true`
@@ -226,6 +231,25 @@ never at container start or at request time:
 **Rationale**: Work done at build time is done once and verified in CI. Nothing compiled at
 startup means fast, predictable starts, smaller images, and no toolchain in production.
 
+### XI. Proved Domain Code
+
+- If a requirement's rule lives in domain code or in a pure decision function in `features`
+  (no I/O, not `async`): the function MUST carry a Verus `requires`/`ensures` statement of
+  that rule, with a comment naming the requirement (e.g. `// FR-023`)
+- Each statement MUST be shown to reject at least one planted bug (e.g. `<` changed to `<=`)
+  before its task is done
+- If a rule depends on something Verus cannot prove (e.g. PostgreSQL behavior, I/O,
+  third-party crates such as `uuid`, `time`, `unicode-segmentation`, standard-library facts
+  assumed with `assume_specification`): the plan's trusted list MUST name it, with the test
+  that covers it
+- Assumed standard-library facts MUST live in one crate (`verus-trusted`)
+- Proof annotations MUST NOT change behavior and MUST vanish from builds that ship: Verus code
+  compiles only behind the `verus` feature and the Verus cfg
+- Verus MUST report zero errors in CI
+
+**Rationale**: Tests sample inputs; a proof covers every input. A later change that breaks a
+stated rule fails the build instead of reaching users.
+
 ## Technology Stack & Engineering Standards
 
 **Stack** (major versions fixed here; exact versions pinned in the plan and lockfiles):
@@ -242,6 +266,7 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 | UI images | `@sveltejs/enhanced-img` (optimized at build time) |
 | UI hosting | Static bundle served by the API process at `/`; API at `/api/v1` (one origin, no CORS) |
 | Formal methods | TLA+ with TLC (run in a container) |
+| Code proofs | Verus, with the Rust toolchain its release requires |
 | Tests | `cargo-nextest`, `proptest`, `testcontainers`, `cargo-mutants`, Vitest, Playwright, Schemathesis |
 | Load tests | k6 |
 | Containers | Docker or Podman with Compose (BuildKit) |
@@ -253,7 +278,9 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 **Standards**:
 
 - Rust: `rustfmt`; Clippy with `-D warnings` and `clippy::pedantic`; `#![forbid(unsafe_code)]`
-  in every crate; `cargo-deny` for licenses and advisories
+  in every crate; `cargo-deny` for licenses and advisories. Only the Verus check (gate 10)
+  MAY cap lints to warnings, because Verus-generated code contains `unsafe`; no build that
+  ships MAY cap lints
 - TypeScript: `strict: true`; ESLint + Prettier; `svelte-check` with zero errors
 - SQL: parameterized queries only; no string-built SQL; `sqlfluff` (PostgreSQL dialect) on
   `repository/migrations/`, `repository/queries/`, and `repository/seeds/` with zero violations
@@ -272,7 +299,8 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 
 **Tooling parity** (editor, pre-commit, and CI MUST report the same findings):
 
-- Toolchains MUST be pinned: `rust-toolchain.toml` for Rust; `engines` and a lockfile for Node
+- Toolchains MUST be pinned: `rust-toolchain.toml` for Rust; `engines` and a lockfile for Node;
+  the Verus release and the Rust toolchain it requires in the `justfile`
 - Lint, format, and type-check config MUST live in the repo (e.g. `clippy.toml`,
   `rustfmt.toml`, `eslint.config.js`, `tsconfig.json`, `.sqlfluff`, `.spectral.yaml`,
   `.hadolint.yaml`, `.editorconfig`); editors MUST NOT rely on personal overrides
@@ -293,7 +321,8 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
   - P1 story is an end-to-end tracer through UI → API → Features → Domain → Repository
   - Every FR, edge case, and P1 fault traces to a test
   - Layer and crate dependencies follow Principle IV
-  - TLA+ model present, or "No formal model needed" with a reason
+  - TLA+ model in `formal/` updated and named in the plan, or "No formal model change" with a reason
+  - Each domain rule is proved (Principle XI), or on the trusted list with its covering test
   - OpenAPI contract present and covers every new endpoint and error
   - Resource budgets unchanged, or a constitution amendment proposed
   - New SQL, limits, config, UI text, and error identifiers follow Principle IX
@@ -313,6 +342,7 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
   7. Contract tests against the running container
   8. Playwright E2E + `axe-core` against `compose.yaml`, plus the pseudo-locale run
   9. k6 load test and resource budgets
+  10. Code proofs via `just verify` (Verus) with zero errors
 - A user story is done when its acceptance tests pass in CI against the composed containers
 
 ## Governance
@@ -330,4 +360,4 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.3.4 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
+**Version**: 3.6.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06

@@ -36,8 +36,15 @@ Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the
 
 - Gate 6 (`image`) builds the API image once and pushes it to `ghcr.io/<owner>/<repo>:sha-<git sha>`
 - Gates 7–9 pull `...@sha256:<digest>` and never rebuild: they set `API_IMAGE` (read by `compose.yaml` and the justfile)
+- Gate 10 (`verify`) runs `just verify`: Verus proofs of `crates/domain` and the planted bugs in `proofs/planted/` (see `proofs/README.md`)
 - If a pull request cannot push packages (fork, Dependabot): the image travels as the `api-image` artifact
 - Path filter: `.github/ci-paths.yml` is the only list; a change under `.github/` or to `justfile` runs every gate
+- Filters `proofs` (Rust, Cargo, toolchain, `proofs/**`) gate 10 and `formal` (`formal/**`) gate 4; a docs-only or spec-text change runs neither
+- Decisions live in `scripts/ci-decide.sh` (the `changes` job runs it and prints the reason for each gate); `ui/tests/repo/ci-paths.test.ts` tests it
+- `just repo-checks` (Vitest in `ui/tests/repo/`) runs inside gate 1 (`just lint`)
+- Update `picomatch` in `ui/package.json` together with the `dorny/paths-filter` pin in `ci.yml`, so `ci-paths.test.ts` matches CI
+- Gate 9 (`perf`) measures `main` and the pull request on the same runner: `scripts/perf-baseline.sh` pulls the image of the last successful `main` run (`:sha-<main sha>`, `PERF_BASELINE_IMAGE`), `just perf` measures it, then the pull request image, then `scripts/compare-budgets.sh` compares the two
+- If `main`'s image cannot be pulled (e.g. a fork without package read): gate 9 falls back to the `perf-budgets` artifact of that `main` run and says so in the log and job summary; a push to `main` measures alone and stores the artifact
 - Required check: `CI result (required check)` (job `ci-ok`); skipped gates pass only through the path filter
 - Tool versions: `taiki-e/install-action` entries in `ci.yml`; update them there
 - If a gate needs a new variable: add it to the justfile with a local default, not to the workflow only
@@ -49,7 +56,8 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 - Use the repo config only; do not add personal lint, format, or type-check overrides
 - If a config file is missing: add it to the repo, not to editor settings
 - Before pushing, run `just lint`; it is the same command CI gate 1 runs
-- After cloning, run `lefthook install` to enable pre-commit hooks
+- After cloning, run `npm ci` in `ui/`, then `ui/node_modules/.bin/lefthook install` to enable the
+  pre-commit and commit-msg hooks (lefthook is pinned in `ui/package.json`)
 
 **Language servers** (any editor):
 
@@ -67,6 +75,8 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 |------|-------|--------|
 | ShellCheck | `scripts/*.sh`, bash recipes in the justfile | `.shellcheckrc` |
 | actionlint, zizmor | `.github/workflows/` | none (zizmor runs offline, auditor persona) |
+| Workflow invariants | `.github/workflows/`: project rules actionlint misses (e.g. every `scripts/*.sh` a step runs is its own word and exists) | `ui/tests/repo/workflow-invariants.test.ts` |
+| Verus (not in `just lint`) | `crates/domain`: proofs of the domain rules (gate 10, `just verify`) | pins in `justfile` (`verus_*`), `proofs/` |
 | Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml` |
 | typescript-eslint (type-checked) | `ui/` | `ui/eslint.config.js` |
 | Line length (Rust) | tracked `*.rs` lines longer than `max_width` | `rustfmt.toml` |
@@ -77,6 +87,8 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | `check-openapi-copies.sh` | `openapi/openapi.yaml` vs `specs/001-tasklists-tracer/contracts/openapi.yaml` (must be identical) | none |
 
 To change the API contract: edit `openapi/openapi.yaml`, copy it to the spec folder; `just lint` checks they match.
+
+To upgrade Verus: change `verus_version`, `verus_zip_sha256`, and `verus_rust_toolchain` in the `justfile` together, and the `vstd` version in `crates/domain/Cargo.toml` to match. Dependabot does not track them. Run `just verify` after.
 
 Run one with `just <name>` (e.g. `just shellcheck`, `just trivy-ui`). If a license list changes: edit `deny.toml` and `trivy.yaml` together.
 

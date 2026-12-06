@@ -1,0 +1,12 @@
+# PR-6 · TaskList::next_position · 001 FR-010, FR-023, 002 FR-004, FR-005: skip a position
+--- a/crates/domain/src/task_list.rs
++++ b/crates/domain/src/task_list.rs
+@@ -69,7 +69,7 @@
+     )]
+     pub fn next_position(task_count: usize) -> Result<Position, ListFull> {
+         if Self::can_add(task_count) {
+-            Position::new(task_count + 1).ok_or(ListFull)
++            Position::new(task_count + 2).ok_or(ListFull)
+         } else {
+             Err(ListFull)
+         }

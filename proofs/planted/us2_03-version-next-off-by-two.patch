@@ -1,0 +1,12 @@
+# PR-2 · Version::next · 001 FR-018, 002 FR-002: advance the version by two
+--- a/crates/domain/src/task.rs
++++ b/crates/domain/src/task.rs
+@@ -113,7 +113,7 @@
+             return None;
+         }
+         // Below `MAX`, so one more never saturates.
+-        Some(Self(self.0.saturating_add(1)))
++        Some(Self(self.0.saturating_add(2)))
+     }
+ }
+ 

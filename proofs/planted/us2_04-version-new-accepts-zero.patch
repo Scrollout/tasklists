@@ -1,0 +1,12 @@
+# PR-3 · Version::new · 001 FR-018, 002 FR-003: accept version 0
+--- a/crates/domain/src/task.rs
++++ b/crates/domain/src/task.rs
+@@ -82,7 +82,7 @@
+         )
+     )]
+     pub fn new(value: u32) -> Result<Self, InvalidVersion> {
+-        match NonZeroU32::new(value) {
++        match NonZeroU32::new(if value == 0 { 1 } else { value }) {
+             Some(number) if number.get() <= Self::MAX.0.get() => Ok(Self(number)),
+             _ => Err(InvalidVersion),
+         }

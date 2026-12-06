@@ -82,7 +82,7 @@ No deviations.
 | P1 is an end-to-end tracer through UI → API → Features → Domain → Repository | Pass | US1: browser form → `POST /lists`, `POST /lists/{id}/tasks`, `GET /lists/{id}` → `create_list`, `add_task`, `get_list` → `TaskList`, `Task` → PostgreSQL |
 | Every FR, edge case, and P1 fault traces to a test | Pass | Spec maps each FR to a scenario and each edge case to an FR; [quickstart.md](quickstart.md#5-automated-validation) maps scenarios to test suites; `/speckit-tasks` assigns one test per scenario |
 | Layer and crate dependencies follow Principle IV | Pass | [Project Structure](#project-structure); `domain` has no I/O or framework crates |
-| TLA+ model present | Pass | [formal/Tasklists.tla](formal/Tasklists.tla), [formal/Tasklists.cfg](formal/Tasklists.cfg); TLC: 235,712 distinct states, no violations |
+| TLA+ model present (moved to the project-level `formal/` by feature 002) | Pass | [formal/Tasklists.tla](../../formal/Tasklists.tla), [formal/Tasklists.cfg](../../formal/Tasklists.cfg); TLC: 235,712 distinct states, no violations |
 | OpenAPI contract covers every endpoint and error | Pass | [contracts/openapi.yaml](contracts/openapi.yaml): 4 operations, 11 problem types; Spectral `spectral:oas`: 0 errors |
 | Resource budgets unchanged | Pass | No budget changes |
 | Principle IX followed for SQL, limits, config, UI text, error IDs | Pass | See IX below |
@@ -117,9 +117,6 @@ specs/001-tasklists-tracer/
 ├── quickstart.md        # Phase 1: run and validation guide
 ├── contracts/
 │   └── openapi.yaml     # Phase 1: API contract (design record)
-├── formal/
-│   ├── Tasklists.tla    # Phase 1: TLA+ model (Principle V)
-│   └── Tasklists.cfg    # TLC configuration
 ├── checklists/
 │   └── requirements.md  # Spec quality checklist
 └── tasks.md             # Phase 2 (/speckit-tasks; not created by /speckit-plan)

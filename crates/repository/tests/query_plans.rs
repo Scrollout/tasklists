@@ -77,29 +77,37 @@ fn node_types(plan: &Value, out: &mut Vec<String>) {
     }
 }
 
+/// The plan node types of one query file, planned without sequential scans. Panics if the file
+/// cannot be read or planned.
+async fn plan_node_types(connection: &mut PgConnection, file: &Path) -> Vec<String> {
+    let prefix = include_str!("queries/explain_prefix.sql");
+    let query =
+        std::fs::read_to_string(file).unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+    // Simple query protocol: GENERIC_PLAN accepts `$n` without bound values.
+    let explain = format!("{prefix}{query}");
+    let row = sqlx::raw_sql(&explain)
+        .fetch_one(&mut *connection)
+        .await
+        .unwrap_or_else(|error| panic!("{}: {error}", file.display()));
+    let plans: Value = row.get(0);
+    let mut types = Vec::new();
+    for entry in plans.as_array().into_iter().flatten() {
+        node_types(&entry["Plan"], &mut types);
+    }
+    assert!(!types.is_empty(), "{}: empty plan", file.display());
+    types
+}
+
 #[test]
 fn every_query_is_index_backed() {
     run(async {
         fill().await;
-        let prefix = include_str!("queries/explain_prefix.sql");
         let mut connection = no_seqscan_connection().await;
         let files = query_files();
         assert!(!files.is_empty(), "no query files found");
         let mut scans = Vec::new();
         for file in &files {
-            let query = std::fs::read_to_string(file).unwrap();
-            // Simple query protocol: GENERIC_PLAN accepts `$n` without bound values.
-            let explain = format!("{prefix}{query}");
-            let row = sqlx::raw_sql(&explain)
-                .fetch_one(&mut connection)
-                .await
-                .unwrap_or_else(|error| panic!("{}: {error}", file.display()));
-            let plans: Value = row.get(0);
-            let mut types = Vec::new();
-            for entry in plans.as_array().into_iter().flatten() {
-                node_types(&entry["Plan"], &mut types);
-            }
-            assert!(!types.is_empty(), "{}: empty plan", file.display());
+            let types = plan_node_types(&mut connection, file).await;
             if types.iter().any(|node| node == SEQ_SCAN) {
                 scans.push(format!("{}: {types:?}", file.display()));
             }
@@ -107,6 +115,28 @@ fn every_query_is_index_backed() {
         assert!(
             scans.is_empty(),
             "queries with a sequential scan: {scans:#?}"
+        );
+    });
+}
+
+/// 002 FR-006: a status change locks the task row by its primary key before the proved rule
+/// decides (research R3); the lock query must exist and use the index.
+#[test]
+fn locking_a_task_for_a_status_change_is_index_backed() {
+    run(async {
+        fill().await;
+        let mut connection = no_seqscan_connection().await;
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("queries/lock_task_for_status.sql");
+        let types = plan_node_types(&mut connection, &file).await;
+        assert!(
+            types.iter().all(|node| node != SEQ_SCAN),
+            "{}: {types:?}",
+            file.display()
+        );
+        assert!(
+            types.iter().any(|node| node == "LockRows"),
+            "{}: no row lock in {types:?}",
+            file.display()
         );
     });
 }

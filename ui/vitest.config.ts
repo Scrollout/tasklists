@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/**/*.test.ts'],
+    exclude: ['tests/repo/**', 'node_modules/**'],
     setupFiles: ['tests/setup.ts'],
     // Used only with `--coverage` (`just sonar`); `npm test` does not measure coverage.
     coverage: {

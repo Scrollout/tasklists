@@ -4,9 +4,10 @@
 //! `task_count + 1`, and increments `task_count` (research R2), so concurrent adds to one list
 //! run one after another and the 100-task limit cannot be raced.
 //!
-//! `set_task_status` is a compare-and-set on the task version (research R4): the update applies
-//! only if the version is still the one the client loaded. A concurrent change of the same row
-//! waits on its row lock and then fails the version check, so no update is lost (invariant I7).
+//! `set_task_status` locks the task row, reads it, and lets the proved `Task::change_status` decide
+//! whether the change is stale (002 research R3). A concurrent change of the same row waits on the
+//! row lock and then reads the new version, so no update is lost (invariant I7). Storage does not
+//! decide: it locks, reads, and writes.
 
 use domain::ports::{
     AddTaskOutcome, CreateListOutcome, NewTask, ResponseEncoder, SetTaskStatusOutcome,
@@ -138,45 +139,37 @@ impl PgTaskListRepository {
             Claim::New => {}
         }
         // Rejections return early; dropping the transaction rolls back the key row.
-        // Every `Version` fits the `integer` column. Only `Version::MAX` has no successor: it
-        // skips the update, and the change reads as stale (or not found) below.
-        let versions = change.expected.next().and_then(|next| {
-            Some((
-                rows::version_column(change.expected).ok()?,
-                rows::version_column(next).ok()?,
-            ))
-        });
-        let updated = match versions {
-            Some((expected, next)) => {
-                sqlx::query_file_as!(
-                    TaskRow,
-                    "queries/update_task_status.sql",
-                    task_id.as_uuid(),
-                    list_id.as_uuid(),
-                    expected,
-                    change.status.as_str(),
-                    next,
-                    change.at.as_offset_date_time(),
-                )
-                .fetch_optional(&mut *tx)
-                .await?
-            }
-            None => None,
+        // Lock and read, let the proved rule decide, then write (002 research R3, FR-006).
+        let Some(row) = sqlx::query_file_as!(
+            TaskRow,
+            "queries/lock_task_for_status.sql",
+            task_id.as_uuid(),
+            list_id.as_uuid(),
+        )
+        .fetch_optional(&mut *tx)
+        .await?
+        else {
+            return Ok(SetTaskStatusOutcome::NotFound);
         };
-        let Some(updated) = updated else {
-            let current = sqlx::query_file_as!(
-                TaskRow,
-                "queries/select_task.sql",
-                task_id.as_uuid(),
-                list_id.as_uuid(),
-            )
-            .fetch_optional(&mut *tx)
-            .await?;
-            return match current {
-                Some(current) => Ok(SetTaskStatusOutcome::Stale(current.into_task()?)),
-                None => Ok(SetTaskStatusOutcome::NotFound),
-            };
-        };
+        let mut task = row.into_task()?;
+        // A stale or max-version change leaves `task` as read: that is the current task.
+        if task
+            .change_status(change.status, change.expected, change.at)
+            .is_err()
+        {
+            return Ok(SetTaskStatusOutcome::Stale(task));
+        }
+        let updated = sqlx::query_file_as!(
+            TaskRow,
+            "queries/update_task_status.sql",
+            task_id.as_uuid(),
+            list_id.as_uuid(),
+            task.status().as_str(),
+            rows::version_column(task.version())?,
+            task.updated_at().as_offset_date_time(),
+        )
+        .fetch_one(&mut *tx)
+        .await?;
         let task = updated.into_task()?;
         idempotency::complete(&mut tx, write.key, &encoder.encode(&task)).await?;
         tx.commit().await?;

@@ -3,7 +3,7 @@
 # when run locally. Each gate job calls it once for its own section; `ci-ok` calls it for the
 # overview. A summary must never fail a job: the script always exits 0.
 #   Usage: scripts/ci-summary.sh <mode> [log dir]
-#   Modes: lint | test | tlc | repo | image | contract | e2e | perf | overview
+#   Modes: lint | test | tlc | repo | verify | image | contract | e2e | perf | overview
 # Inputs (environment):
 #   GATE_OUTCOME   outcome of the gate step: success | failure | cancelled | skipped
 #   gate logs      <log dir>/gate-<id>.log, written with `tee` in .github/workflows/ci.yml
@@ -11,8 +11,8 @@
 #   image          IMAGE_REF, IMAGE_DIGEST, IMAGE_MODE (registry | artifact), IMAGE_TAG,
 #                  IMAGE_ID, IMAGE_SIZE and IMAGE_BUDGET (bytes)
 #   overview       RESULT_CHANGES, RESULT_LINT, RESULT_TEST, RESULT_TLC, RESULT_REPO,
-#                  RESULT_IMAGE, RESULT_CONTRACT, RESULT_E2E, RESULT_PERF (job results),
-#                  PATHS_HEAVY (true | false), PATHS_REASON, IMAGE_REF
+#                  RESULT_VERIFY, RESULT_IMAGE, RESULT_CONTRACT, RESULT_E2E, RESULT_PERF (job results),
+#                  PATHS_HEAVY, PATHS_FORMAL (true | false), PATHS_REASON, IMAGE_REF
 # A missing log or file leaves its part out.
 set -uo pipefail
 
@@ -95,6 +95,18 @@ section_repo() {
         END { if (n > 0) printf "%d passed, %d failed, %d ignored across %d test binaries\n", p, f, i, n }'
 }
 
+section_verify() {
+    head_section 10 "10 · Code proofs and planted bugs (\`just verify\`)"
+    local log="$logs/gate-10.log"
+    [[ -f "$log" ]] || return 0
+    local lines
+    lines=$(plain "$log" | grep -E '^verification results|^planted |check-planted-bugs:' | sed -E 's/^/- /')
+    if [[ -n "$lines" ]]; then
+        echo
+        echo "$lines"
+    fi
+}
+
 section_image() {
     head_section 6 "6 · Build image, Trivy, size, structure test (\`just image-check\`)"
     echo
@@ -168,6 +180,13 @@ section_perf() {
         jq -r '.metrics | to_entries[] | select(.value.value != null)
                | "| \(.key) | \((.value.value * 100 | round) / 100) | \(.value.better) |"' "$perf"
     fi
+    local source="target/ci/perf-baseline.txt"
+    if [[ -f "$source" ]]; then
+        local baseline
+        baseline=$(< "$source")
+        echo
+        echo "**Baseline:** $baseline"
+    fi
     [[ -f "$log" ]] || return 0
     local comparison
     comparison=$(plain "$log" | grep -m1 '^budget comparison: ')
@@ -175,8 +194,8 @@ section_perf() {
     echo
     echo "**Comparison with \`main\`:** ${comparison#budget comparison: }"
     local rows
-    rows=$(plain "$log" | grep -E $'^(ok|REGRESSION)\t' | awk -F'\t' '
-        { v = ($1 == "REGRESSION") ? "❌ regression" : "ok"
+    rows=$(plain "$log" | grep -E $'^(ok|noise|REGRESSION)\t' | awk -F'\t' '
+        { v = ($1 == "REGRESSION") ? "❌ regression" : (($1 == "noise") ? "ok (under 1 ms: noise)" : "ok")
           printf "| %s | %s | %s | %s | %s |\n", $2, $3, $4, $5, v }')
     if [[ -n "$rows" ]]; then
         echo
@@ -203,6 +222,7 @@ section_overview() {
         "2–3 · Tests, coverage, mutation score|RESULT_TEST"
         "4 · TLC model checking|RESULT_TLC"
         "5 · Repository integration tests|RESULT_REPO"
+        "10 · Code proofs and planted bugs|RESULT_VERIFY"
         "6 · Build image, Trivy, size, structure test|RESULT_IMAGE"
         "7 · Contract tests|RESULT_CONTRACT"
         "8 · E2E and accessibility|RESULT_E2E"
@@ -219,6 +239,10 @@ section_overview() {
         echo
         echo "Skipped gates are expected: the path filter found only documentation and specification changes."
     fi
+    if [[ "${PATHS_FORMAL:-}" == "false" ]]; then
+        echo
+        echo "Gate 4 is skipped by design: no file of the formal model (formal/) changed."
+    fi
 }
 
 {
@@ -227,6 +251,7 @@ section_overview() {
         test) section_test ;;
         tlc) section_tlc ;;
         repo) section_repo ;;
+        verify) section_verify ;;
         image) section_image ;;
         contract) section_contract ;;
         e2e) section_e2e ;;
