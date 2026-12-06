@@ -27,6 +27,14 @@ Each property is one `fc.assert` with the fixed seed (research R2), named after 
 | UP-13 | Model: any sequence on `TitleForm` matches the form model | US4 #1–3, FR-008 | `TitleForm.model.test.ts` |
 | UP-14 | Model: any sequence on `TaskItem` matches the task-status model | US4 #4–7, FR-008 | `TaskItem.model.test.ts` |
 
+**UP-10 and US2 #4**: the only storage callers are `rememberList` (in `CreateListForm` and the
+list page) and `loadYourLists` (in `YourLists`). If neither function throws, creating lists,
+adding tasks, and changing task status cannot be stopped by storage. The 001 example tests
+"creates the list when the browser does not allow storage (FR-029)" (`CreateListForm.test.ts`),
+"shows the list when the browser does not allow storage (FR-029)" (`ListPage.test.ts`), and "is
+hidden when the browser does not allow storage (FR-029)" (`YourLists.test.ts`) cover the
+components.
+
 **Catalog set** (UP-1): the messages the catalog can produce for the input. It is built by
 calling the `m.*` functions with:
 - the field's limit, and the body's limit when it is a positive integer
@@ -38,6 +46,7 @@ calling the `m.*` functions with:
 | Name | What it checks | Spec |
 |------|----------------|------|
 | `us1_04` … `us1_07` | One shortest failing input each for C-1 to C-4; written first, failing (Principle III) | US1 #4–7, #10, FR-011 |
+| `us1_01` (kinds) | With the fixed seed, a sample of `aFailedResponseArb` holds every slug in `PROBLEM_SLUGS`, an unknown problem type, a body that is not a problem, and an empty body (`failure.property.test.ts`) | SC-001 |
 | `us1_08` | `fc.readConfigureGlobal().seed` equals `PROPERTY_SEED` | US1 #8, FR-009 |
 | `us1_09` | `fc.check` of a known-false property reports the seed and a shrunk counterexample; a second run with that seed reports the same one | US1 #9, FR-010 |
 | `us1_11` | A test that calls `fetch` without a stub fails through the setup guard | US1 #11, FR-012 |

@@ -79,7 +79,7 @@ blocks all stories.
   - exit 1, 0 or 2 as the contract states, printing the first failing test name on exit 1
 
   The `us1_13_*` tests pass; `just shellcheck` passes (research R9).
-- [ ] T007 In `scripts/check-planted-bugs.sh`, change the two messages "the proof of" → "the check of" and "the proof check did not run" → "the check did not run", and update the header comment to name the UI use. `ui/tests/repo/planted-runner.test.ts` still passes (research R9).
+- [ ] T007 Add one assertion first to `ui/tests/repo/planted-runner.test.ts`: the ACCEPTED line reads "the check of"; confirm it fails. Then, in `scripts/check-planted-bugs.sh`, change the two messages "the proof of" → "the check of" and "the proof check did not run" → "the check did not run", and update the header comment to name the UI use. `ui/tests/repo/planted-runner.test.ts` still passes (research R9).
 - [ ] T008 Add recipe `test-ui-planted` to `justfile` (`PLANTED_DIR=ui/tests/planted PROOF_CMD=scripts/ui-planted-check.sh scripts/check-planted-bugs.sh`) and call it at the end of recipe `test`, after `cd ui && npm test` (in a subshell, so the working folder stays the repo root). Create `ui/tests/planted/` (research R10, FR-013).
 - [ ] T009 Write `ui/tests/repo/property-tests.test.ts`:
   - `us1_12_fast_check_is_a_dev_dependency_only`
@@ -108,10 +108,13 @@ passes; `just test-ui-planted` reports PB-1 rejected
   - `us1_08` checks that `fc.readConfigureGlobal().seed` equals `PROPERTY_SEED` (FR-009)
   - `us1_09` runs `fc.check` on a known-false property and asserts the report holds the seed and a shrunk counterexample; a second `fc.check` gives the same counterexample (FR-010)
   - `us1_11` calls `fetch` without a stub and asserts the guard recorded the call, then clears the record (FR-012)
+
+  Red-check each, one run at a time, then revert: `us1_08` with the `configureGlobal` call removed from `ui/tests/setup.ts`; `us1_11` with the guard's recorder made a no-op (the stub stays in place, so no real `fetch` runs; FR-012). Record both red results in this task's notes (Principle III).
 - [ ] T011 [US1] Add UP-1 and UP-2 to `ui/tests/failure.property.test.ts`, per [data-model.md](data-model.md#properties):
   - use `stubFetch` or `stubFetchNetworkFailure`, call `addTask`, then `writeFailureMessage`
   - build the catalog set with `m.*` (research R5)
   - also assert the message never contains `undefined`, `NaN` or `[object`
+  - add `us1_01 generated failed responses include every kind`: with the fixed seed, `fc.sample(aFailedResponseArb, …)` (sample size as a named constant) contains every slug in `PROBLEM_SLUGS`, an unknown problem type, a body that is not a problem, and an empty body; UP-2 covers no response (SC-001)
 
   Run it and record the shrunk counterexample of every failure in this task's notes (spec US1 #1–3, FR-001).
 - [ ] T012 [US1] Add UP-3 to UP-6 to `ui/tests/failure.property.test.ts`, per [data-model.md](data-model.md#properties) (spec US1 #4–7, FR-002 to FR-005):
@@ -230,7 +233,7 @@ passes; `just test-ui-planted` reports PB-5 and PB-6 rejected
 - [ ] T033 Run `just test`: gates 2–3 pass, ending with `just test-ui-planted` reporting PB-1 to PB-6 rejected (SC-002).
 - [ ] T034 Run `cd ui && npx vitest run` twice and compare the reports: same tests, same results (SC-003, US1 #8).
 - [ ] T035 Run `just build && just e2e`: the feature 001 end-to-end suite passes unchanged (SC-005).
-- [ ] T036 Add a "Scenario map" section to `specs/003-ui-property-tests/quickstart.md` mapping every acceptance scenario (US1 #1–13, US2 #1–4, US3 #1–3, US4 #1–7) to its test name and file (Principle III). Then run every step of `quickstart.md`.
+- [ ] T036 Add a "Scenario map" section to `specs/003-ui-property-tests/quickstart.md` mapping every acceptance scenario (US1 #1–13, US2 #1–4, US3 #1–3, US4 #1–7) to its test name and file (Principle III). Map US1 #2 to UP-2 (message) and to the 001 example tests "shows "saving failed" on a network failure and keeps the text" in `ui/tests/AddTaskForm.test.ts` and `ui/tests/CreateListForm.test.ts` (text kept, submit again). Map US2 #4 to UP-10 and the three 001 denied-storage tests named under UP-10 in data-model.md. Then run every step of `quickstart.md`.
 
 ---
 

@@ -43,7 +43,7 @@ runner derives it from `crates/domain` paths only.
 
 | Exit | Meaning | When |
 |------|---------|------|
-| 1 | Bug rejected (good) | At least one test failed on an assertion |
+| 1 | Bug rejected (good) | At least one test failed: an assertion, or an error thrown inside a test |
 | 0 | Bug accepted (gate fails) | Every test passed |
 | 2 | Check could not run (gate fails) | No test ran, a file failed to load, or the setup failed |
 

@@ -59,7 +59,7 @@ unchanged apart from C-1 to C-4.
 
 **Scale/Scope**:
 - 14 properties (UP-1 to UP-14)
-- 4 example tests (`us1_04`–`us1_07`) and 5 checks (`us1_08`, `us1_09`, `us1_11`–`us1_13`)
+- 4 example tests (`us1_04`–`us1_07`) and 6 checks (`us1_01` kinds, `us1_08`, `us1_09`, `us1_11`–`us1_13`)
 - 6 planted bugs
 - 4 product changes
 - 8 new test files, 1 generator module, 1 new script
@@ -91,7 +91,7 @@ see Complexity Tracking). Result after design: **pass**, same deviation.
 |-----------|--------|------------------------|
 | I. Tracer-First | Deviation, justified | See the first row above and Complexity Tracking |
 | II. Traceable Requirements | Pass | 14 FRs with scenarios. Each fault on the P1 path has an **If** … **then** FR: invalid response fields (FR-002 to FR-005), failing property (FR-010), planted bug not caught or not applying (FR-014) |
-| III. Test-First | Pass | C-1 to C-4 each start as a failing example test (`us1_04`–`us1_07`), then the fix. Each property is first run against its planted bug (fails), then the clean code (passes). Fixed seed (R2); a shrunk counterexample becomes an example test (FR-011). Tests are named after scenarios (`us1_01`, …) |
+| III. Test-First | Pass | C-1 to C-4 each start as a failing example test (`us1_04`–`us1_07`), then the fix. Each property passes on the clean code, then its planted bug makes it fail (re-checked on every run of gates 2–3). Fixed seed (R2); a shrunk counterexample becomes an example test (FR-011). Tests are named after scenarios (`us1_01`, …) |
 | III. UI test level | Pass | Component tests remain. Properties (UP-1–UP-10), model-based tests of the components that send API requests (`TitleForm`, `TaskItem`: UP-13, UP-14), and `fc.scheduler` for out-of-order responses (UP-11, UP-12) |
 | IV. Layered Architecture | Pass | UI still calls only the public API |
 | V. Formally Verified Domain | Pass | No formal model change |

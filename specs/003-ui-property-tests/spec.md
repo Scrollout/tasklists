@@ -210,8 +210,9 @@ new submission after a failure → the test fails and names the shortest sequenc
 
 - **FR-001** (Ubiquitous): System SHALL test, with generated inputs, that every failed save
   (any HTTP status from 400 to 599 with any response body, or no response) shows a non-empty
-  message from the message catalog, and that status 408, status 500 to 599, and no response
-  show that saving failed (001 FR-013, FR-019, FR-024)
+  message from the message catalog, and that status 408 or 500 to 599 with a body that names
+  no known problem type, and no response, show that saving failed (001 FR-013, FR-019,
+  FR-024)
 - **FR-002** (Unwanted behavior): **If** an error response says a title is too long but its
   limit is missing or is not a positive whole number, **then** System SHALL show the field's own
   limit
@@ -272,9 +273,9 @@ new submission after a failure → the test fails and names the shortest sequenc
   in total)
 - **SC-003**: Two runs of the UI tests on the same commit report identical results in 100% of
   runs
-- **SC-004**: The UI test run grows by at most 15 seconds over the 4.2 seconds measured locally
-  on 2026-12-06 (10 files, 93 tests); the planted-bug re-check adds at most 30 seconds to
-  gates 2–3
+- **SC-004**: The UI test run (Vitest duration) grows by at most 15 seconds over the 4.2 seconds
+  measured locally on 2026-12-06 (10 files, 93 tests); the planted-bug re-check adds at most
+  30 seconds to gates 2–3
 - **SC-005**: List users see no change outside FR-002 to FR-005: 100% of feature 001's acceptance
   tests pass unchanged, and the shipped UI bundle grows by 0 bytes from the new test dependency
 

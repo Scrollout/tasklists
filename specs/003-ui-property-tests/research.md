@@ -151,6 +151,10 @@ code under `ui/`, `scripts/check-planted-bugs.sh`, `openapi/openapi.yaml`, and a
   - Patches stay outside `proofs/`: that folder triggers gate 10 through the `proofs` path filter
     (`.github/ci-paths.yml`).
   - `ui/**` falls under the `code` filter, so gates 2–3 run when a patch or its target changes.
+- **Fallback**: linking `node_modules` into a worktree is not yet verified with Vite and Vitest
+  module resolution; T005 and T006 check it. If resolution fails through the link: copy
+  `ui/node_modules` with `cp -a --reflink=auto`, or run Vitest from the main worktree with
+  `--root` pointing at the patched worktree's `ui/`.
 - **Patch header**: `# <property id> · <test file> · 003 <FR>: <bug>`. The second field names
   the test file the runner passes to the command.
 - **Alternatives considered**:
