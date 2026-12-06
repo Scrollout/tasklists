@@ -53,6 +53,8 @@ pub struct Version(NonZeroU32);
 #[cfg_attr(verus_only, verus_verify)]
 impl Version {
     /// The version of a new task.
+    // Verus warns that this attribute "has no effect"; without it, Verus rejects the constructor
+    // (`Version` is opaque outside `domain::task`). Keep it.
     #[cfg_attr(verus_only, verus_verify(external))]
     pub const INITIAL: Self = Self(NonZeroU32::MIN);
 
