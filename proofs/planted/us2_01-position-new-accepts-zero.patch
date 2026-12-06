@@ -1,0 +1,12 @@
+# PR-4 · Position::new · 001 FR-010, 002 FR-004: accept position 0
+--- a/crates/domain/src/task.rs
++++ b/crates/domain/src/task.rs
+@@ -138,7 +138,7 @@
+         )
+     )]
+     pub fn new(value: usize) -> Option<Self> {
+-        if (1..=TaskList::MAX_TASKS).contains(&value) {
++        if (0..=TaskList::MAX_TASKS).contains(&value) {
+             match u8::try_from(value) {
+                 Ok(number) => Some(Self(number)),
+                 Err(_) => None,

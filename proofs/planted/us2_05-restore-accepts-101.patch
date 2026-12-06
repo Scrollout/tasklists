@@ -1,0 +1,12 @@
+# PR-8 · TaskList::restore · 001 FR-010, FR-023, 002 FR-004, FR-005: accept a 101st stored task
+--- a/crates/domain/src/task_list.rs
++++ b/crates/domain/src/task_list.rs
+@@ -133,7 +133,7 @@
+         created_at: Timestamp,
+         tasks: Vec<Task>,
+     ) -> Result<Self, InvalidStoredData> {
+-        if tasks.len() > Self::MAX_TASKS {
++        if tasks.len() > Self::MAX_TASKS + 1 {
+             return Err(InvalidStoredData::new("more tasks than the limit"));
+         }
+         if let Some(reason) = Self::first_stored_fault(id, tasks.as_slice(), 0) {

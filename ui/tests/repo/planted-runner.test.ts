@@ -1,5 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,6 +15,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 const repo = new URL('../../../', import.meta.url).pathname;
 const script = join(repo, 'scripts/check-planted-bugs.sh');
 const header = '# PR-9 · Probe::rule · 001 FR-000: probe bug';
+const restorePatch = 'us2_05-restore-accepts-101.patch';
+const gapPatch = 'us2_05-restore-accepts-gap.patch';
+/** File mode of an executable script: owner read, write, run; others read, run. */
+const EXECUTABLE = 0o755;
 
 // A patch that adds one new file: applies on any tree.
 const applying = `${header}
@@ -55,6 +67,18 @@ function run(dir: string, proofCmd: string) {
   return result;
 }
 
+// The grouped path (no PROOF_CMD): VERUS_CMD replaces `cargo verus` and prints Verus-style output.
+function runGrouped(dir: string, verusCmd: string) {
+  const worktreesBefore = git(['worktree', 'list']);
+  const result = spawnSync('bash', [script], {
+    cwd: repo,
+    env: { ...process.env, PLANTED_DIR: dir, VERUS_CMD: verusCmd },
+    encoding: 'utf8',
+  });
+  expect(git(['worktree', 'list'])).toBe(worktreesBefore);
+  return result;
+}
+
 function git(args: string[]): string {
   return spawnSync('git', args, { cwd: repo, encoding: 'utf8' }).stdout;
 }
@@ -81,5 +105,35 @@ describe('Planted-bug runner (spec US1 #7, FR-017, FR-019)', () => {
     const result = run(plantedDir(name, applying), 'false');
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(new RegExp(`planted ${name}: rejected`));
+  });
+
+  it('us1_07_error_in_one_function_does_not_reject_a_patch_of_the_next_function', () => {
+    // Both us2_05 patches target adjacent functions (`restore`, then `first_stored_fault`), so
+    // they share one Verus run. The stub proof reports one error, inside `restore` only: the
+    // `restore` patch is rejected, and the `first_stored_fault` patch MUST be reported ACCEPTED.
+    const dir = mkdtempSync(join(tmpdir(), 'planted-'));
+    dirs.push(dir);
+    for (const name of [restorePatch, gapPatch]) {
+      copyFileSync(join(repo, 'proofs/planted', name), join(dir, name));
+    }
+    const stub = join(dir, 'verus-stub.sh');
+    writeFileSync(
+      stub,
+      [
+        '#!/usr/bin/env bash',
+        "line=$(grep -n '^    pub fn restore(' crates/domain/src/task_list.rs | cut -d: -f1)",
+        "echo 'error: postcondition not satisfied'",
+        'echo "   --> crates/domain/src/task_list.rs:$((line + 1)):9"',
+        "echo 'verification results:: 1 verified, 1 errors'",
+        '',
+      ].join('\n'),
+    );
+    chmodSync(stub, EXECUTABLE);
+    const result = runGrouped(dir, stub);
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toMatch(new RegExp(`planted ${restorePatch}: rejected`));
+    expect(result.stdout).toMatch(
+      new RegExp(`planted ${gapPatch}: ACCEPTED.*TaskList::first_stored_fault`),
+    );
   });
 });

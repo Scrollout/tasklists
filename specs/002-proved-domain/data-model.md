@@ -52,8 +52,11 @@ Initial entries for `proofs/trusted-list.md` (format: [contracts/trusted-list.md
 | TL-5 | The API turns `Stale` into `412` with the current task | FR-018 | HTTP layer | `us2_04_stale_if_match_is_412_task_changed_with_the_current_task` |
 | TL-6 | The browser shows the current status and the notice | FR-018 | UI | `us2_04_second_concurrent_change_is_rejected_with_notice` |
 | TL-7 | A full list answers `409` and the UI keeps the text | FR-023 | HTTP layer and UI | `us1_21_list_full_at_100_is_409`, `us1_21_list_is_full_at_the_task_limit` |
-| TL-8 | Standard-library facts assumed in `verus-trusted` (e.g. `NonZeroU32::saturating_add`) | FR-018 | Assumed, not proved | `next_version_is_one_more_and_never_wraps`, `positions_run_from_one_to_the_task_limit` |
+| TL-8 | Standard-library facts assumed in `verus-trusted` (e.g. `NonZeroU32::saturating_add`) | FR-018 | Assumed library fact | `next_version_is_one_more_and_never_wraps`, `positions_run_from_one_to_the_task_limit` |
 | TL-9 | Verus, Z3, and `vstd` check proofs correctly | all | Tool trust | planted bugs re-checked in gate 10 (`scripts/check-planted-bugs.sh`) |
+| TL-10 | `Task::new` stores the list and position it is given (its body reads `Version::INITIAL`, which has no Verus spec) | FR-005, FR-010 | Trusted code | `adds_keep_count_positions_and_limit` |
+| TL-11 | The derived `PartialEq` of `ListId` agrees with spec equality (`verus_specs.rs`) | FR-010 | Trusted code | `restore_rejects_a_task_of_another_list`, `restore_rebuilds_a_valid_list` |
+| TL-12 | `InvalidStoredData::new` returns an error value and does not panic (`external_body`; the proofs read the error as opaque) | FR-010, FR-023 | Trusted code | `restore_rejects_more_tasks_than_the_limit`, `restore_rejects_positions_that_are_not_one_to_n` |
 
 ## Entities
 

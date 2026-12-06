@@ -42,4 +42,21 @@ pub struct ExTimestamp(crate::time::Timestamp);
 #[verifier::external_body]
 pub struct ExTaskTitle(crate::title::TaskTitle);
 
+#[verifier::external_type_specification]
+#[verifier::external_body]
+pub struct ExListTitle(crate::title::ListTitle);
+
+#[verifier::external_type_specification]
+#[verifier::external_body]
+pub struct ExInvalidStoredData(crate::errors::InvalidStoredData);
+
+// Trusted (TL-11): the derived `PartialEq` of `ListId` agrees with spec equality.
+pub assume_specification[ <crate::ids::ListId as PartialEq>::eq ](
+    a: &crate::ids::ListId,
+    b: &crate::ids::ListId,
+) -> (r: bool)
+    ensures
+        r == (*a == *b),
+;
+
 } // verus!

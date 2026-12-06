@@ -1,0 +1,12 @@
+# PR-5 · TaskList::can_add · 001 FR-023, 002 FR-005: admit a 101st task
+--- a/crates/domain/src/task_list.rs
++++ b/crates/domain/src/task_list.rs
+@@ -48,7 +48,7 @@
+         )
+     )]
+     pub const fn can_add(task_count: usize) -> bool {
+-        task_count < Self::MAX_TASKS
++        task_count <= Self::MAX_TASKS
+     }
+ 
+     /// Position of the next task in a list holding `task_count` tasks.

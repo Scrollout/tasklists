@@ -1,0 +1,12 @@
+# PR-8 · TaskList::first_stored_fault · 001 FR-010, FR-023, 002 FR-004, FR-005: accept a position gap
+--- a/crates/domain/src/task_list.rs
++++ b/crates/domain/src/task_list.rs
+@@ -173,7 +173,7 @@
+         if task.list_id() != id {
+             return Some("task belongs to another list");
+         }
+-        if task.position().get() != index + 1 {
++        if task.position().get() < index + 1 {
+             return Some("task positions are not 1..n");
+         }
+         Self::first_stored_fault(id, tasks, index + 1)

@@ -11,7 +11,7 @@ use crate::task_list::TaskList;
 use crate::time::Timestamp;
 use crate::title::TaskTitle;
 #[cfg(verus_only)]
-use crate::verus_specs::SPEC_MAX_VERSION;
+use crate::verus_specs::{SPEC_MAX_TASKS, SPEC_MAX_VERSION};
 
 /// Whether a task is open or done (FR-005, FR-017, FR-020).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -122,12 +122,27 @@ impl Version {
 #[cfg_attr(verus_only, verus_verify)]
 pub struct Position(u8);
 
+#[cfg_attr(verus_only, verus_verify)]
 impl Position {
     /// A position from `1..=TaskList::MAX_TASKS`, or `None`.
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify)]
+    #[cfg_attr(
+        verus_only,
+        verus_spec(r =>
+            ensures
+                1 <= value && value <= SPEC_MAX_TASKS ==> ( // 001 FR-010, 002 FR-004
+                    r matches Some(p) && p.get() == value
+                ),
+                !(1 <= value && value <= SPEC_MAX_TASKS) ==> r.is_none(), // 001 FR-010, 002 FR-004
+        )
+    )]
     pub fn new(value: usize) -> Option<Self> {
         if (1..=TaskList::MAX_TASKS).contains(&value) {
-            u8::try_from(value).ok().map(Self)
+            match u8::try_from(value) {
+                Ok(number) => Some(Self(number)),
+                Err(_) => None,
+            }
         } else {
             None
         }
@@ -135,6 +150,8 @@ impl Position {
 
     /// The position number.
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify(dual_spec))]
+    #[cfg_attr(verus_only, verus_spec(r => returns self.get()))]
     pub const fn get(self) -> usize {
         self.0 as usize
     }
@@ -167,9 +184,22 @@ pub struct Task {
     updated_at: Timestamp,
 }
 
+// `Task::new` has no `self`: attribute style needs `verus_verify` on its `impl` block.
+#[cfg_attr(verus_only, verus_verify)]
 impl Task {
+    // Trusted: the body reads `Version::INITIAL` (a `NonZeroU32` constant Verus has no spec for);
+    // the statement only says the new task keeps its list and position (TL-10).
     /// A new open task at version 1 (FR-005).
     #[must_use]
+    #[cfg_attr(verus_only, verus_verify)]
+    #[cfg_attr(verus_only, verifier::external_body)]
+    #[cfg_attr(
+        verus_only,
+        verus_spec(r =>
+            ensures
+                r.list_id() == list_id && r.position() == position,
+        )
+    )]
     pub fn new(
         id: TaskId,
         list_id: ListId,
@@ -188,7 +218,9 @@ impl Task {
             updated_at: now,
         }
     }
+}
 
+impl Task {
     /// Rebuilds a task from stored fields. Every field is already a checked value object.
     #[must_use]
     pub fn from_parts(parts: TaskParts) -> Self {
@@ -277,6 +309,7 @@ impl Task {
 
     #[must_use]
     #[cfg_attr(verus_only, verus_verify(dual_spec))]
+    #[cfg_attr(verus_only, verus_spec(r => returns self.list_id()))]
     pub const fn list_id(&self) -> ListId {
         self.list_id
     }
@@ -289,6 +322,7 @@ impl Task {
 
     #[must_use]
     #[cfg_attr(verus_only, verus_verify(dual_spec))]
+    #[cfg_attr(verus_only, verus_spec(r => returns self.position()))]
     pub const fn position(&self) -> Position {
         self.position
     }

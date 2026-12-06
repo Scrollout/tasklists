@@ -3,15 +3,20 @@
 # is applied in a temporary worktree, and the proof check MUST reject it.
 #
 # Patch header (first line): `# <rule id> · <function> · <requirement>: <what the bug does>`.
-# The proof check runs on that function only (`--verify-function`; research R6). `cargo verus`
-# re-checks `vstd` on every call (about 20 s), so patches run in parallel worktrees, one per job.
+# `cargo verus` re-checks `vstd` on every call (about 20 s), so one call per patch is too slow
+# (research R6). Patches that target different functions are applied together, one Verus call per
+# group; an error inside a patch's function (its doc comment, attributes, and body) rejects that
+# patch. Errors stay local to the patched function: Verus checks callers against the specs of
+# their callees, not their bodies. Groups run in parallel worktrees.
 # Env: PLANTED_DIR   patch folder (default: proofs/planted)
-#      PLANTED_JOBS  parallel jobs (default: number of CPUs, at most the number of patches)
-#      PROOF_CMD     command run in the worktree with the function name as its first argument and
-#                    the module name as its second; exit 0: the proof accepted the bug; exit 1: it
-#                    rejected it; any other exit: the check could not run (default: Verus on that
-#                    function, with VERUS_TARGET_DIR, VERUS_BIN_DIR, and VERUS_RUST_TOOLCHAIN
-#                    from the justfile)
+#      PLANTED_JOBS  parallel jobs (default: number of CPUs, at most the number of groups)
+#      PROOF_CMD     test hook: command run once per patch (no grouping) in the worktree with the
+#                    function name as its first argument and the module name as its second; exit 0:
+#                    the proof accepted the bug; exit 1: it rejected it; any other exit: the check
+#                    could not run. Default: Verus on each group, with VERUS_TARGET_DIR,
+#                    VERUS_BIN_DIR, and VERUS_RUST_TOOLCHAIN from the justfile
+#      VERUS_CMD     test hook for the grouped path: command run in the worktree instead of
+#                    `cargo verus`; its output is read as Verus output
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 cd "$root"
@@ -19,10 +24,16 @@ cd "$root"
 planted_dir=${PLANTED_DIR:-proofs/planted}
 scratch=$root/target/planted/run-$$
 
-# Verus on one function. Exit 0: accepted (0 errors); 1: rejected (errors found); 2: not run.
-# shellcheck disable=SC2329  # Invoked through the `cmd` array below.
-default_proof() {
-    local function=$1 module=$2 output reason
+# Verus on the whole crate; prints the output. Exit 0 if Verus ran to a verification result.
+# shellcheck disable=SC2329  # Invoked through check_group.
+verus_run() {
+    local output
+    if [[ -n ${VERUS_CMD:-} ]]; then
+        output=$("$VERUS_CMD" 2>&1) || true
+        printf '%s\n' "$output"
+        grep -qE 'verification results:: [0-9]+ verified, [0-9]+ errors' <<<"$output"
+        return
+    fi
     : "${VERUS_TARGET_DIR:?VERUS_TARGET_DIR is not set (the justfile passes verus_target_dir)}"
     : "${VERUS_BIN_DIR:?VERUS_BIN_DIR is not set (the justfile passes the Verus install folder)}"
     : "${VERUS_RUST_TOOLCHAIN:?VERUS_RUST_TOOLCHAIN is not set (the justfile passes the pin)}"
@@ -30,19 +41,109 @@ default_proof() {
     output=$(PATH="$VERUS_BIN_DIR:$PATH" RUSTUP_TOOLCHAIN=$VERUS_RUST_TOOLCHAIN \
         RUSTFLAGS=--cap-lints=warn \
         CARGO_TARGET_DIR=$root/$VERUS_TARGET_DIR/planted-${PLANTED_SLOT:-0} \
-        cargo verus focus -F verus -p domain -- \
-        --verify-only-module "$module" --verify-function "$function" 2>&1) || true
-    if grep -qE 'verification results:: [0-9]+ verified, 0 errors' <<<"$output"; then
-        return 0
+        cargo verus focus -F verus -p domain 2>&1) || true
+    printf '%s\n' "$output"
+    grep -qE 'verification results:: [0-9]+ verified, [0-9]+ errors' <<<"$output"
+}
+
+# Prints "<file>:<line>:<message>" for the primary location of every Verus error in stdin.
+error_locations() {
+    awk '
+        /^error/ { message = $0; pending = 1; next }
+        pending && /^ *--> / {
+            location = $2; sub(/:[0-9]+$/, "", location)
+            print location ":" message; pending = 0
+        }'
+}
+
+# Prints "<first> <last>" line numbers of function `Type::name` in <file> (its doc comment and
+# attributes through its closing brace), or nothing if it is not found. Methods sit at one
+# indentation level; the range starts at the first doc comment or attribute line above the `fn`
+# line, so a method that follows the previous one without a blank line stays out of the range.
+function_range() { # <file> <Type::name>
+    local file=$1 type=${2%%::*} name=${2##*::}
+    awk -v type="$type" -v name="$name" '
+        { lines[NR] = $0 }
+        END {
+            seen = 0
+            for (i = 1; i <= NR; i++) {
+                if (lines[i] ~ ("^impl " type "( |<)")) seen = 1
+                if (seen && lines[i] ~ ("^    (pub )?(const )?fn " name "[(<]")) {
+                    first = i
+                    while (first > 1 && lines[first - 1] ~ /^    (\/\/\/|#\[|\)\]$|  )/) first--
+                    last = i
+                    while (last < NR && lines[last] != "    }") last++
+                    print first, last
+                    exit
+                }
+            }
+        }' "$file"
+}
+
+# All patches of one group in one worktree, one Verus call; writes result-<index> for each.
+check_group() { # <slot> <index>...
+    local slot=$1 worktree index patch name function file range first last hit rule patch_abs tail_line applied=() failed=0
+    shift
+    worktree=$root/target/planted/wt-$$-$slot
+    for index in "$@"; do
+        patch=${patches[$index]}
+        name=${patch##*/}
+        patch_abs=$(realpath "$patch")
+        if ! git -C "$worktree" apply "$patch_abs" 2>/dev/null; then
+            echo "planted $name: does not apply — update the patch" > "$scratch/result-$index"
+            failed=1
+        else
+            applied+=("$index")
+        fi
+    done
+    if [[ ${#applied[@]} -gt 0 ]]; then
+        local output status=0 errors
+        output=$(cd "$worktree" && PLANTED_SLOT=$slot verus_run) || status=$?
+        errors=$(error_locations <<<"$output")
+        for index in "${applied[@]}"; do
+            patch=${patches[$index]}
+            name=${patch##*/}
+            function=$(patch_function "$patch")
+            rule=$(patch_rule "$patch")
+            file=$(sed -n 's|^+++ b/||p' "$patch" | head -n 1)
+            range=$(function_range "$worktree/$file" "$function")
+            if [[ $status -ne 0 || -z "$range" ]]; then
+                tail_line=${output##*$'\n'}
+                echo "planted $name: the proof check did not run for $function: $tail_line" > "$scratch/result-$index"
+                failed=1
+                continue
+            fi
+            read -r first last <<<"$range"
+            hit=$(awk -F: -v file="$file" -v first="$first" -v last="$last" \
+                '$1 == file && $2 >= first && $2 <= last { sub(/^[^:]*:[^:]*:/, ""); print; exit }' <<<"$errors")
+            if [[ -n "$hit" ]]; then
+                echo "planted $name: rejected (${hit#error: })" > "$scratch/result-$index"
+            else
+                echo "planted $name: ACCEPTED — the proof of $rule ($function) no longer rejects this bug" > "$scratch/result-$index"
+                failed=1
+            fi
+        done
+        for ((i = ${#applied[@]} - 1; i >= 0; i--)); do
+            patch_abs=$(realpath "${patches[${applied[$i]}]}")
+            git -C "$worktree" apply -R "$patch_abs"
+        done
     fi
-    if grep -qE 'verification results:: [0-9]+ verified, [1-9][0-9]* errors' <<<"$output"; then
-        reason=$(grep -m1 -oE 'postcondition not satisfied|precondition not satisfied|assertion failed|possible arithmetic underflow/overflow' <<<"$output" || true)
-        echo "${reason:-proof failed}"
-        return 1
-    fi
-    echo "check-planted-bugs: the proof check did not run for $function:" >&2
-    tail -n 5 <<<"$output" >&2
-    return 2
+    return $failed
+}
+
+patch_rule() { # <patch>
+    local rest
+    rest=$(head -n 1 "$1")
+    rest=${rest#\# }
+    echo "${rest%% · *}"
+}
+
+patch_function() { # <patch>
+    local rest
+    rest=$(head -n 1 "$1")
+    rest=${rest#\# }
+    rest=${rest#* · }
+    echo "${rest%% · *}"
 }
 
 # shellcheck disable=SC2329  # Invoked through the EXIT trap.
@@ -66,9 +167,33 @@ if [[ ${#patches[@]} -eq 0 ]]; then
     exit 0
 fi
 
-jobs=${PLANTED_JOBS:-$(nproc)}
-[[ $jobs -le ${#patches[@]} ]] || jobs=${#patches[@]}
 mkdir -p "$scratch"
+
+# Units of work: with PROOF_CMD one patch each; else patches that target different functions share
+# a unit (the first unit with no patch of the same function).
+units=()
+bad=0
+if [[ -n ${PROOF_CMD:-} ]]; then
+    for ((index = 0; index < ${#patches[@]}; index++)); do units+=("$index"); done
+else
+    declare -A taken=()
+    for ((index = 0; index < ${#patches[@]}; index++)); do
+        header=$(head -n 1 "${patches[$index]}")
+        if [[ "$header" != "# "*" · "*" · "* ]]; then
+            echo "planted ${patches[$index]##*/}: no header; the first line must read '# <rule> · <function> · <requirement>: <bug>'" > "$scratch/result-$index"
+            bad=1
+            continue
+        fi
+        function=$(patch_function "${patches[$index]}")
+        for ((round = 0; ; round++)); do
+            [[ -z ${taken["$round $function"]:-} ]] && break
+        done
+        taken["$round $function"]=1
+        units[round]="${units[round]:-} $index"
+    done
+fi
+jobs=${PLANTED_JOBS:-$(nproc)}
+[[ $jobs -le ${#units[@]} ]] || jobs=${#units[@]}
 
 # Worktrees of HEAD, plus the working tree's uncommitted changes (a clean CI checkout adds none).
 changed=$scratch/changed.list
@@ -111,7 +236,7 @@ check_patch() { # <slot> <index> <patch>
     # The module is the file the patch changes (crates/domain/src/<module>.rs).
     module=$(sed -n 's|^+++ b/crates/domain/src/\([a-z_]*\)\.rs$|\1|p' "$patch" | head -n 1)
     # shellcheck disable=SC2206  # PROOF_CMD is a command line; word splitting is intended.
-    cmd=(${PROOF_CMD:-default_proof})
+    cmd=(${PROOF_CMD})
     status=0
     (cd "$worktree" && PLANTED_SLOT=$slot "${cmd[@]}" "$function" "$module" > "$scratch/output-$index" 2>&1) || status=$?
     git -C "$worktree" apply -R "$patch_abs"
@@ -137,14 +262,19 @@ pids=()
 for ((slot = 0; slot < jobs; slot++)); do
     (
         status=0
-        for ((index = slot; index < ${#patches[@]}; index += jobs)); do
-            check_patch "$slot" "$index" "${patches[$index]}" || status=1
+        for ((unit = slot; unit < ${#units[@]}; unit += jobs)); do
+            if [[ -n ${PROOF_CMD:-} ]]; then
+                check_patch "$slot" "$unit" "${patches[$unit]}" || status=1
+            else
+                # shellcheck disable=SC2086  # The unit is a list of patch indexes.
+                check_group "$slot" ${units[$unit]} || status=1
+            fi
         done
         exit $status
     ) &
     pids+=("$!")
 done
-fail=0
+fail=$bad
 for pid in "${pids[@]}"; do
     wait "$pid" || fail=1
 done

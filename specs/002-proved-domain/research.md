@@ -103,6 +103,17 @@ uncommitted). It proved `Version::next`, `Position::new`, `TaskList::can_add`, a
   needs about 1 s for one function. The runner therefore runs the patches in parallel worktrees
   (one build directory per job under `verus_target_dir`, `PLANTED_JOBS` jobs, default: CPUs).
   6 patches: 49 s warm on 8 CPUs.
+- **Measured (T027, 2026-12-06)**: 12 patches in parallel worktrees took 87-93 s warm and
+  `just verify` 2 min 0 s, over SC-005 (CPU-bound: each call spends about 21 s re-checking `vstd`).
+  The runner now applies patches that target different functions together and runs Verus once
+  per group (3 groups for 12 patches). It maps each error to the patch whose function (doc
+  comment, attributes, and body) holds the error line. This is sound because Verus checks a
+  caller against its callees' specs, not their bodies, so an error stays in the patched function.
+  12 patches: 30 s warm. `PROOF_CMD` (tests only) keeps one call per patch. A function's lines
+  start at its own first doc comment or attribute line, never at the previous method, so two
+  adjacent methods never share lines (T044); `VERUS_CMD` (tests only) replaces `cargo verus` on
+  the grouped path, and `us1_07_error_in_one_function_does_not_reject_a_patch_of_the_next_function`
+  pins this.
 - **Stale patches**: if a patch no longer applies, gate 10 fails and names it (FR-019); a
   refactor must update its planted bugs.
 - **Alternatives considered**: in-place `git apply` with a revert trap (an interrupted run

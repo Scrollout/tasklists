@@ -15,7 +15,7 @@ A title, one short paragraph, the entries table, then the completeness table.
 | ID | `TL-<n>`, never reused |
 | Assumption | What is taken as true, in one sentence |
 | 001 FR | Requirements it supports, e.g. `FR-018` |
-| Why not proved | One of: database behavior, I/O and SQL, HTTP layer, UI, assumed library fact, tool trust |
+| Why not proved | One of: database behavior, I/O and SQL, HTTP layer, UI, assumed library fact, trusted code (own code the proofs take on trust: `external_body` or derived), tool trust |
 | Covering tests | One or more test names in backticks, separated by commas |
 
 **Completeness table**: columns `001 FR`, `Part`, `Covered by`; `Covered by` names one or more

@@ -37,3 +37,13 @@ pub struct StaleVersion;
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 #[error("stored data breaks a domain rule: {0}")]
 pub struct InvalidStoredData(pub &'static str);
+
+impl InvalidStoredData {
+    // Trusted constructor: the proofs see the error as an opaque value (no assumed behavior).
+    /// The error for `reason`.
+    #[must_use]
+    #[cfg_attr(verus_only, verus_verify(external_body))]
+    pub const fn new(reason: &'static str) -> Self {
+        Self(reason)
+    }
+}
