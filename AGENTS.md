@@ -9,6 +9,9 @@ This project uses [Spec Kit](https://github.com/github/spec-kit) (spec-driven de
 - Project principles live in `.specify/memory/constitution.md`; follow them.
 - Feature specs, plans, and tasks live under `specs/<NNN-feature-name>/`.
 - Typical flow: constitution → specify → (clarify) → plan → tasks → (analyze) → implement.
+- Spec and tasks templates come from the preset `presets/traceable-delivery/` (EARS spec, per-story checkpoint tasks); see its `README.md`
+- If you edit the preset: reinstall it with `specify preset remove traceable-delivery && specify preset add --dev presets/traceable-delivery`; `just lint` checks the installed copy in `.specify/presets/` matches
+- Do not add `spec-template` or `tasks-template` to `.specify/templates/overrides/`: an override hides the preset
 
 ## Voice
 

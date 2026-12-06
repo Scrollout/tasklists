@@ -1,0 +1,37 @@
+schema_version: "1.0"
+
+preset:
+  id: "traceable-delivery"
+  name: "Traceable Delivery"
+  version: "0.1.0"
+  description: >-
+    Tracer-first delivery with fewer late gaps: EARS requirements in the spec template, and
+    per-story checkpoint tasks (analyzers, review, document sync, fault tests) in the tasks
+    template.
+  author: "Scrollout"
+  repository: "https://github.com/Scrollout/tasklists"
+  license: "LicenseRef-Proprietary"
+
+requires:
+  # Verified with 1.4.7 (append and replace strategies, preset resolution in the bash scripts).
+  speckit_version: ">=1.4.7"
+
+provides:
+  templates:
+    - type: "template"
+      name: "spec-template"
+      file: "templates/spec-template.md"
+      description: "Spec template with EARS functional requirements and fault coverage"
+      strategy: "replace"
+
+    - type: "template"
+      name: "tasks-template"
+      file: "templates/tasks-template.md"
+      description: "Adds walking-skeleton, tooling-parity, security-mapping and per-story checkpoint tasks"
+      strategy: "append"
+
+tags:
+  - "tracer-bullets"
+  - "ears"
+  - "tasks"
+  - "quality"

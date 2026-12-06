@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "traceable-delivery": {
+      "version": "0.1.0",
+      "source": "local",
+      "manifest_hash": "sha256:a63f143f8793256c77997668eb3d23b56a93bdbcb94fea0b9905e67e5384efd2",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-06T11:17:03.959300+00:00"
+    }
+  }
+}
