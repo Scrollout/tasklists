@@ -90,12 +90,7 @@ jobs:
           CODE_CHANGED: ${{ steps.filter.outputs.code }}
           PROOFS_CHANGED: ${{ steps.filter.outputs.proofs }}
           FORMAL_CHANGED: ${{ steps.filter.outputs.formal }}
-        run: |
-          {
-            echo "verus=$(just --evaluate verus_version)"
-            echo "rust=$(just --evaluate verus_rust_toolchain)"
-            echo "target=$(just --evaluate verus_target_dir)"
-          } >> "$GITHUB_OUTPUT"scripts/ci-decide.sh
+        run: scripts/ci-decide.sh
 
   lint:
     name: Gate 1 · Format and lint (just lint)

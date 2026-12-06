@@ -67,6 +67,7 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 |------|-------|--------|
 | ShellCheck | `scripts/*.sh`, bash recipes in the justfile | `.shellcheckrc` |
 | actionlint, zizmor | `.github/workflows/` | none (zizmor runs offline, auditor persona) |
+| Workflow invariants | `.github/workflows/`: project rules actionlint misses (e.g. every `scripts/*.sh` a step runs is its own word and exists) | `ui/tests/repo/workflow-invariants.test.ts` |
 | Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml` |
 | typescript-eslint (type-checked) | `ui/` | `ui/eslint.config.js` |
 | Line length (Rust) | tracked `*.rs` lines longer than `max_width` | `rustfmt.toml` |
