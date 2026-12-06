@@ -19,13 +19,14 @@ template's order:
 ## What it changes
 
 One template, `tasks-template`, with strategy `append`: the stock template stays whole, and a
-"Tracer Tasks" section tells `/speckit-tasks` to replace three stock rules:
+"Tracer Tasks" section tells `/speckit-tasks` to replace four stock rules:
 
 | Stock rule | Preset rule |
 |------------|-------------|
 | Models → services → endpoints within a story | `### Slice:` and `### Increment:` groups, each one or a few scenarios through every layer |
 | Foundational blocks all stories | Setup and Foundational hold only what the first slice needs |
 | `### Tests for` / `### Implementation for` subheadings | Each group: failing tests first, then code in each layer, then an `**End to end**:` task |
+| "Parallel Example": tests, then models | `[P]` tasks inside one slice or increment |
 
 Everything else in the stock template stays: task format, IDs, story labels, `[P]`, phases,
 `**Checkpoint**` lines, the final phase. `/speckit-converge` phases appended later are not
