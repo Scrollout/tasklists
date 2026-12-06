@@ -1,0 +1,14 @@
+# UP-14 · TaskItem.model.test.ts · 003 FR-008: TaskItem offers a retry after task-not-found
+diff --git a/ui/src/lib/components/TaskItem.svelte b/ui/src/lib/components/TaskItem.svelte
+index 93b2b93..9e3b495 100644
+--- a/ui/src/lib/components/TaskItem.svelte
++++ b/ui/src/lib/components/TaskItem.svelte
+@@ -53,7 +53,7 @@
+       // the current task to show: the message says to reload.
+       const final =
+         result.kind === 'problem' &&
+-        (result.problem.slug === 'task-not-found' || result.problem.slug === 'task-changed');
++        result.problem.slug === 'task-changed';
+       failed = final ? null : change;
+     }
+   }

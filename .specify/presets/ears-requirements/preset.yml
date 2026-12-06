@@ -1,0 +1,28 @@
+schema_version: "1.0"
+
+preset:
+  id: "ears-requirements"
+  name: "EARS Requirements"
+  version: "1.0.2"
+  description: "Writes the spec template's functional requirements in the EARS patterns (System SHALL)"
+  author: "Scrollout"
+  repository: "https://github.com/Scrollout/spec-kit-presets"
+  license: "MIT"
+
+requires:
+  # Verified with 1.4.7 (replace-section, runtime helper markdown_sections.py).
+  speckit_version: ">=1.4.7"
+
+provides:
+  templates:
+    - type: "template"
+      name: "spec-template"
+      file: "templates/functional-requirements.md"
+      description: "Body of '### Functional Requirements': EARS patterns and examples"
+      strategy: "replace-section"
+      selector: "functional-requirements"
+
+tags:
+  - "ears"
+  - "requirements"
+  - "spec"

@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "presets": {
+    "ears-requirements": {
+      "version": "1.0.2",
+      "source": "local",
+      "manifest_hash": "sha256:35331f24e451c1cb0bba248418444b5bd648c89f3ccfd4cd1ff20f84f1744e66",
+      "enabled": true,
+      "priority": 10,
+      "registered_commands": {},
+      "registered_skills": {},
+      "installed_at": "2026-12-06T15:59:28.124636+00:00"
+    }
+  }
+}

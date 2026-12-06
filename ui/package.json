@@ -36,6 +36,7 @@
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^9.39.5",
     "eslint-plugin-svelte": "^3.24.1",
+    "fast-check": "^4.11.0",
     "globals": "^17.15.0",
     "jsdom": "^31.0.1",
     "knip": "6.52.0",

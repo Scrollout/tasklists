@@ -1,0 +1,13 @@
+# UP-1 · failure.property.test.ts · 003 FR-001: list-full shows an empty message
+diff --git a/ui/src/lib/failure.ts b/ui/src/lib/failure.ts
+--- a/ui/src/lib/failure.ts
++++ b/ui/src/lib/failure.ts
+@@ -40,7 +40,7 @@
+         seconds: positiveIntegerOr(problem.retryAfterSeconds, FALLBACK_WAIT_SECONDS),
+       });
+     case 'list-full':
+-      return m.list_full({ max: MAX_TASKS });
++      return '';
+     case 'list-not-found':
+       return m.list_not_found();
+     case 'task-not-found':

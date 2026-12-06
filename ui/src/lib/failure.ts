@@ -5,6 +5,11 @@ import { HTTP_STATUS } from '#lib/problems.ts';
 
 const FALLBACK_WAIT_SECONDS = 1;
 
+/** `value` if it is a positive integer (as the API contract states), else `fallback`. */
+function positiveIntegerOr(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : fallback;
+}
+
 /**
  * User-facing message for a failed write. `titleMax` is the field's grapheme limit;
  * `savingFailed` says what is kept when nothing was stored (the entered text by default).
@@ -20,14 +25,20 @@ export function writeFailureMessage(
     case 'validation-failed': {
       const error = problem.errors[0];
       if (error?.code === 'required') return m.title_required();
-      if (error?.code === 'too-long') return m.title_too_long({ max: error.limit ?? titleMax });
+      if (error?.code === 'too-long') {
+        // A limit outside the contract (not a positive integer) falls back to the field's own (FR-002).
+        return m.title_too_long({ max: positiveIntegerOr(error.limit, titleMax) });
+      }
       if (error?.code === 'invalid-character') return m.title_invalid_character();
       return m.request_rejected();
     }
     case 'payload-too-large':
       return m.title_too_long({ max: titleMax });
     case 'rate-limited':
-      return m.too_many_requests({ seconds: problem.retryAfterSeconds ?? FALLBACK_WAIT_SECONDS });
+      // A wait outside the contract (not a positive integer) falls back to 1 second (FR-003).
+      return m.too_many_requests({
+        seconds: positiveIntegerOr(problem.retryAfterSeconds, FALLBACK_WAIT_SECONDS),
+      });
     case 'list-full':
       return m.list_full({ max: MAX_TASKS });
     case 'list-not-found':

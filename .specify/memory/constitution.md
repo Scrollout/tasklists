@@ -46,7 +46,10 @@ reach the plan. Covering the faults on the tracer path keeps its error handling 
   - Features → use-case tests against in-memory repository fakes
   - Repository → integration tests against a real PostgreSQL container (`testcontainers`)
   - API → contract tests generated from the OpenAPI document (Schemathesis)
-  - UI → component tests (Vitest + Testing Library)
+  - UI → component tests (Vitest + Testing Library) and property-based tests (`fast-check`);
+    a component that sends API requests MUST have model-based tests (`fc.commands`) over
+    sequences of user actions and responses; code that can receive API responses out of order
+    MUST be tested under `fc.scheduler`
   - P1 tracer path → end-to-end tests (Playwright) against the composed containers
 - Each acceptance scenario in `spec.md` MUST map to at least one automated test; name the
   test after the scenario (e.g. `us1_add_task_to_empty_list`)
@@ -54,10 +57,15 @@ reach the plan. Covering the faults on the tracer path keeps its error handling 
 - Mutation score for `domain` MUST be ≥ 80% (`cargo-mutants`)
 - Tests MUST be deterministic: no sleeps, no wall-clock reads, no shared mutable state;
   inject clocks and ID generators
+- Property-based test runs MUST use a fixed seed (e.g. `fc.configureGlobal`); if a run finds a
+  counterexample: its shrunk input MUST be added as a regression example test
 - If a bug is fixed: add a failing regression test first
 
 **Rationale**: Tests written first pin behavior to requirements, not to implementation.
-One test level per layer keeps failures local and fast to diagnose.
+One test level per layer keeps failures local and fast to diagnose. In the UI, faults hide in
+orders of actions and responses that example tests do not pick; model-based testing and
+scheduled responses generate those orders and shrink a failure to its shortest form (fast-check
+docs: "Model based testing", "Race conditions").
 
 ### IV. Layered Architecture
 
@@ -200,7 +208,8 @@ Each value, name, query, and text MUST be defined in exactly one place:
   and documented in the OpenAPI document
 - **Seed and demo data**: MUST live in `repository/seeds/`, MUST apply only in the dev profile,
   and MUST NOT ship in production images; migrations MUST NOT insert demo data
-- **Test data**: MUST come from test-data builders and `proptest` generators, not literals
+- **Test data**: MUST come from test-data builders, `proptest` generators, and `fast-check`
+  arbitraries, not literals
   copied across tests
 - **Secrets**: credentials, tokens, and keys MUST NOT appear in the repo; `gitleaks` MUST run in
   `just lint` and in the pre-commit hook with zero findings
@@ -273,7 +282,7 @@ stated rule fails the build instead of reaching users.
 | UI hosting | Static bundle served by the API process at `/`; API at `/api/v1` (one origin, no CORS) |
 | Formal methods | TLA+ with TLC (run in a container) |
 | Code proofs | Verus, with the Rust toolchain its release requires |
-| Tests | `cargo-nextest`, `proptest`, `testcontainers`, `cargo-mutants`, Vitest, Playwright, Schemathesis |
+| Tests | `cargo-nextest`, `proptest`, `testcontainers`, `cargo-mutants`, Vitest, `fast-check`, Playwright, Schemathesis |
 | Load tests | k6 |
 | Containers | Docker or Podman with Compose (BuildKit) |
 | Image build cache | `cargo-chef`, BuildKit cache mounts |
@@ -366,4 +375,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.7.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06
+**Version**: 3.8.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06

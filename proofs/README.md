@@ -39,7 +39,7 @@ attributes to the end of the body). Verus runs with `CARGO_TERM_COLOR=never`; co
 stripped anyway.
 
 **Failures**:
-- `planted <file>: ACCEPTED — the proof of <rule> (<function>) no longer rejects this bug` → the proof got weaker
+- `planted <file>: ACCEPTED — the check of <rule> (<function>) no longer rejects this bug` → the proof got weaker
 - `planted <file>: does not apply — update the patch` → the code moved
 
 **Test hooks** (used by `ui/tests/repo/planted-runner.test.ts`): `PLANTED_DIR` (patch folder),
