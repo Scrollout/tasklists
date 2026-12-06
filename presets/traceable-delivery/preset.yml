@@ -3,10 +3,10 @@ schema_version: "1.0"
 preset:
   id: "traceable-delivery"
   name: "Traceable Delivery"
-  version: "0.2.0"
+  version: "0.3.0"
   description: >-
     Tracer-first delivery with fewer late gaps: EARS requirements in the spec template, and
-    per-story checkpoint tasks (analyzers, review, document sync, fault tests) in the tasks
+    per-story checkpoint tasks (analyzers, review, recorded decisions, fault tests) in the tasks
     template.
   author: "Scrollout"
   repository: "https://github.com/Scrollout/tasklists"

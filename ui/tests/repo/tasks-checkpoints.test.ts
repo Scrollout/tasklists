@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,15 +10,16 @@ const valid = readFileSync(
   join(import.meta.dirname, 'fixtures/tasks-checkpoints/valid.md'),
   'utf8',
 );
+// Exit status of check-tasks-checkpoints.sh for a usage or input error (problems found: 1).
+const USAGE_ERROR = 2;
 const LEAD_INS = [
   'Walking skeleton',
   'Tooling parity',
   'Security mapping',
   'Local checks',
   'Scoped review',
-  'Document sync',
+  'Decisions recorded',
   'Fault tests',
-  'Late-task count',
 ];
 
 function check(content: string): { status: number | null; output: string } {
@@ -45,7 +46,8 @@ describe('tasks.md checker for the traceable-delivery preset (scripts/check-task
   });
 
   it('checkpoints_01b_tasks_generated_by_speckit_tasks_with_the_preset_pass', () => {
-    // Real /speckit-tasks output for 002's spec and plan with preset v0.2.0 (dry run, 54 tasks).
+    // Real /speckit-tasks output for 002's spec and plan with preset v0.3.0 (dry run, 61 tasks;
+    // later wording fixes in the template did not change where tasks go).
     const generated = readFileSync(
       join(import.meta.dirname, 'fixtures/tasks-checkpoints/generated-002.md'),
       'utf8',
@@ -56,49 +58,71 @@ describe('tasks.md checker for the traceable-delivery preset (scripts/check-task
   });
 
   it('checkpoints_02_missing_walking_skeleton_fails', () => {
-    const result = check(without(valid, '- [ ] T001 '));
+    const result = check(without(valid, '- [ ] T005 '));
     expect(result.status).toBe(1);
-    expect(result.output).toContain('Setup: no **Walking skeleton**: task');
+    expect(result.output).toContain('User Story 1: no **Walking skeleton**: task');
+  });
+
+  it('checkpoints_02b_walking_skeleton_after_other_story_work_fails', () => {
+    const lines = valid.split('\n');
+    const skeleton = lines.findIndex((l) => l.startsWith('- [ ] T005 '));
+    const [moved] = lines.splice(skeleton, 1);
+    const work = lines.findIndex((l) => l.startsWith('- [ ] T007 '));
+    lines.splice(work + 1, 0, moved ?? '');
+    const result = check(lines.join('\n'));
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('User Story 1: task T006 comes before **Walking skeleton**:');
+  });
+
+  it('checkpoints_02c_walking_skeleton_in_setup_fails', () => {
+    const lines = valid.split('\n');
+    const skeleton = lines.findIndex((l) => l.startsWith('- [ ] T005 '));
+    const [moved] = lines.splice(skeleton, 1);
+    const setup = lines.findIndex((l) => l.startsWith('- [ ] T001 '));
+    lines.splice(setup + 1, 0, (moved ?? '').replace(' [US1]', ''));
+    const result = check(lines.join('\n'));
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('User Story 1: no **Walking skeleton**: task');
   });
 
   it('checkpoints_03_missing_tooling_parity_fails', () => {
-    const result = check(without(valid, '- [ ] T002 '));
+    const result = check(without(valid, '- [ ] T001 '));
     expect(result.status).toBe(1);
     expect(result.output).toContain('Setup: no **Tooling parity**: task');
   });
 
   it('checkpoints_04_missing_security_mapping_fails', () => {
-    const result = check(without(valid, '- [ ] T004 '));
+    const result = check(without(valid, '- [ ] T003 '));
     expect(result.status).toBe(1);
     expect(result.output).toContain('Foundational: no **Security mapping**: task');
   });
 
   it('checkpoints_05_missing_review_in_one_story_fails_and_names_the_story', () => {
-    const result = check(without(valid, '- [ ] T015 '));
+    const result = check(without(valid, '- [ ] T014 '));
     expect(result.status).toBe(1);
     expect(result.output).toContain('User Story 2: no **Scoped review**: task');
     expect(result.output).not.toContain('User Story 1:');
   });
 
-  it('checkpoints_06_checkpoint_tasks_before_story_work_fail', () => {
+  it('checkpoints_06_story_end_tasks_before_story_work_fail', () => {
     const lines = valid.split('\n');
-    const work = lines.findIndex((l) => l.startsWith('- [ ] T013 '));
+    const work = lines.findIndex((l) => l.startsWith('- [ ] T012 '));
     const [moved] = lines.splice(work, 1);
-    const fault = lines.findIndex((l) => l.startsWith('- [ ] T017 '));
+    const fault = lines.findIndex((l) => l.startsWith('- [ ] T016 '));
     lines.splice(fault + 1, 0, moved ?? '');
     const result = check(lines.join('\n'));
     expect(result.status).toBe(1);
-    expect(result.output).toContain('User Story 2: task T013 comes after the checkpoint tasks');
+    expect(result.output).toContain('User Story 2: task T012 comes after the story-end tasks');
   });
 
-  it('checkpoints_07_checkpoint_tasks_out_of_order_fail', () => {
+  it('checkpoints_07_story_end_tasks_out_of_order_fail', () => {
     const swapped = valid
-      .replace('T016 [US2] **Document sync**', 'T016 [US2] **SWAP**')
-      .replace('T017 [US2] **Fault tests**', 'T017 [US2] **Document sync**')
-      .replace('T016 [US2] **SWAP**', 'T016 [US2] **Fault tests**');
+      .replace('T015 [US2] **Decisions recorded**', 'T015 [US2] **SWAP**')
+      .replace('T016 [US2] **Fault tests**', 'T016 [US2] **Decisions recorded**')
+      .replace('T015 [US2] **SWAP**', 'T015 [US2] **Fault tests**');
     const result = check(swapped);
     expect(result.status).toBe(1);
-    expect(result.output).toContain('User Story 2: checkpoint tasks out of order');
+    expect(result.output).toContain('User Story 2: story-end tasks out of order');
   });
 
   it('checkpoints_08_task_after_the_story_checkpoint_line_fails', () => {
@@ -112,16 +136,17 @@ describe('tasks.md checker for the traceable-delivery preset (scripts/check-task
     expect(result.output).toContain('User Story 2: task T099 comes after the **Checkpoint** line');
   });
 
-  it('checkpoints_09_missing_late_task_count_fails', () => {
-    const result = check(without(valid, '- [ ] T019 '));
-    expect(result.status).toBe(1);
-    expect(result.output).toContain('no **Late-task count**: task after the last story');
+  it('checkpoints_09_convergence_phase_appended_by_speckit_converge_passes', () => {
+    const converged = `${valid}\n## Phase 7: Convergence\n\n- [ ] T022 Add the missing 413 test per FR-009 (missing)\n`;
+    const result = check(converged);
+    expect(result.output).toBe('');
+    expect(result.status).toBe(0);
   });
 
   it('checkpoints_10_leftover_template_section_fails', () => {
-    const result = check(`${valid}\n## Tracer Checkpoints\n`);
+    const result = check(`${valid}\n## Traceable Delivery Tasks\n`);
     expect(result.status).toBe(1);
-    expect(result.output).toContain('"Tracer Checkpoints" section left in the output');
+    expect(result.output).toContain('"Traceable Delivery Tasks" section left in the output');
   });
 
   it('checkpoints_11_file_without_story_phases_fails', () => {
@@ -158,7 +183,7 @@ describe('Resolved tasks template (preset appended to the stock template)', () =
     const stock = readFileSync(join(repo, '.specify/templates/tasks-template.md'), 'utf8');
     expect(resolved.startsWith(stock)).toBe(true);
     const appended = resolved.slice(stock.length);
-    expect(appended).toContain('## Tracer Checkpoints');
+    expect(appended).toContain('## Traceable Delivery Tasks');
     for (const lead of LEAD_INS) {
       expect(appended, lead).toContain(`**${lead}**:`);
     }
@@ -185,7 +210,7 @@ describe('Feature tasks files from 003 on (just tasks-checkpoints)', () => {
     });
     expect(run.status).toBe(1);
     expect(run.stdout).toContain(
-      '001-tasklists-tracer/tasks.md: Setup: no **Walking skeleton**: task',
+      '001-tasklists-tracer/tasks.md: Setup: no **Tooling parity**: task',
     );
   });
 
@@ -195,5 +220,42 @@ describe('Feature tasks files from 003 on (just tasks-checkpoints)', () => {
     expect(justfile).toMatch(
       /FIRST_CHECKED_FEATURE=\{\{first_checked_feature\}\} presets\/traceable-delivery\/scripts\/check-tasks-checkpoints\.sh --features specs/,
     );
+  });
+});
+
+describe('Late tasks from git history (check-tasks-checkpoints.sh --late)', () => {
+  function git(dir: string, ...args: string[]): void {
+    const run = spawnSync('git', ['-C', dir, ...args], { encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+  }
+
+  it('late_01_counts_tasks_added_after_tasks_md_was_first_committed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tasks-late-'));
+    git(dir, 'init', '-q');
+    git(dir, 'config', 'user.email', 'test@example.invalid');
+    git(dir, 'config', 'user.name', 'test');
+    const file = join(dir, 'tasks.md');
+    writeFileSync(file, valid);
+    git(dir, 'add', 'tasks.md');
+    git(dir, 'commit', '-q', '-m', 'tasks');
+    appendFileSync(
+      file,
+      '\n## Phase 7: Convergence\n\n- [ ] T022 Add the 413 test per FR-009 (missing)\n- [ ] T023 Name the limit per FR-010 (partial)\n',
+    );
+    git(dir, 'commit', '-q', '-am', 'converge');
+    const run = spawnSync('bash', [checker, '--late', file], { cwd: dir, encoding: 'utf8' });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout).toContain('late tasks: 2 of 21');
+    expect(run.stdout).toContain('Phase 7: Convergence: 2');
+  });
+
+  it('late_02_untracked_file_is_an_error', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tasks-late-'));
+    git(dir, 'init', '-q');
+    const file = join(dir, 'tasks.md');
+    writeFileSync(file, valid);
+    const run = spawnSync('bash', [checker, '--late', file], { cwd: dir, encoding: 'utf8' });
+    expect(run.status).toBe(USAGE_ERROR);
+    expect(run.stderr).toContain('not committed');
   });
 });

@@ -2,14 +2,14 @@
   "schema_version": "1.0",
   "presets": {
     "traceable-delivery": {
-      "version": "0.2.0",
+      "version": "0.3.0",
       "source": "local",
-      "manifest_hash": "sha256:4e9e42749b08b0207312d68b52c43e4fcf7198f253f21f27339c669dc2ec96bc",
+      "manifest_hash": "sha256:9ffa0b8fd54efa5974cf8d72fece4e72d3e25acfb249e0886afe797124b57927",
       "enabled": true,
       "priority": 10,
       "registered_commands": {},
       "registered_skills": {},
-      "installed_at": "2026-12-06T11:26:49.502329+00:00"
+      "installed_at": "2026-12-06T11:43:05.391664+00:00"
     }
   }
 }
