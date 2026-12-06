@@ -27,6 +27,22 @@ and list what can't be proved together with the tests that cover it."
   filter: it runs when Rust code, the Rust manifests or lockfile, the trusted facts, the planted
   bugs, CI configuration, or the task runner change, and is skipped otherwise (FR-012, FR-018)
 
+### Session 2026-12-07
+
+- Q: When two users change the same task from the same loaded version, and that version is the
+  maximum, how many changes are stored? → A: None; US1.6 "exactly one is stored" holds only
+  below the maximum, and at the maximum both are rejected (FR-003)
+- Q: What are a new task's first version, the largest version a task can reach, and a new
+  task's first status? → A: A new task starts open at version 1; the maximum version is
+  2,147,483,647, the largest value storage holds (FR-003, Key Entities)
+- Q: When a stored list is loaded, which task positions count as valid, and must a valid list
+  always load? → A: Valid means at most 100 tasks with positions exactly 1, 2, ..., n in stored
+  order; any other list is rejected, and every valid list loads (FR-005, US2.5)
+- Q: 001 says a task switches between open and done any number of times, but FR-003 stops all
+  changes at version 2,147,483,647. Where is that bound recorded? → A: In this spec, as an edge
+  case: at most 2,147,483,646 switches, then every change is rejected; 001's spec stays
+  unchanged (Edge Cases)
+
 In this spec, **System** means the Tasklists application together with its build and CI checks.
 **001 FR-xxx** names a requirement of feature `001-tasklists-tracer`.
 
@@ -65,9 +81,10 @@ stale-change test → the user still sees the current status and the notice.
    **Then** System stores the requested status and the task's version becomes exactly 4
 5. **Given** a task whose version is at its maximum, **When** any status change arrives,
    **Then** System rejects it and leaves the task unchanged
-6. **Given** two users changed the same task from the same loaded version, **When** both
-   changes reach System, **Then** exactly one is stored and the other user sees the current
-   status and the "changed by another user" notice
+6. **Given** two users changed the same task from the same loaded version below the maximum,
+   **When** both changes reach System, **Then** exactly one is stored and the other user sees
+   the current status and the "changed by another user" notice; at the maximum, both are
+   rejected (FR-003)
 7. **Given** the planted stale-change bug is kept in the repository, **When** gate 10 runs,
    **Then** the proof check rejects it; **if** a change makes the proof accept it, gate 10 fails
    and names the planted bug and 001 FR-018; **if** a planted bug no longer applies to the code,
@@ -85,7 +102,8 @@ stale-change test → the user still sees the current status and the notice.
 ### User Story 2 - Version, position, and task-limit rules are proved (Priority: P2)
 
 The maintainer relies on proofs that versions advance by exactly one, that a new task always
-takes the next position after the last one, and that a list never holds more than 100 tasks
+takes the position task count plus one, which is the next position after the last one because
+positions run 1, 2, ..., n (FR-005), and that a list never holds more than 100 tasks
 (001 FR-010, FR-023).
 
 **Why this priority**: These rules decide every task that is added and every version that is
@@ -105,8 +123,9 @@ position skips one, the limit admits a 101st task) → the proof check fails for
    version plus one
 4. **Given** each proved rule in this story, **When** its planted bug is in place, **Then** the
    proof check fails and names the rule's requirement
-5. **Given** stored data for a list with more than 100 tasks or with a gap in its positions,
-   **When** the list is loaded, **Then** System rejects it as invalid
+5. **Given** stored data for a list with more than 100 tasks, or with positions other than
+   exactly 1, 2, ..., n in stored order, **When** the list is loaded, **Then** System rejects it
+   as invalid; stored data with at most 100 tasks at positions 1, 2, ..., n loads
 
 ---
 
@@ -159,6 +178,9 @@ The first skips gate 4; the second runs it.
   advances by one (001 research R4); the proof states this case
 - The version is at its maximum → every change is rejected; the task never wraps around to a
   lower version
+- A task switches between open and done at most 2,147,483,646 times; after that, every status
+  change is rejected (FR-003). This bounds 001's edge case "any number of times (FR-017,
+  FR-020)"
 - A list holds exactly 99 tasks → one more task is accepted at position 100; at 100 tasks, none
 - Stored data claims more than 100 tasks → System rejects it as invalid when loading, as in 001
 - Two writers act on the same task or list at the same moment → the database lock decides the
@@ -176,20 +198,23 @@ The first skips gate 4; the second runs it.
 ### Functional Requirements
 
 - **FR-001** (Ubiquitous): System SHALL hold a machine-checked proof, covering every possible
-  version and status, that a status change is accepted only when the version it is based on
-  equals the task's current version (001 FR-018)
+  version and status, that a status change is accepted if and only if the version it is based
+  on equals the task's current version and that version is below the maximum (FR-003); a
+  change based on any other version, older or newer, is rejected (001 FR-018)
 - **FR-002** (Ubiquitous): System SHALL hold a machine-checked proof that an accepted status
-  change stores the requested status and advances the version by exactly one, and that a
-  rejected change leaves the task unchanged and returns the current task (001 FR-017, FR-018,
-  FR-020)
-- **FR-003** (Unwanted behavior): **If** a task's version is at its maximum, **then** System
-  SHALL reject every status change to that task and leave it unchanged, and SHALL hold a
-  machine-checked proof of this
+  change stores the requested status, advances the version by exactly one, and returns the
+  stored task, and that a rejected change leaves the task unchanged and returns the current
+  task (001 FR-017, FR-018, FR-020)
+- **FR-003** (Unwanted behavior): **If** a task's version is at its maximum (2,147,483,647),
+  **then** System SHALL reject every status change to that task and leave it unchanged, and
+  SHALL hold a machine-checked proof of this
 - **FR-004** (Ubiquitous): System SHALL hold a machine-checked proof that a new task's position
   equals the list's task count plus one and lies between 1 and 100 (001 FR-010)
 - **FR-005** (Ubiquitous): System SHALL hold a machine-checked proof that a task can be added
-  only while its list holds fewer than 100 tasks, and that a stored list with more than 100
-  tasks or with a gap in its positions is rejected when loaded (001 FR-010, FR-023)
+  only while its list holds fewer than 100 tasks, and that a stored list is accepted when
+  loaded if and only if it holds at most 100 tasks whose positions are exactly 1, 2, ..., n in
+  stored order; any other list (a missing, duplicate, zero, or out-of-order position, or more
+  than 100 tasks) is rejected (001 FR-010, FR-023)
 - **FR-006** (Ubiquitous): System SHALL make every real status change and every real task
   addition use the proved rules of FR-001 to FR-005 for its accept-or-reject decision; storage
   only locks, reads, and writes, and does not decide whether a change is stale
@@ -226,6 +251,8 @@ The first skips gate 4; the second runs it.
 
 ### Key Entities
 
+- **Task version**: a new task starts open at version 1; each accepted status change adds one,
+  up to the maximum 2,147,483,647, the largest value storage holds
 - **Proved rule**: a precise statement of one domain rule, attached to the code that must keep
   it; names its requirement (e.g. 001 FR-023) and at least one planted bug it rejects
 - **Trusted-list entry**: one assumption the proofs rely on (e.g. the database lock, a
