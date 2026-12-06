@@ -10,14 +10,20 @@ Source: "Tracer Bullets", *The Pragmatic Programmer* (20th Anniversary Ed., Topi
   (e.g. UI → logic → storage → back)
 - Tracer code MUST be production quality and MUST be kept; grow it, never throw it away
 - Prototypes are throwaway: label them as prototypes; do not merge them as tracer code
-- Each feature's P1 user story MUST be its end-to-end tracer path, including its error
-  handling; P2+ stories extend it
+- Each feature's P1 user story MUST be its end-to-end tracer path: only the acceptance
+  scenarios of one user journey through every layer, plus that journey's error handling;
+  further scenarios MUST go to P2+ stories, which extend it
+- The Foundational phase of a feature's tasks.md MUST hold only what the P1 user story needs;
+  other infrastructure MUST go to the user story that first needs it
 - New features MUST extend the existing skeleton; do not build a layer with no consumer
 - If a layer must be built in isolation: justify it in the plan's Complexity Tracking
 - Measure progress in working end-to-end use cases, not per-layer percentages
 
 **Rationale**: End-to-end feedback exposes requirement and integration gaps early, while
-they are cheap to fix. The system stays demonstrable; progress stays measurable.
+they are cheap to fix. The system stays demonstrable; progress stays measurable. Feature
+001's P1 story held 24 acceptance scenarios behind 40 Setup and Foundational tasks, so its
+first end-to-end run came at task 89; a narrow P1 story and a Foundational phase scoped to it
+keep that run early.
 
 ### II. Traceable Requirements
 
@@ -360,4 +366,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.6.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06
+**Version**: 3.7.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06
