@@ -1,4 +1,5 @@
-# Pre-commit hooks (constitution: tooling parity). Install once: `lefthook install`.
+# Pre-commit and commit-msg hooks (constitution: tooling parity). lefthook is pinned in
+# ui/package.json; install once: `ui/node_modules/.bin/lefthook install`.
 # Not here, `just lint` only: trivy-ui (downloads the vulnerability database) and knip
 # (whole-project graph; one run takes longer than a staged-file check).
 pre-commit:

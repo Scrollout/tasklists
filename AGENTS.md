@@ -54,7 +54,8 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 - Use the repo config only; do not add personal lint, format, or type-check overrides
 - If a config file is missing: add it to the repo, not to editor settings
 - Before pushing, run `just lint`; it is the same command CI gate 1 runs
-- After cloning, run `lefthook install` to enable pre-commit hooks
+- After cloning, run `npm ci` in `ui/`, then `ui/node_modules/.bin/lefthook install` to enable the
+  pre-commit and commit-msg hooks (lefthook is pinned in `ui/package.json`)
 
 **Language servers** (any editor):
 

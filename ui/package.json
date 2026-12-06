@@ -39,6 +39,7 @@
     "globals": "^17.15.0",
     "jsdom": "^31.0.1",
     "knip": "6.52.0",
+    "lefthook": "^2.3.1",
     "openapi-typescript": "^7.13.0",
     "picomatch": "2.3.2",
     "prettier": "^3.10.2",
