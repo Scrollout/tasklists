@@ -76,7 +76,7 @@ On a pull request:
 |--------|--------------|------------------|
 | Only `*.md` under `docs/` | skipped | skipped |
 | `crates/domain/src/task.rs` | skipped | runs |
-| `specs/001-tasklists-tracer/formal/Tasklists.tla` | runs | skipped |
+| `formal/Tasklists.tla` | runs | skipped |
 | `justfile` or `.github/**` | runs | runs |
 
 `just repo-checks` asserts each row (`ui/tests/repo/ci-paths.test.ts` runs `scripts/ci-decide.sh`);

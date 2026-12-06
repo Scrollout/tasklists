@@ -259,7 +259,7 @@ The first skips gate 4; the second runs it.
 - Scope is the rules of 001 FR-010, FR-018, and FR-023 and the version rules behind them.
   Other domain rules (e.g. title length, list and task identifiers) stay tested, not proved,
   and are out of scope for this feature
-- The TLA+ model of feature 001 stays unchanged; constitution Principle V still applies to it
+- The TLA+ model moves from feature 001 to the project-level `formal/` unchanged; constitution Principle V (v3.6.0) names that location
 - The proof tool pins its own language version next to the project's; only the proof check
   uses it
 - The database lock that orders two concurrent writers cannot be proved by the proof tool; it

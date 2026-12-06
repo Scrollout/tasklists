@@ -39,7 +39,7 @@ Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the
 - Gate 10 (`verify`) runs `just verify`: Verus proofs of `crates/domain` and the planted bugs in `proofs/planted/` (see `proofs/README.md`)
 - If a pull request cannot push packages (fork, Dependabot): the image travels as the `api-image` artifact
 - Path filter: `.github/ci-paths.yml` is the only list; a change under `.github/` or to `justfile` runs every gate
-- Filters `proofs` (Rust, Cargo, toolchain, `proofs/**`) gate 10 and `formal` (`specs/*/formal/**`) gate 4; a docs-only or spec-text change runs neither
+- Filters `proofs` (Rust, Cargo, toolchain, `proofs/**`) gate 10 and `formal` (`formal/**`) gate 4; a docs-only or spec-text change runs neither
 - Decisions live in `scripts/ci-decide.sh` (the `changes` job runs it and prints the reason for each gate); `ui/tests/repo/ci-paths.test.ts` tests it
 - `just repo-checks` (Vitest in `ui/tests/repo/`) runs inside gate 1 (`just lint`)
 - Update `picomatch` in `ui/package.json` together with the `dorny/paths-filter` pin in `ci.yml`, so `ci-paths.test.ts` matches CI

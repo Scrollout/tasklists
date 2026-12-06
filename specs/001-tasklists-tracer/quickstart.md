@@ -88,7 +88,7 @@ Restart the database after the failure checks: `docker compose start db`.
 ```bash
 just lint         # CI gate 1: format, lint, SQL location, gitleaks, sqlx metadata
 just test         # unit, property, use-case tests; coverage and mutation thresholds
-just tlc          # TLC on specs/001-tasklists-tracer/formal/Tasklists.tla
+just tlc          # TLC on every formal/*.tla
 just test-repo    # repository integration tests against PostgreSQL 18 (testcontainers)
 just image-check  # Trivy, image size, container-structure-test
 just contract     # Schemathesis against the running API

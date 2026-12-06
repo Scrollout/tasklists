@@ -9,7 +9,7 @@ description: "Task list for feature 001-tasklists-tracer"
 
 **Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
 [data-model.md](data-model.md), [contracts/openapi.yaml](contracts/openapi.yaml),
-[quickstart.md](quickstart.md), [formal/Tasklists.tla](formal/Tasklists.tla)
+[quickstart.md](quickstart.md), [formal/Tasklists.tla](../../formal/Tasklists.tla)
 
 **Tests**: Required. Constitution Principle III (Test-First) is non-negotiable: write each test
 task first, run it, and confirm it fails before starting the implementation tasks it covers.
@@ -89,7 +89,7 @@ database connection, UI shell, and test harnesses
 - [X] T037 Implement `crates/api/src/routes/health.rs`, the `healthcheck` subcommand in `crates/api/src/main.rs`, and the router in `crates/api/src/app.rs` with middleware order request ID → trace → timeout → body limit (`413`) → security headers → routes (makes the `health.rs` and `problems.rs` tests pass)
 - [X] T038 Implement startup and shutdown in `crates/api/src/main.rs`: load `Config` (exit `2` on error), connect, migrate, serve on `LISTEN_ADDR`, drain on `SIGTERM` within `SHUTDOWN_GRACE_SECONDS` (makes the `shutdown.rs` test pass)
 - [X] T039 [P] Implement the UI shell: `ui/src/app.html`, `ui/src/routes/+layout.ts` (`prerender = true`, `ssr = false`), `ui/src/routes/+layout.svelte` (locale from `?lang=`), `ui/src/lib/api/client.ts` (`openapi-fetch` client that turns problem JSON into a typed result), `ui/src/lib/components/Notice.svelte` (`aria-live="polite"`)
-- [X] T040 Run `just tlc` on `specs/001-tasklists-tracer/formal/Tasklists.tla` and confirm zero violations before story work starts (Principle V)
+- [X] T040 Run `just tlc` on `formal/Tasklists.tla` and confirm zero violations before story work starts (Principle V)
 
 **Checkpoint**: `just build && just up` → `/health/ready` returns `200`; `/` serves the UI shell;
 `just lint` passes

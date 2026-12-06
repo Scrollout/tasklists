@@ -108,7 +108,7 @@ describe('Gate 10 in CI (spec US1 #1, #8; FR-012, FR-013, FR-018)', () => {
 });
 
 describe('Gate 4 only for formal-model changes (spec US4; FR-015, FR-016)', () => {
-  const model = 'specs/001-tasklists-tracer/formal/Tasklists.tla';
+  const model = 'formal/Tasklists.tla';
 
   it('us4_01_rust_only_change_skips_gate_4_and_runs_gate_10', () => {
     const out = decide('pull_request', ['crates/domain/src/task.rs']);
@@ -119,9 +119,8 @@ describe('Gate 4 only for formal-model changes (spec US4; FR-015, FR-016)', () =
 
   it('us4_02_formal_model_change_runs_gate_4', () => {
     expect(decide('pull_request', [model]).formal).toBe('true');
-    expect(decide('pull_request', ['specs/001-tasklists-tracer/formal/Tasklists.cfg']).formal).toBe(
-      'true',
-    );
+    expect(decide('pull_request', ['formal/Tasklists.cfg']).formal).toBe('true');
+    expect(decide('pull_request', [model]).heavy).toBe('false');
   });
 
   it('us4_03_other_spec_text_and_docs_do_not_run_gate_4', () => {

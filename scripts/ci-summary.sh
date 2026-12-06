@@ -234,7 +234,7 @@ section_overview() {
     fi
     if [[ "${PATHS_FORMAL:-}" == "false" ]]; then
         echo
-        echo "Gate 4 is skipped by design: no file of the formal model (specs/*/formal/) changed."
+        echo "Gate 4 is skipped by design: no file of the formal model (formal/) changed."
     fi
 }
 

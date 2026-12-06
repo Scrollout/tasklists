@@ -25,7 +25,6 @@ structure_test_image := "gcr.io/gcp-runtimes/container-structure-test:latest@sha
 
 tla_version := "v1.7.4"
 tla_sha256 := "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
-model_dir := "/specs/001-tasklists-tracer/formal"
 
 # Verus (constitution XI). A Verus upgrade changes version, hash, Rust toolchain, and the vstd pin in
 # crates/domain/Cargo.toml together; Dependabot does not track them.
@@ -231,9 +230,19 @@ test-repo:
     trap 'docker ps -aq --filter label=tasklists.test=repository | xargs -r docker rm -f >/dev/null' EXIT
     cargo test -p repository
 
-# CI gate 4: TLC on the feature's TLA+ model (zero violations, deadlock checking on).
+# CI gate 4: TLC on every formal/*.tla that has a .cfg of the same name (zero violations, deadlock checking on).
 tlc: tla-tools
-    docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -config {{model_dir}}/Tasklists.cfg {{model_dir}}/Tasklists.tla
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shopt -s nullglob
+    models=(formal/*.tla)
+    [[ ${#models[@]} -gt 0 ]] || { echo "no model in formal/" >&2; exit 1; }
+    for tla in "${models[@]}"; do
+        name=$(basename "$tla" .tla)
+        [[ -f "formal/$name.cfg" ]] || { echo "formal/$name.cfg is missing" >&2; exit 1; }
+        echo "TLC: $name"
+        docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -config "/formal/$name.cfg" "/formal/$name.tla"
+    done
 
 [private]
 tla-tools:

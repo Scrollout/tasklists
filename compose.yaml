@@ -191,7 +191,7 @@ services:
     mem_limit: 2g
     working_dir: /tmp/model
     volumes:
-      - ./specs:/specs:ro
+      - ./formal:/formal:ro
       - ./.cache/tla:/tla:ro
     entrypoint: ["java", "-Xmx1500m", "-XX:+UseParallelGC", "-cp", "/tla/tla2tools.jar", "tlc2.TLC"]
 

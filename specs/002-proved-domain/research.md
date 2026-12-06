@@ -161,7 +161,7 @@ uncommitted). It proved `Version::next`, `Position::new`, `TaskList::can_add`, a
 
 ## R9. Model check only when the model changes (FR-015, FR-016)
 
-- **Decision**: new filter `formal` (`specs/*/formal/**`); job `tlc` runs when
+- **Decision**: new filter `formal` (`formal/**`); job `tlc` runs when
   `changes.outputs.formal == 'true'`. `scripts/ci-decide.sh` sets `formal` when that filter
   matches, when the `ci` filter matches, or on a push to main.
 - **Scope note**: pushes to main keep running every gate (current design, the main baseline).

@@ -58,7 +58,7 @@ One note: see Principle V.
 | P1 is an end-to-end tracer through UI → API → Features → Domain → Repository | Pass | US1: status click → `PUT …/status` → `set_task_status` → proved `Task::change_status` → locked read and write in PostgreSQL → `412` and notice ([data-model.md](data-model.md#decision-flow-of-a-real-status-change-fr-006)) |
 | Every FR, edge case, and P1 fault traces to a test | Pass | Spec checklist maps FR-001–FR-019 to scenarios (FR-011 → US1 #9, FR-014 → US1 #10, stored-list edge case → FR-005); proofs, planted bugs, and trusted-list tests in [data-model.md](data-model.md); [quickstart.md](quickstart.md) |
 | Layer and crate dependencies follow Principle IV | Pass | `domain` gains only optional `vstd` and `verus-trusted` (no I/O); `verus-trusted` depends on `vstd` only; `scripts/check-layers.sh` gains a rule: no crate depends on `verus-trusted` or `vstd` except optionally `domain` |
-| TLA+ model present, or "No formal model needed" | Pass | No new model needed: domain state and transitions are unchanged. 001 `Mark` states an atomic check-and-set; the locked transaction implements it (research R3) |
+| TLA+ model in `formal/` updated, or "No formal model change" with a reason | Pass | No formal model change: domain state and transitions are unchanged. 001 `Mark` states an atomic check-and-set; the locked transaction implements it (research R3) |
 | Each domain rule is proved (XI), or on the trusted list | Pass | 8 rules PR-1–PR-8; 9 entries TL-1–TL-9 ([data-model.md](data-model.md)) |
 | OpenAPI contract covers every endpoint and error | Pass | No API change |
 | Resource budgets unchanged | Pass | No budget change; gate 9 measures the extra lock read |

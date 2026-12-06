@@ -82,8 +82,9 @@ Vertical feature slices keep each use case readable in one place.
 
 ### V. Formally Verified Domain
 
-- If a feature adds or changes domain state, state transitions, or concurrency rules:
-  it MUST include a TLA+ model in `specs/<NNN-feature>/formal/` with a TLC config
+- The TLA+ model of the domain lives in `formal/` at the repository root, each module with a
+  TLC config of the same base name. A feature that changes domain state, state transitions, or
+  concurrency rules MUST update it during planning, and its plan names what changed
 - Each model MUST state its safety invariants explicitly
   (e.g. task belongs to exactly one list; task positions in a list are unique and contiguous;
   a stale version never overwrites a newer one)
@@ -94,9 +95,9 @@ Vertical feature slices keep each use case readable in one place.
   (e.g. two clients editing the same task → one succeeds, one gets a conflict)
 - TLC MUST run in CI on bounded constants (e.g. ≤ 3 lists, ≤ 4 tasks, ≤ 2 clients),
   with deadlock checking on, and MUST report zero violations
-- Models MUST be written during planning, before implementation tasks start
-- If a feature changes no domain state or transitions: record "No formal model needed"
-  with the reason in the plan
+- Model updates MUST be written during planning, before implementation tasks start
+- If a feature changes no domain state, transitions, or concurrency rules: the plan records
+  "No formal model change" with the reason
 
 **Rationale**: Task ordering and concurrent edits are where simple apps hide subtle bugs.
 Model checking finds them in the design; property tests hold the code to the same rules.
@@ -320,7 +321,7 @@ stated rule fails the build instead of reaching users.
   - P1 story is an end-to-end tracer through UI → API → Features → Domain → Repository
   - Every FR, edge case, and P1 fault traces to a test
   - Layer and crate dependencies follow Principle IV
-  - TLA+ model present, or "No formal model needed" with a reason
+  - TLA+ model in `formal/` updated and named in the plan, or "No formal model change" with a reason
   - Each domain rule is proved (Principle XI), or on the trusted list with its covering test
   - OpenAPI contract present and covers every new endpoint and error
   - Resource budgets unchanged, or a constitution amendment proposed
@@ -359,4 +360,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.5.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06
+**Version**: 3.6.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06
