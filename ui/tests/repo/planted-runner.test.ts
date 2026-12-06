@@ -136,4 +136,30 @@ describe('Planted-bug runner (spec US1 #7, FR-017, FR-019)', () => {
       new RegExp(`planted ${gapPatch}: ACCEPTED.*TaskList::first_stored_fault`),
     );
   });
+
+  it('us1_07_colored_verus_errors_still_reject_the_planted_bug', () => {
+    // CI sets CARGO_TERM_COLOR=always, so Verus wraps `error` and `-->` in color codes (run
+    // 47591153935: all 12 planted bugs read as ACCEPTED). The stub prints colored output.
+    const dir = mkdtempSync(join(tmpdir(), 'planted-'));
+    dirs.push(dir);
+    copyFileSync(join(repo, 'proofs/planted', restorePatch), join(dir, restorePatch));
+    const stub = join(dir, 'verus-stub.sh');
+    writeFileSync(
+      stub,
+      [
+        '#!/usr/bin/env bash',
+        "line=$(grep -n '^    pub fn restore(' crates/domain/src/task_list.rs | cut -d: -f1)",
+        String.raw`printf '\033[1m\033[91merror\033[0m\033[1m: postcondition not satisfied\033[0m\n'`,
+        String.raw`printf '   \033[1m\033[94m--> \033[0mcrates/domain/src/task_list.rs:%s:9\n' "$((line + 1))"`,
+        "echo 'verification results:: 1 verified, 1 errors'",
+        '',
+      ].join('\n'),
+    );
+    chmodSync(stub, EXECUTABLE);
+    const result = runGrouped(dir, stub);
+    expect(result.stdout).toMatch(
+      new RegExp(`planted ${restorePatch}: rejected \\(postcondition not satisfied\\)`),
+    );
+    expect(result.status).toBe(0);
+  });
 });

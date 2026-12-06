@@ -40,14 +40,16 @@ verus_run() {
     # One build directory per job: parallel cargo runs would wait on one shared lock.
     output=$(PATH="$VERUS_BIN_DIR:$PATH" RUSTUP_TOOLCHAIN=$VERUS_RUST_TOOLCHAIN \
         RUSTFLAGS=--cap-lints=warn \
-        CARGO_TARGET_DIR=$root/$VERUS_TARGET_DIR/planted-${PLANTED_SLOT:-0} \
+        CARGO_TARGET_DIR=$root/$VERUS_TARGET_DIR/planted-${PLANTED_SLOT:-0} CARGO_TERM_COLOR=never \
         cargo verus focus -F verus -p domain 2>&1) || true
     printf '%s\n' "$output"
     grep -qE 'verification results:: [0-9]+ verified, [0-9]+ errors' <<<"$output"
 }
 
-# Prints "<file>:<line>:<message>" for the primary location of every Verus error in stdin.
+# Prints "<file>:<line>:<message>" for the primary location of every Verus error in stdin. Color
+# codes are removed first: CI sets CARGO_TERM_COLOR=always (run 47591153935).
 error_locations() {
+    sed -E $'s/\x1b\\[[0-9;]*m//g' |
     awk '
         /^error/ { message = $0; pending = 1; next }
         pending && /^ *--> / {
