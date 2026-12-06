@@ -8,6 +8,9 @@
     // Run through the justfile and lefthook (`ui/node_modules/.bin/commitlint`), config in the repo root.
     "@commitlint/cli",
     "@commitlint/config-conventional",
+    // Installed into .git/hooks by `ui/node_modules/.bin/lefthook install`; config in lefthook.yml at
+    // the repo root, outside this workspace. Knip finds it only through installed hooks (not in CI).
+    "lefthook",
     // Loaded by Paraglide from project.inlang/settings.json.
     "@inlang/plugin-message-format",
   ],
