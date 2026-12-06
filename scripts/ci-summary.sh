@@ -12,7 +12,7 @@
 #                  IMAGE_ID, IMAGE_SIZE and IMAGE_BUDGET (bytes)
 #   overview       RESULT_CHANGES, RESULT_LINT, RESULT_TEST, RESULT_TLC, RESULT_REPO,
 #                  RESULT_VERIFY, RESULT_IMAGE, RESULT_CONTRACT, RESULT_E2E, RESULT_PERF (job results),
-#                  PATHS_HEAVY (true | false), PATHS_REASON, IMAGE_REF
+#                  PATHS_HEAVY, PATHS_FORMAL (true | false), PATHS_REASON, IMAGE_REF
 # A missing log or file leaves its part out.
 set -uo pipefail
 
@@ -231,6 +231,10 @@ section_overview() {
     if [[ "${PATHS_HEAVY:-}" == "false" ]]; then
         echo
         echo "Skipped gates are expected: the path filter found only documentation and specification changes."
+    fi
+    if [[ "${PATHS_FORMAL:-}" == "false" ]]; then
+        echo
+        echo "Gate 4 is skipped by design: no file of the formal model (specs/*/formal/) changed."
     fi
 }
 

@@ -22,3 +22,8 @@ code:
 # One brace pattern: with predicate-quantifier "every", a second pattern would have to match too.
 proofs:
   - "{crates/**/*.rs,**/Cargo.toml,Cargo.lock,rust-toolchain.toml,proofs/**}"
+
+# The formal model (TLA+ spec and config): gate 4 (TLC) runs. TLC never reads the code, so a
+# code-only change does not need it. A change to `ci` or `justfile` also runs gate 4.
+formal:
+  - "specs/*/formal/**"

@@ -45,6 +45,7 @@ function decide(event: string, changed: string[]): Record<string, string> {
       CI_CHANGED: flag('ci'),
       CODE_CHANGED: flag('code'),
       PROOFS_CHANGED: flag('proofs'),
+      FORMAL_CHANGED: flag('formal'),
     },
     encoding: 'utf8',
   });
@@ -96,12 +97,51 @@ describe('Gate 10 in CI (spec US1 #1, #8; FR-012, FR-013, FR-018)', () => {
   });
 
   it('every other path-filtered gate job still reads the heavy output', () => {
-    for (const name of ['test', 'tlc', 'repo', 'image', 'contract', 'e2e', 'perf']) {
+    for (const name of ['test', 'repo', 'image', 'contract', 'e2e', 'perf']) {
       expect(jobs[name]?.if, name).toContain("needs.changes.outputs.heavy == 'true'");
     }
   });
 
   it('the required check waits for gate 10', () => {
     expect(needsOf(jobs['ci-ok'] ?? {})).toContain('verify');
+  });
+});
+
+describe('Gate 4 only for formal-model changes (spec US4; FR-015, FR-016)', () => {
+  const model = 'specs/001-tasklists-tracer/formal/Tasklists.tla';
+
+  it('us4_01_rust_only_change_skips_gate_4_and_runs_gate_10', () => {
+    const out = decide('pull_request', ['crates/domain/src/task.rs']);
+    expect(out.formal).toBe('false');
+    expect(out.proofs).toBe('true');
+    expect(out.heavy).toBe('true');
+  });
+
+  it('us4_02_formal_model_change_runs_gate_4', () => {
+    expect(decide('pull_request', [model]).formal).toBe('true');
+    expect(decide('pull_request', ['specs/001-tasklists-tracer/formal/Tasklists.cfg']).formal).toBe(
+      'true',
+    );
+  });
+
+  it('us4_03_other_spec_text_and_docs_do_not_run_gate_4', () => {
+    expect(decide('pull_request', ['specs/001-tasklists-tracer/spec.md']).formal).toBe('false');
+    expect(decide('pull_request', ['README.md']).formal).toBe('false');
+  });
+
+  it('us4_04_ci_or_justfile_change_and_push_to_main_run_gate_4', () => {
+    expect(decide('pull_request', ['.github/workflows/ci.yml']).formal).toBe('true');
+    expect(decide('pull_request', ['justfile']).formal).toBe('true');
+    expect(decide('push', ['README.md']).formal).toBe('true');
+  });
+
+  it('us4_05_gate_4_job_reads_the_formal_output_and_ci_ok_allows_its_skip', () => {
+    expect(jobs.tlc?.if).toContain("needs.changes.outputs.formal == 'true'");
+    expect(jobs.changes?.outputs?.formal).toContain('steps.decide.outputs.formal');
+    const decideStep = jobs.changes?.steps?.find((step) => step.name === 'Decide');
+    expect(decideStep?.env?.FORMAL_CHANGED).toContain('steps.filter.outputs.formal');
+    const gate = jobs['ci-ok']?.steps?.find((step) => step.run?.includes('gate 4 tlc'));
+    expect(gate?.env?.PATHS_FORMAL).toContain('needs.changes.outputs.formal');
+    expect(gate?.run).toMatch(/check "gate 4 tlc" "\$RESULT_TLC" "\$skip_formal_ok"/);
   });
 });

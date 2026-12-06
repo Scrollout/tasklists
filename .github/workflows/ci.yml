@@ -2,7 +2,7 @@
 #
 #   changes ─┬─ lint  (gate 1)
 #            ├─ test  (gates 2-3)
-#            ├─ tlc   (gate 4)
+#            ├─ tlc   (gate 4, filter `formal`)
 #            ├─ repo  (gate 5)
 #            ├─ verify (gate 10: Verus proofs and planted bugs, filter `proofs`)
 #            └─ image (gate 6: build once, check, push by digest)
@@ -65,6 +65,7 @@ jobs:
     outputs:
       heavy: ${{ steps.decide.outputs.heavy }}
       proofs: ${{ steps.decide.outputs.proofs }}
+      formal: ${{ steps.decide.outputs.formal }}
       reason: ${{ steps.decide.outputs.reason }}
     steps:
       - name: Check out the repository
@@ -88,6 +89,7 @@ jobs:
           CI_CHANGED: ${{ steps.filter.outputs.ci }}
           CODE_CHANGED: ${{ steps.filter.outputs.code }}
           PROOFS_CHANGED: ${{ steps.filter.outputs.proofs }}
+          FORMAL_CHANGED: ${{ steps.filter.outputs.formal }}
         run: |
           {
             echo "verus=$(just --evaluate verus_version)"
@@ -217,7 +219,7 @@ jobs:
   tlc:
     name: Gate 4 · TLC model checking (just tlc)
     needs: changes
-    if: needs.changes.outputs.heavy == 'true'
+    if: needs.changes.outputs.formal == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -771,6 +773,7 @@ jobs:
           RESULT_PERF: ${{ needs.perf.result }}
           PATHS_HEAVY: ${{ needs.changes.outputs.heavy }}
           PATHS_PROOFS: ${{ needs.changes.outputs.proofs }}
+          PATHS_FORMAL: ${{ needs.changes.outputs.formal }}
           PATHS_REASON: ${{ needs.changes.outputs.reason }}
           IMAGE_REF: ${{ needs.image.outputs.ref }}
         run: scripts/ci-summary.sh overview
@@ -790,6 +793,7 @@ jobs:
           RESULT_PERF: ${{ needs.perf.result }}
           PATHS_HEAVY: ${{ needs.changes.outputs.heavy }}
           PATHS_PROOFS: ${{ needs.changes.outputs.proofs }}
+          PATHS_FORMAL: ${{ needs.changes.outputs.formal }}
         run: |
           status=0
           check() { # <label> <result> <may be skipped: true|false>
@@ -802,12 +806,14 @@ jobs:
           }
           skip_ok=false
           [[ "$PATHS_HEAVY" == "false" ]] && skip_ok=true
+          skip_formal_ok=false
+          [[ "$PATHS_FORMAL" == "false" ]] && skip_formal_ok=true
           skip_proofs_ok=false
           [[ "$PATHS_PROOFS" == "false" ]] && skip_proofs_ok=true
           check "changes" "$RESULT_CHANGES" false
           check "gate 1 lint" "$RESULT_LINT" false
           check "gates 2-3 test" "$RESULT_TEST" "$skip_ok"
-          check "gate 4 tlc" "$RESULT_TLC" "$skip_ok"
+          check "gate 4 tlc" "$RESULT_TLC" "$skip_formal_ok"
           check "gate 5 repo" "$RESULT_REPO" "$skip_ok"
           check "gate 10 verify" "$RESULT_VERIFY" "$skip_proofs_ok"
           check "gate 6 image" "$RESULT_IMAGE" "$skip_ok"
