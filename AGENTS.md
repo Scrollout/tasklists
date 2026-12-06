@@ -9,10 +9,6 @@ This project uses [Spec Kit](https://github.com/github/spec-kit) (spec-driven de
 - Project principles live in `.specify/memory/constitution.md`; follow them.
 - Feature specs, plans, and tasks live under `specs/<NNN-feature-name>/`.
 - Typical flow: constitution → specify → (clarify) → plan → tasks → (analyze) → implement.
-- Tasks template: the preset `presets/tracer-tasks/` appends tracer-bullet order to the stock template (a thin slice through every layer first, then growth by scenario, never by layer); see its `README.md`
-- If you edit the preset: reinstall it with `specify preset remove tracer-tasks && specify preset add --dev presets/tracer-tasks`; `just lint` checks the installed copy in `.specify/presets/` matches
-- Do not add `tasks-template` to `.specify/templates/overrides/`: an override hides the preset
-- `just tracer-tasks` (in `just lint`) checks each `specs/NNN-*/tasks.md` from 003 on: `### Slice:` and `### Increment:` groups, each ending in an `**End to end**:` task, the first within `MAX_TASKS_BEFORE_END_TO_END` tasks; 001 and 002 predate the preset
 
 ## Voice
 
@@ -89,7 +85,6 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | Knip | unused files, exports, and dependencies in `ui/` | `ui/knip.jsonc` |
 | Semgrep CE | Rust, TypeScript, JavaScript, Dockerfile, workflows; fails on ERROR | `.semgrep/` (vendored rule packs), `.semgrepignore` |
 | `check-openapi-copies.sh` | `openapi/openapi.yaml` vs `specs/001-tasklists-tracer/contracts/openapi.yaml` (must be identical) | none |
-| `presets/tracer-tasks/scripts/check-tracer-tasks.sh` | `specs/NNN-*/tasks.md` from 003 on: tracer-bullet order (slice first, increments end to end, short runway) | `presets/tracer-tasks/templates/tasks-template.md` |
 
 To change the API contract: edit `openapi/openapi.yaml`, copy it to the spec folder; `just lint` checks they match.
 

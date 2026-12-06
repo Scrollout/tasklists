@@ -33,14 +33,6 @@ pre-commit:
       # Same command as CI gate 4: TLC on every formal/*.tla (fails on a model without a .cfg).
       glob: "formal/*.{tla,cfg}"
       run: just tlc
-    tracer-tasks:
-      # Tracer-bullet task order (presets/tracer-tasks/scripts/check-tracer-tasks.sh).
-      glob: "specs/*/tasks.md"
-      run: just tracer-tasks
-    spec-kit-preset:
-      # The installed copy in .specify/presets/ must match presets/ (ui/tests/repo/spec-kit-preset.test.ts).
-      glob: "{presets/**,.specify/presets/**,.specify/templates/overrides/**}"
-      run: cd ui && npx vitest run --config vitest.repo.config.ts tests/repo/spec-kit-preset.test.ts
     squawk:
       glob: "crates/repository/migrations/*.sql"
       run: just squawk

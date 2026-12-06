@@ -23,10 +23,6 @@ squawk_image := "ghcr.io/sbdchd/squawk:2.74.0@sha256:54319ad1c14de54abc3471029c6
 semgrep_image := "semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8"
 structure_test_image := "gcr.io/gcp-runtimes/container-structure-test:latest@sha256:377f9a9bc00376b9fa6dc6a3a020dbe40e84ebe9481b71969aa3ff9d1c9ea17e"
 
-# First feature built with the tracer-tasks preset; 001 and 002 predate it.
-first_checked_feature := env("FIRST_CHECKED_FEATURE", "3")
-# Tasks allowed before the first end-to-end run in a feature's tasks.md (001 had 88).
-max_tasks_before_end_to_end := env("MAX_TASKS_BEFORE_END_TO_END", "25")
 tla_version := "v1.7.4"
 tla_sha256 := "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 
@@ -109,7 +105,6 @@ lint:
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     just rust-line-length
-    just tracer-tasks
     just openapi-copies
     just squawk
     just actionlint
@@ -124,10 +119,6 @@ lint:
 # Repository-level checks (Vitest, node environment): scripts, CI decisions, proofs, trusted list.
 repo-checks:
     cd ui && npx vitest run --config vitest.repo.config.ts --passWithNoTests
-
-# Tracer-bullet task order (tracer-tasks preset) in specs/NNN-*/tasks.md from 003 on.
-tracer-tasks:
-    FIRST_CHECKED_FEATURE={{first_checked_feature}} MAX_TASKS_BEFORE_END_TO_END={{max_tasks_before_end_to_end}} presets/tracer-tasks/scripts/check-tracer-tasks.sh --features specs
 
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:
@@ -178,7 +169,7 @@ shellcheck:
     while read -r recipe; do
         just --no-deps --dry-run "$recipe" 2> "$out/$recipe.sh" > /dev/null
     done <<<"$recipes"
-    {{docker_ro}} {{shellcheck_image}} scripts/*.sh presets/*/scripts/*.sh "$out"/*.sh
+    {{docker_ro}} {{shellcheck_image}} scripts/*.sh "$out"/*.sh
 
 # Fails if .sqlx/ query metadata is stale (needs a migrated database: started here).
 sqlx-check:

@@ -11,5 +11,3 @@ project.inlang/.lix/
 project.inlang/README.md
 project.inlang/.meta.json
 project.inlang/cache/
-# Verbatim /speckit-tasks output: keep the model's formatting.
-tests/repo/fixtures/tracer-tasks/generated-*.md
