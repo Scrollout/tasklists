@@ -11,6 +11,30 @@ export function stubFetch(handler: FetchHandler) {
   return mock;
 }
 
+/** URLs that reached `fetch` while no test stub replaced it (spec 003 FR-012; research R11). */
+const unstubbedCalls: string[] = [];
+
+/**
+ * Default `fetch` of every test (installed by `setup.ts`): records the call and rejects, so no
+ * test reaches the network. The record is needed because the API client turns any thrown error
+ * into a "network" result, which a test could pass on silently.
+ */
+export function installFetchGuard() {
+  vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
+    unstubbedCalls.push(input instanceof Request ? input.url : String(input));
+    return Promise.reject(new TypeError('fetch is not stubbed in this test'));
+  });
+}
+
+/** The calls the guard recorded since the last clear. */
+export function unstubbedFetchCalls(): readonly string[] {
+  return [...unstubbedCalls];
+}
+
+export function clearUnstubbedFetchCalls() {
+  unstubbedCalls.length = 0;
+}
+
 export function stubFetchNetworkFailure() {
   const mock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
   vi.stubGlobal('fetch', mock);

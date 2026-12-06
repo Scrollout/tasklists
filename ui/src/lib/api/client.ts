@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import type { components, paths } from '../generated/api';
+import { MAX_TASKS } from '#lib/generated/limits.ts';
 import { slugOf, type ProblemSlug } from '#lib/problems.ts';
 
 export type TaskList = components['schemas']['TaskList'];
@@ -36,6 +37,30 @@ function client() {
   });
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TASK_STATUSES: readonly unknown[] = ['open', 'done'] satisfies TaskStatus[];
+
+function isIntegerIn(value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): boolean {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+/** True if `value` matches the `Task` schema of the OpenAPI document (spec 003 FR-005). */
+function isTask(value: unknown): value is Task {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const task = value as Record<string, unknown>;
+  return (
+    typeof task.id === 'string' &&
+    UUID.test(task.id) &&
+    typeof task.listId === 'string' &&
+    UUID.test(task.listId) &&
+    typeof task.title === 'string' &&
+    task.title.length > 0 &&
+    isIntegerIn(task.position, 1, MAX_TASKS) &&
+    TASK_STATUSES.includes(task.status) &&
+    isIntegerIn(task.version, 1)
+  );
+}
+
 function toProblem(error: unknown, response: Response): ProblemInfo {
   const body = (typeof error === 'object' && error !== null ? error : {}) as Record<
     string,
@@ -43,15 +68,14 @@ function toProblem(error: unknown, response: Response): ProblemInfo {
   >;
   return {
     slug: slugOf(body.type),
-    status: typeof body.status === 'number' ? body.status : response.status,
+    // The body's status is advisory (RFC 9457 §3.1.3); a proxy may change only the HTTP status (FR-004).
+    status: response.status,
     title: typeof body.title === 'string' ? body.title : response.statusText,
     errors: Array.isArray(body.errors) ? (body.errors as FieldError[]) : [],
     retryAfterSeconds:
       typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : undefined,
-    currentTask:
-      typeof body.currentTask === 'object' && body.currentTask !== null
-        ? (body.currentTask as Task)
-        : undefined,
+    // A current task outside the contract counts as missing: the user is told to reload (FR-005).
+    currentTask: isTask(body.currentTask) ? body.currentTask : undefined,
   };
 }
 

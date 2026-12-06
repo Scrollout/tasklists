@@ -223,7 +223,13 @@ test:
     cargo mutants -p domain --test-tool nextest --jobs {{mutants_jobs}} --output target --no-shuffle --gitignore true \
         || { rc=$?; [[ $rc -eq 2 || $rc -eq 3 ]]; }
     scripts/check-mutation-score.sh target/mutants.out/outcomes.json {{mutation_min}}
-    cd ui && npm test
+    (cd ui && npm test)
+    just test-ui-planted
+
+# Same runner as gate 10; scripts/ui-planted-check.sh runs one Vitest file per patch.
+# Gates 2–3: every planted UI bug in ui/tests/planted/ must make its test file fail (spec 003 FR-014).
+test-ui-planted:
+    PLANTED_DIR=ui/tests/planted PROOF_CMD=scripts/ui-planted-check.sh scripts/check-planted-bugs.sh
 
 # CI gate 5: repository integration tests against PostgreSQL 18 (one container per binary).
 test-repo:

@@ -49,15 +49,19 @@ description: "Task list for feature 003-ui-property-tests"
 
 **Purpose**: The dependency, the fixed seed, the fetch guard, and the generators P1 needs
 
-- [ ] T001 Add `fast-check` `^4.11.0` to `devDependencies` in `ui/package.json` with `cd ui && npm install --save-dev fast-check@^4.11.0`, updating `ui/package-lock.json` (research R1)
-- [ ] T002 Create `ui/tests/arbitraries.ts` with `PROPERTY_SEED` (a named constant) and the P1 generators from [data-model.md](data-model.md#generators-uitestsarbitrariests):
+- [x] T001 Add `fast-check` `^4.11.0` to `devDependencies` in `ui/package.json` with `cd ui && npm install --save-dev fast-check@^4.11.0`, updating `ui/package-lock.json` (research R1)
+  Notes: Installed `fast-check` 4.11.0 (lockfile adds `fast-check` 4.11.0 and `pure-rand` 8.4.2, both MIT, `dev: true`). `npm` warned that `lefthook` has an install script not covered by `allowScripts`; pre-existing, unrelated.
+- [x] T002 Create `ui/tests/arbitraries.ts` with `PROPERTY_SEED` (a named constant) and the P1 generators from [data-model.md](data-model.md#generators-uitestsarbitrariests):
   - `aTaskArb` and `anInvalidTaskArb`: bounds per research R6
   - `aProblemBodyArb`: one body shape per slug in `PROBLEM_SLUGS`
   - `aFailedResponseArb`: status 400–599; body is a valid problem, a problem with broken fields, any JSON, text, or empty
 
   Use `ui/src/lib/generated/limits.ts` and `ui/src/lib/generated/problems.ts`, never literals (research R4, Principle IX).
-- [ ] T003 In `ui/tests/setup.ts`: call `fc.configureGlobal({ seed: PROPERTY_SEED })`. Install a default `fetch` stub before each test that records calls; fail the test in `afterEach` if the stub recorded any. Export a way to read and clear the recorded calls from `ui/tests/helpers.ts` (research R2, R11).
-- [ ] T004 Run `cd ui && npx vitest run`: the 93 existing tests still pass. If one fails because it calls `fetch` without a stub, give that test a stub; do not weaken the guard. Run `just lint`: Knip, Trivy (`fast-check`, `pure-rand`: MIT) and the type-checked ESLint pass (FR-013).
+  Notes: `ui/tests/arbitraries.ts`: `PROPERTY_SEED = 20_261_206`, `FIRST_ERROR_STATUS` (`HTTP_STATUS.badRequest`), `LAST_ERROR_STATUS = 599`, `aTaskArb`, `aNotPositiveIntegerArb`, `anInvalidTaskArb` (one field missing, one field broken, or an array), `aProblemBodyArb`, `aFailedResponseArb` (kinds `problem`, `broken-problem`, `json`, `text`, `empty`) and `responseOf`. Titles use `fc.string({ unit: "grapheme" })`; `version` uses the `fc.integer` default maximum (2147483647), so no literal.
+- [x] T003 In `ui/tests/setup.ts`: call `fc.configureGlobal({ seed: PROPERTY_SEED })`. Install a default `fetch` stub before each test that records calls; fail the test in `afterEach` if the stub recorded any. Export a way to read and clear the recorded calls from `ui/tests/helpers.ts` (research R2, R11).
+  Notes: Guard lives in `ui/tests/helpers.ts` (`installFetchGuard`, `unstubbedFetchCalls`, `clearUnstubbedFetchCalls`); `ui/tests/setup.ts` installs it in `beforeEach`, and `afterEach` throws if it recorded a call (after `vi.unstubAllGlobals`/`restoreAllMocks`).
+- [x] T004 Run `cd ui && npx vitest run`: the 93 existing tests still pass. If one fails because it calls `fetch` without a stub, give that test a stub; do not weaken the guard. Run `just lint`: Knip, Trivy (`fast-check`, `pure-rand`: MIT) and the type-checked ESLint pass (FR-013).
+  Notes: `npx vitest run`: 10 files, 93 tests passed (3.53 s); no existing test called `fetch` unstubbed. `just lint`: ESLint (after removing one unnecessary `as unknown`), Prettier, `svelte-check` (0 errors) and `just trivy-ui` (exit 0; licenses clean) pass. Knip fails with 8 unused exports and 1 unused type in `ui/tests/arbitraries.ts`, all consumed by T010–T012; re-run `just lint` there. Knip also prints a pre-existing hint ("lefthook: Remove from knip.jsonc → ignoreDependencies").
 
 ---
 
@@ -68,25 +72,30 @@ blocks all stories.
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T005 Write `ui/tests/repo/ui-planted-check.test.ts` first, with tests `us1_13_caught_bug_exits_1`, `us1_13_missed_bug_exits_0` and `us1_13_missing_test_file_exits_2`, per [contracts/ui-planted-bugs.md](contracts/ui-planted-bugs.md#repo-checks-uitestsrepo):
+- [x] T005 Write `ui/tests/repo/ui-planted-check.test.ts` first, with tests `us1_13_caught_bug_exits_1`, `us1_13_missed_bug_exits_0` and `us1_13_missing_test_file_exits_2`, per [contracts/ui-planted-bugs.md](contracts/ui-planted-bugs.md#repo-checks-uitestsrepo):
   - Each test runs `scripts/ui-planted-check.sh` in a temporary worktree of `HEAD`.
   - The worktree holds a probe source file and a probe test that a probe patch breaks or does not notice.
   - Confirm all three tests fail because the script is missing (spec US1 #13, FR-014).
-- [ ] T006 Write `scripts/ui-planted-check.sh <test file> [<module>]` per [contracts/ui-planted-bugs.md](contracts/ui-planted-bugs.md#scriptsui-planted-checksh-test-file-module):
+  Notes: Red: all three tests failed with `bash: …/scripts/ui-planted-check.sh: No such file or directory` (exit 127). Each test makes its own worktree of `HEAD` under the OS temp folder and writes the probe source and probe test into it (no patch file needed: the written source stands for the patched state). Isolation fix: the new worktree raced the whole-list `git worktree list` check of `planted-runner.test.ts` (Vitest runs repo files in parallel; `expected … to be …` with `/tmp/ui-planted-…` listed). That check now compares only worktrees under `target/planted/`, the runner's own; repo checks 45/45 pass three runs in a row.
+- [x] T006 Write `scripts/ui-planted-check.sh <test file> [<module>]` per [contracts/ui-planted-bugs.md](contracts/ui-planted-bugs.md#scriptsui-planted-checksh-test-file-module):
   - link `ui/node_modules` from the main worktree (`git rev-parse --git-common-dir`)
   - copy `ui/src/lib/generated/` and `ui/src/lib/paraglide/`
   - run `npx vitest run tests/<test file> --reporter=json --outputFile=<scratch>`
   - exit 1, 0 or 2 as the contract states, printing the first failing test name on exit 1
 
   The `us1_13_*` tests pass; `just shellcheck` passes (research R9).
-- [ ] T007 Add one assertion first to `ui/tests/repo/planted-runner.test.ts`: the ACCEPTED line reads "the check of"; confirm it fails. Then, in `scripts/check-planted-bugs.sh`, change the two messages "the proof of" → "the check of" and "the proof check did not run" → "the check did not run", and update the header comment to name the UI use. `ui/tests/repo/planted-runner.test.ts` still passes (research R9).
-- [ ] T008 Add recipe `test-ui-planted` to `justfile` (`PLANTED_DIR=ui/tests/planted PROOF_CMD=scripts/ui-planted-check.sh scripts/check-planted-bugs.sh`) and call it at the end of recipe `test`, after `cd ui && npm test` (in a subshell, so the working folder stays the repo root). Create `ui/tests/planted/` (research R10, FR-013).
-- [ ] T009 Write `ui/tests/repo/property-tests.test.ts`:
+  Notes: Green: 3 passed (7.6 s). **Deviation (documented fallback, research R9 / analysis U2)**: the symlinked `node_modules` failed, every run exited 2 with `Cannot find module '/@fs/home/marius/my-project/ui/node_modules/@testing-library/svelte/src/vitest.js'` (Vite resolves the link to the main worktree, outside the worktree root). The script now copies `ui/node_modules` with `cp -a --reflink=auto` once per worktree: 488 MB, 4.3 s here (no reflink on this file system). Report parsing uses `node` on the Vitest JSON report (`testResults[].assertionResults[]`, `numTotalTests`), no Python. ShellCheck: fixed one SC2312 (split `git rev-parse` out of `dirname`); `just shellcheck` passes.
+- [x] T007 Add one assertion first to `ui/tests/repo/planted-runner.test.ts`: the ACCEPTED line reads "the check of"; confirm it fails. Then, in `scripts/check-planted-bugs.sh`, change the two messages "the proof of" → "the check of" and "the proof check did not run" → "the check did not run", and update the header comment to name the UI use. `ui/tests/repo/planted-runner.test.ts` still passes (research R9).
+  Notes: Red: the new assertion in `us1_07_accepted_planted_bug_fails_gate_10` failed (`expected 'planted us1_07-probe-accepted.patch: …' to match /ACCEPTED — the check of PR-9 \(Probe:…/`). Green: `planted-runner.test.ts` 5 passed. The two strings appear twice each in the runner (grouped Verus path and `PROOF_CMD` path); all four changed. Header comment names the UI use. Also updated the documented failure line in `proofs/README.md` (a `proofs/**` change, so gate 10 runs on this branch). `specs/002-proved-domain/contracts/just-verify.md` keeps the old wording as a record of feature 002.
+- [x] T008 Add recipe `test-ui-planted` to `justfile` (`PLANTED_DIR=ui/tests/planted PROOF_CMD=scripts/ui-planted-check.sh scripts/check-planted-bugs.sh`) and call it at the end of recipe `test`, after `cd ui && npm test` (in a subshell, so the working folder stays the repo root). Create `ui/tests/planted/` (research R10, FR-013).
+  Notes: Recipe `test-ui-planted` added; `test` now ends with `(cd ui && npm test)` then `just test-ui-planted`. `ui/tests/planted/` exists locally but holds no file yet, so git does not track it until T017 adds PB-1. With no patches: `check-planted-bugs: no patches in ui/tests/planted; nothing to re-check`, exit 0. `just shellcheck` passes.
+- [x] T009 Write `ui/tests/repo/property-tests.test.ts`:
   - `us1_12_fast_check_is_a_dev_dependency_only`
   - `us1_12_ui_src_never_imports_fast_check`
   - `us1_13_every_planted_patch_has_a_header_naming_a_test_file`, per [contracts/ui-planted-bugs.md](contracts/ui-planted-bugs.md#patch-file)
 
   Red-check the import test by adding `import fc from 'fast-check'` to one `ui/src` file for one run; revert. `just lint` passes (spec US1 #12, SC-005).
+  Notes: Green: 3 passed. Red-check: with `import fc from 'fast-check'` added to `ui/src/lib/locale.ts` for one run, `us1_12_ui_src_never_imports_fast_check` failed (`expected [ 'src/lib/locale.ts' ] to deeply equal []`); reverted (no diff). The header test also checks that a patch changes exactly one file under `ui/src/` (contract). ESLint, Prettier and `just repo-checks` (11 files, 45 tests) pass; full `just lint` waits on the Knip finding of T004, re-run after T012.
 
 **Checkpoint**: `just test-ui-planted` runs and reports "no patches"; `just lint` and `cd ui && npx vitest run` pass
 
@@ -104,38 +113,46 @@ passes; `just test-ui-planted` reports PB-1 rejected
 
 > **NOTE: Write these tests FIRST, ensure they FAIL before implementation**
 
-- [ ] T010 [US1] Write `ui/tests/failure.property.test.ts` with the tool-chain checks from [data-model.md](data-model.md#example-tests-and-checks-not-generated); they pass now:
+- [x] T010 [US1] Write `ui/tests/failure.property.test.ts` with the tool-chain checks from [data-model.md](data-model.md#example-tests-and-checks-not-generated); they pass now:
   - `us1_08` checks that `fc.readConfigureGlobal().seed` equals `PROPERTY_SEED` (FR-009)
   - `us1_09` runs `fc.check` on a known-false property and asserts the report holds the seed and a shrunk counterexample; a second `fc.check` gives the same counterexample (FR-010)
   - `us1_11` calls `fetch` without a stub and asserts the guard recorded the call, then clears the record (FR-012)
 
   Red-check each, one run at a time, then revert: `us1_08` with the `configureGlobal` call removed from `ui/tests/setup.ts`; `us1_11` with the guard's recorder made a no-op (the stub stays in place, so no real `fetch` runs; FR-012). Record both red results in this task's notes (Principle III).
-- [ ] T011 [US1] Add UP-1 and UP-2 to `ui/tests/failure.property.test.ts`, per [data-model.md](data-model.md#properties):
+  Notes: Green: 3 passed. Red `us1_08` (`configureGlobal` call removed from `setup.ts` for one run): `expected undefined to be 20261206`; `us1_09` also failed (`expected 1619673216 to be 20261206`, a random seed). Red `us1_11` (guard recorder made a no-op, stub kept, so no real `fetch`): `expected [] to deeply equal [ Array(1) ]`. Both reverted (files identical to the saved copies). `us1_09` asserts `fc.check` reports `seed` = `PROPERTY_SEED`, counterexample `[10]` (shrunk to the smallest failing value), the same counterexample and path on a second run, and that `fc.assert` throws a message holding `seed: 20261206` and `Counterexample: [10]`.
+- [x] T011 [US1] Add UP-1 and UP-2 to `ui/tests/failure.property.test.ts`, per [data-model.md](data-model.md#properties):
   - use `stubFetch` or `stubFetchNetworkFailure`, call `addTask`, then `writeFailureMessage`
   - build the catalog set with `m.*` (research R5)
   - also assert the message never contains `undefined`, `NaN` or `[object`
   - add `us1_01 generated failed responses include every kind`: with the fixed seed, `fc.sample(aFailedResponseArb, …)` (sample size as a named constant) contains every slug in `PROBLEM_SLUGS`, an unknown problem type, a body that is not a problem, and an empty body; UP-2 covers no response (SC-001)
 
   Run it and record the shrunk counterexample of every failure in this task's notes (spec US1 #1–3, FR-001).
-- [ ] T012 [US1] Add UP-3 to UP-6 to `ui/tests/failure.property.test.ts`, per [data-model.md](data-model.md#properties) (spec US1 #4–7, FR-002 to FR-005):
+  Notes: Added `us1_01 generated failed responses include every kind` (SC-001; sample of 1000: passes), UP-1 as `us1_01 any failed save shows a catalog message`, and UP-2 as `us1_03 a timeout or server error without a known problem type shows that saving failed` plus `us1_02 a save without a response shows that saving failed`. On the current code: UP-2 (both) pass; UP-1 fails after 8 tests, seed 20261206, shrunk 29 times, counterexample `{"kind":"broken-problem","status":400,"body":{"type":"https://tasklists.example/problems/validation-failed","title":"","errors":[{"field":"","code":"too-long","limit":0}]}}` → message `Use at most 0 characters.` (C-1). File run: 181 ms of tests.
+- [x] T012 [US1] Add UP-3 to UP-6 to `ui/tests/failure.property.test.ts`, per [data-model.md](data-model.md#properties) (spec US1 #4–7, FR-002 to FR-005):
   - UP-3: an invalid `limit` → the field's limit
   - UP-4: an invalid `retryAfterSeconds` → 1 s
   - UP-5: changing the body's `status` does not change the message
   - UP-6: a `currentTask` from `anInvalidTaskArb` → `ApiResult` without `currentTask`
 
   Confirm each fails on the current code and record its shrunk counterexample in this task's notes (FR-010).
-- [ ] T013 [US1] Write `ui/tests/failure.test.ts` with example tests `us1_04` to `us1_07`. Each uses the shortest failing input recorded in T011/T012 for C-1 to C-4 ([data-model.md](data-model.md#product-changes-c-1-to-c-4)), built with `ui/tests/builders.ts`. `us1_07` renders `TaskItem` and asserts no retry and `m.task_changed_reload()`. Confirm all four fail (spec US1 #4–7, #10, FR-011).
+  Notes: Exported the branch generators from `arbitraries.ts` (`aTooLongWithoutValidLimitArb`, `aRateLimitedWithoutValidWaitArb`, `aBodyStatusArb`, `aTaskChangedWithInvalidTaskArb`, `anErrorStatusArb`) and built the broken-problem generator from them. All four fail on the current code (seed 20261206); shrunk counterexamples (task arg omitted: `{"id":"00000000-0000-1000-8000-000000000000",…}`): UP-3 `us1_04` → status 400, `{"type":"…/validation-failed","title":"","errors":[{"field":"","code":"too-long","limit":-5e-324}]}` gives `Use at most -5e-324 characters.` (C-1); UP-4 `us1_05` → status 400, `{"type":"…/rate-limited","title":"","retryAfterSeconds":-5e-324}` gives `Too many requests. Try again in -5e-324 seconds.` (C-2); UP-5 `us1_06` → HTTP 400, `{"type":"…/malformed-request","title":"","status":500}` gives "saving failed", while the same body with `status: null` gives "request rejected" (C-3); UP-6 `us1_07` → HTTP 400, `{"type":"…/task-changed","title":"","currentTask":{"listId":"00000000-0000-1000-8000-000000000000","title":"!","position":1,"status":"open","version":1}}` (no `id`) keeps `currentTask` (C-4). After the generator refactor, UP-1 now shrinks to `{"kind":"broken-problem","status":400,"body":{"type":"…/rate-limited","title":"","retryAfterSeconds":5e-324}}` (a C-2 case; the generated sequence changed with the generator structure).
+- [x] T013 [US1] Write `ui/tests/failure.test.ts` with example tests `us1_04` to `us1_07`. Each uses the shortest failing input recorded in T011/T012 for C-1 to C-4 ([data-model.md](data-model.md#product-changes-c-1-to-c-4)), built with `ui/tests/builders.ts`. `us1_07` renders `TaskItem` and asserts no retry and `m.task_changed_reload()`. Confirm all four fail (spec US1 #4–7, #10, FR-011).
+  Notes: Red: all four failed. `us1_04`: `expected 'Use at most -5e-324 characters.' to be 'Use at most 200 characters.'`; `us1_05`: `expected 'Too many requests. Try again in -5e-3…' to be '… 1 sec…'`; `us1_06`: `expected 'Saving failed. Your text is kept. Try…' to be 'The request was rejected. Try again.'`; `us1_07`: the reload message never appeared (`Unable to find an element with the text: This task changed, …`). Inputs: `-Number.MIN_VALUE` (= -5e-324, the shrunk value) for the limit and the wait; `malformed-request` at HTTP 400 with body status `HTTP_STATUS.internalServerError`; a `currentTask` built with `aTask` minus `id`. Built with `problemResponse` from `builders.ts`.
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] C-1 and C-2 in `ui/src/lib/failure.ts`: use `error.limit` only if it is a positive integer, else `titleMax`; use `retryAfterSeconds` only if it is a positive integer, else `FALLBACK_WAIT_SECONDS`. `us1_04`, `us1_05`, UP-3 and UP-4 pass (FR-002, FR-003).
-- [ ] T015 [US1] C-3 and C-4 in `ui/src/lib/api/client.ts` `toProblem`:
+- [x] T014 [US1] C-1 and C-2 in `ui/src/lib/failure.ts`: use `error.limit` only if it is a positive integer, else `titleMax`; use `retryAfterSeconds` only if it is a positive integer, else `FALLBACK_WAIT_SECONDS`. `us1_04`, `us1_05`, UP-3 and UP-4 pass (FR-002, FR-003).
+  Notes: Added `positiveIntegerOr(value, fallback)` in `failure.ts`, used for `error.limit` (fallback `titleMax`) and `retryAfterSeconds` (fallback `FALLBACK_WAIT_SECONDS`). Green: `us1_04`, `us1_05`, UP-3, UP-4, and UP-1 (`us1_01 any failed save …`) pass; UP-5, UP-6, `us1_06`, `us1_07` still fail as expected (C-3, C-4).
+- [x] T015 [US1] C-3 and C-4 in `ui/src/lib/api/client.ts` `toProblem`:
   - take `status` from `response.status` only
   - keep `currentTask` only if it matches the `Task` bounds of research R6: UUID `id` and `listId`, non-empty `title`, integer `position` from 1 to `MAX_TASKS`, `status` `open` or `done`, integer `version` ≥ 1
 
   `us1_06`, `us1_07`, UP-5 and UP-6 pass; the existing `TaskItem.test.ts` and `ListPage.test.ts` still pass (FR-004, FR-005).
-- [ ] T016 [US1] Run `cd ui && npx vitest run tests/failure.property.test.ts`: UP-1 to UP-6 pass. Any remaining failure is a defect: add its shrunk input as an example test in `ui/tests/failure.test.ts` first, then fix it (FR-011).
-- [ ] T017 [US1] Create planted bug PB-1, `ui/tests/planted/up1-list-full-empty-message.patch`, per [data-model.md](data-model.md#planted-bugs-uitestsplanted): `writeFailureMessage` returns `''` for `list-full`. Header: `# UP-1 · failure.property.test.ts · 003 FR-001: list-full shows an empty message`. `just test-ui-planted` reports it rejected; the header check of T009 passes (FR-014).
+  Notes: `toProblem` takes `status` from `response.status` only (comment cites RFC 9457 §3.1.3) and keeps `currentTask` only if `isTask` accepts it: UUID `id`/`listId` (same pattern as `UUID` in `arbitraries.ts`), non-empty `title`, integer `position` 1..`MAX_TASKS`, `status` in `open`/`done`, integer `version` ≥ 1. Green: `failure.test.ts`, `failure.property.test.ts`, `TaskItem.test.ts`, `ListPage.test.ts` → 4 files, 42 tests pass.
+- [x] T016 [US1] Run `cd ui && npx vitest run tests/failure.property.test.ts`: UP-1 to UP-6 pass. Any remaining failure is a defect: add its shrunk input as an example test in `ui/tests/failure.test.ts` first, then fix it (FR-011).
+  Notes: Green: `failure.property.test.ts` 11 passed (UP-1 to UP-6 plus the tool-chain checks), tests 310 ms, file run 1.59 s. No remaining failure, so no new example test was needed.
+- [x] T017 [US1] Create planted bug PB-1, `ui/tests/planted/up1-list-full-empty-message.patch`, per [data-model.md](data-model.md#planted-bugs-uitestsplanted): `writeFailureMessage` returns `''` for `list-full`. Header: `# UP-1 · failure.property.test.ts · 003 FR-001: list-full shows an empty message`. `just test-ui-planted` reports it rejected; the header check of T009 passes (FR-014).
+  Notes: PB-1 created; it changes only the `list-full` case of `writeFailureMessage` to `return ''`. The hunk context includes the C-2 lines, so it applies to the working tree (the runner copies uncommitted changes into its worktrees) and to `HEAD` once T014 is committed. `just test-ui-planted`: `planted up1-list-full-empty-message.patch: rejected (… us1_01 any failed save shows a catalog message failed)`, exit 0, 4.9 s (including the `node_modules` copy). Header check of T009: 3 passed with the patch present. End of MVP: `just lint` passes (Knip: `FIRST_ERROR_STATUS`, `aNotPositiveIntegerArb`, `anInvalidTaskArb` are module-internal now, used only inside `arbitraries.ts`); `cd ui && npx vitest run` → 12 files, 108 tests, 4.7 s; `just test-ui-planted` → PB-1 rejected.
 
 **Checkpoint**: US1 done. Failed saves always show a catalog message, and the tool chain is in
 place end to end: seed, guard, shrinking, planted re-check in gates 2–3.

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Planted-bug re-check (constitution XI, spec FR-008, FR-017, FR-019): every patch in PLANTED_DIR
 # is applied in a temporary worktree, and the proof check MUST reject it.
+# UI planted bugs (spec 003 FR-014) use the same runner: `just test-ui-planted` sets
+# PLANTED_DIR=ui/tests/planted and PROOF_CMD=scripts/ui-planted-check.sh, whose Vitest run must fail.
 #
 # Patch header (first line): `# <rule id> · <function> · <requirement>: <what the bug does>`.
 # `cargo verus` re-checks `vstd` on every call (about 20 s), so one call per patch is too slow
@@ -111,7 +113,7 @@ check_group() { # <slot> <index>...
             range=$(function_range "$worktree/$file" "$function")
             if [[ $status -ne 0 || -z "$range" ]]; then
                 tail_line=${output##*$'\n'}
-                echo "planted $name: the proof check did not run for $function: $tail_line" > "$scratch/result-$index"
+                echo "planted $name: the check did not run for $function: $tail_line" > "$scratch/result-$index"
                 failed=1
                 continue
             fi
@@ -121,7 +123,7 @@ check_group() { # <slot> <index>...
             if [[ -n "$hit" ]]; then
                 echo "planted $name: rejected (${hit#error: })" > "$scratch/result-$index"
             else
-                echo "planted $name: ACCEPTED — the proof of $rule ($function) no longer rejects this bug" > "$scratch/result-$index"
+                echo "planted $name: ACCEPTED — the check of $rule ($function) no longer rejects this bug" > "$scratch/result-$index"
                 failed=1
             fi
         done
@@ -244,7 +246,7 @@ check_patch() { # <slot> <index> <patch>
     git -C "$worktree" apply -R "$patch_abs"
     case $status in
         0)
-            echo "planted $name: ACCEPTED — the proof of $rule ($function) no longer rejects this bug" > "$scratch/result-$index"
+            echo "planted $name: ACCEPTED — the check of $rule ($function) no longer rejects this bug" > "$scratch/result-$index"
             return 1
             ;;
         1)
@@ -253,7 +255,7 @@ check_patch() { # <slot> <index> <patch>
             ;;
         *)
             tail=$(tail -n 3 "$scratch/output-$index" || true)
-            echo "planted $name: the proof check did not run (exit $status): ${tail//$'\n'/ }" > "$scratch/result-$index"
+            echo "planted $name: the check did not run (exit $status): ${tail//$'\n'/ }" > "$scratch/result-$index"
             return 1
             ;;
     esac

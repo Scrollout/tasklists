@@ -51,15 +51,21 @@ function plantedDir(name: string, patch: string): string {
   return dir;
 }
 
+/** Worktrees under `target/planted/`, the runner's own; other test files make worktrees elsewhere. */
+const runnerWorktrees = () =>
+  git(['worktree', 'list'])
+    .split('\n')
+    .filter((line) => line.includes('/target/planted/'));
+
 function run(dir: string, proofCmd: string) {
-  const worktreesBefore = git(['worktree', 'list']);
+  const worktreesBefore = runnerWorktrees();
   const result = spawnSync('bash', [script], {
     cwd: repo,
     env: { ...process.env, PLANTED_DIR: dir, PROOF_CMD: proofCmd },
     encoding: 'utf8',
   });
   // The temporary worktree is gone, whatever the outcome.
-  expect(git(['worktree', 'list'])).toBe(worktreesBefore);
+  expect(runnerWorktrees()).toEqual(worktreesBefore);
   const leftovers = existsSync(join(repo, 'target/planted'))
     ? readdirSync(join(repo, 'target/planted'))
     : [];
@@ -69,13 +75,13 @@ function run(dir: string, proofCmd: string) {
 
 // The grouped path (no PROOF_CMD): VERUS_CMD replaces `cargo verus` and prints Verus-style output.
 function runGrouped(dir: string, verusCmd: string) {
-  const worktreesBefore = git(['worktree', 'list']);
+  const worktreesBefore = runnerWorktrees();
   const result = spawnSync('bash', [script], {
     cwd: repo,
     env: { ...process.env, PLANTED_DIR: dir, VERUS_CMD: verusCmd },
     encoding: 'utf8',
   });
-  expect(git(['worktree', 'list'])).toBe(worktreesBefore);
+  expect(runnerWorktrees()).toEqual(worktreesBefore);
   return result;
 }
 
@@ -91,6 +97,8 @@ describe('Planted-bug runner (spec US1 #7, FR-017, FR-019)', () => {
     expect(result.stderr + result.stdout).toMatch(
       new RegExp(`planted ${name}: ACCEPTED.*PR-9.*Probe::rule`),
     );
+    // Neutral wording: the runner also re-checks planted UI bugs (spec 003 FR-014).
+    expect(result.stderr + result.stdout).toMatch(/ACCEPTED — the check of PR-9 \(Probe::rule\)/);
   });
 
   it('us1_07_patch_that_does_not_apply_fails_gate_10', () => {
