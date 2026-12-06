@@ -23,8 +23,8 @@ squawk_image := "ghcr.io/sbdchd/squawk:2.74.0@sha256:54319ad1c14de54abc3471029c6
 semgrep_image := "semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8"
 structure_test_image := "gcr.io/gcp-runtimes/container-structure-test:latest@sha256:377f9a9bc00376b9fa6dc6a3a020dbe40e84ebe9481b71969aa3ff9d1c9ea17e"
 
-tla_version := "v1.8.0"
-tla_sha256 := "05d7411488abe0abaa2a9f6c8cbb2a1cfa5003e25775b3b8e4c80999bb32f63e"
+tla_version := "v1.7.4"
+tla_sha256 := "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 model_dir := "/specs/001-tasklists-tracer/formal"
 
 # Verus (constitution XI). A Verus upgrade changes version, hash, Rust toolchain, and the vstd pin in
