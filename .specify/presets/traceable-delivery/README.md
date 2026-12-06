@@ -40,6 +40,22 @@ Feature 001 of this repository (175 tasks) needed 51 tasks after its last story:
 
 Measure the preset by the late-task count of each feature against that baseline (51 of 175).
 
+## Validate
+
+Generated tasks are checked by lead-in, not by wording: the template asks for a fixed bold
+opening on each checkpoint task (`**Walking skeleton**:`, `**Tooling parity**:`,
+`**Security mapping**:`, `**Local checks**:`, `**Scoped review**:`, `**Document sync**:`,
+`**Fault tests**:`, `**Late-task count**:`; `**Finding**:` for tasks a checkpoint adds).
+
+```bash
+.specify/presets/traceable-delivery/scripts/check-tasks-checkpoints.sh specs/003-name/tasks.md
+.specify/presets/traceable-delivery/scripts/check-tasks-checkpoints.sh --features specs
+```
+
+The script ships in this preset (`scripts/`) and needs only Bash and awk. It prints one line
+per problem (e.g. `User Story 2: no **Scoped review**: task`) and exits 1. If older features
+predate the preset: set `FIRST_CHECKED_FEATURE` (default 1) to the first feature built with it.
+
 ## Install
 
 From a local directory (development):

@@ -12,6 +12,7 @@ This project uses [Spec Kit](https://github.com/github/spec-kit) (spec-driven de
 - Spec and tasks templates come from the preset `presets/traceable-delivery/` (EARS spec, per-story checkpoint tasks); see its `README.md`
 - If you edit the preset: reinstall it with `specify preset remove traceable-delivery && specify preset add --dev presets/traceable-delivery`; `just lint` checks the installed copy in `.specify/presets/` matches
 - Do not add `spec-template` or `tasks-template` to `.specify/templates/overrides/`: an override hides the preset
+- `just tasks-checkpoints` (in `just lint`) checks each `specs/NNN-*/tasks.md` from 003 on for the preset's checkpoint tasks, found by their bold lead-ins (e.g. `**Local checks**:`); 001 and 002 predate the preset
 
 ## Voice
 
@@ -88,6 +89,7 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | Knip | unused files, exports, and dependencies in `ui/` | `ui/knip.jsonc` |
 | Semgrep CE | Rust, TypeScript, JavaScript, Dockerfile, workflows; fails on ERROR | `.semgrep/` (vendored rule packs), `.semgrepignore` |
 | `check-openapi-copies.sh` | `openapi/openapi.yaml` vs `specs/001-tasklists-tracer/contracts/openapi.yaml` (must be identical) | none |
+| `presets/traceable-delivery/scripts/check-tasks-checkpoints.sh` | `specs/NNN-*/tasks.md` from 003 on: the traceable-delivery checkpoint tasks (walking skeleton, tooling parity, security mapping, four per story, late-task count) | `presets/traceable-delivery/templates/tasks-template.md` |
 
 To change the API contract: edit `openapi/openapi.yaml`, copy it to the spec folder; `just lint` checks they match.
 

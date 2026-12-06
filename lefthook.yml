@@ -33,6 +33,10 @@ pre-commit:
       # Same command as CI gate 4: TLC on every formal/*.tla (fails on a model without a .cfg).
       glob: "formal/*.{tla,cfg}"
       run: just tlc
+    tasks-checkpoints:
+      # Checkpoint tasks of the traceable-delivery preset (presets/traceable-delivery/scripts/check-tasks-checkpoints.sh).
+      glob: "specs/*/tasks.md"
+      run: just tasks-checkpoints
     spec-kit-preset:
       # The installed copy in .specify/presets/ must match presets/ (ui/tests/repo/spec-kit-preset.test.ts).
       glob: "{presets/**,.specify/presets/**,.specify/templates/overrides/**}"
