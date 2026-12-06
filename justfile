@@ -239,17 +239,26 @@ test-repo:
     cargo test -p repository
 
 # CI gate 4: TLC on every formal/*.tla that has a .cfg of the same name (zero violations, deadlock checking on).
+# TLC runs on a copy in target/tlc/models/ (formal/ is not mounted). Output per model:
+# target/tlc/<name>.log. On a violation the run stops and -generateSpecTE writes
+# target/tlc/models/SpecTE.tla and SpecTE.cfg: the error trace as a spec that TLC re-runs.
+# The folder is world-writable because the container runs as uid 65532.
 tlc: tla-tools
     #!/usr/bin/env bash
     set -euo pipefail
     shopt -s nullglob
     models=(formal/*.tla)
     [[ ${#models[@]} -gt 0 ]] || { echo "no model in formal/" >&2; exit 1; }
+    rm -rf target/tlc
+    mkdir -p target/tlc/models
+    chmod 777 target/tlc/models
+    cp formal/*.tla formal/*.cfg target/tlc/models/
     for tla in "${models[@]}"; do
         name=$(basename "$tla" .tla)
         [[ -f "formal/$name.cfg" ]] || { echo "formal/$name.cfg is missing" >&2; exit 1; }
         echo "TLC: $name"
-        docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -config "/formal/$name.cfg" "/formal/$name.tla"
+        docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -generateSpecTE \
+            -config "/out/models/$name.cfg" "/out/models/$name.tla" 2>&1 | tee "target/tlc/$name.log"
     done
 
 [private]
