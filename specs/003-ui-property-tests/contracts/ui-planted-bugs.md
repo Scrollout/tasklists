@@ -34,7 +34,10 @@ just test-ui-planted
 Runs in the temporary worktree that the runner created and patched. `<module>` is ignored: the
 runner derives it from `crates/domain` paths only.
 
-1. Link `<main repo>/ui/node_modules` into `ui/node_modules` of the worktree.
+1. Copy `<main repo>/ui/node_modules` into `ui/node_modules` of the worktree with
+   `cp -a --reflink=auto`, unless it is already there. A symlink does not work: Vitest failed
+   with `Cannot find module '/@fs/…/@testing-library/svelte/src/vitest.js'` (tasks.md T006).
+   The copy takes about 4.3 s for 488 MB, once per worktree.
 2. Copy `<main repo>/ui/src/lib/generated/` and `<main repo>/ui/src/lib/paraglide/` into the
    worktree. Both are gitignored and come from `npm run generate`.
 3. Run `npx vitest run tests/<test file> --reporter=json --outputFile=<scratch>/result.json` in

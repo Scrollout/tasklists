@@ -135,11 +135,11 @@ code under `ui/`, `scripts/check-planted-bugs.sh`, `openapi/openapi.yaml`, and a
     each patch in a temporary worktree and runs the command once per patch: exit 0 = bug
     accepted (fail), 1 = rejected, other = could not run.
   - **Patches**: live in `ui/tests/planted/*.patch`.
-  - **Command**: the new `scripts/ui-planted-check.sh <test file>`. It links the main
-    `ui/node_modules` into the worktree, copies the gitignored generated folders
+  - **Command**: the new `scripts/ui-planted-check.sh <test file>`. It copies the main
+    `ui/node_modules` into the worktree (see Fallback), and the gitignored generated folders
     (`ui/src/lib/generated`, `ui/src/lib/paraglide`), and runs `npx vitest run` on that one file
     with the JSON reporter. Exit codes:
-    - 1 if at least one assertion failed
+    - 1 if at least one test failed (an assertion, or an error thrown inside a test)
     - 0 if all tests passed
     - 2 if no test ran or a file failed to load
   - **Message wording**: the runner's two messages "the proof of …" and "the proof check did not
@@ -151,10 +151,10 @@ code under `ui/`, `scripts/check-planted-bugs.sh`, `openapi/openapi.yaml`, and a
   - Patches stay outside `proofs/`: that folder triggers gate 10 through the `proofs` path filter
     (`.github/ci-paths.yml`).
   - `ui/**` falls under the `code` filter, so gates 2–3 run when a patch or its target changes.
-- **Fallback**: linking `node_modules` into a worktree is not yet verified with Vite and Vitest
-  module resolution; T005 and T006 check it. If resolution fails through the link: copy
-  `ui/node_modules` with `cp -a --reflink=auto`, or run Vitest from the main worktree with
-  `--root` pointing at the patched worktree's `ui/`.
+- **Fallback (taken)**: the first design linked `node_modules` into the worktree. T006 showed it
+  fails: Vitest could not load `/@fs/…/@testing-library/svelte/src/vitest.js` through the link.
+  The script copies `ui/node_modules` with `cp -a --reflink=auto` instead (about 4.3 s for
+  488 MB per worktree). Running Vitest from the main worktree with `--root` was not needed.
 - **Patch header**: `# <property id> · <test file> · 003 <FR>: <bug>`. The second field names
   the test file the runner passes to the command.
 - **Alternatives considered**:
