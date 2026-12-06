@@ -166,14 +166,18 @@ place end to end: seed, guard, shrinking, planted re-check in gates 2–3.
 **Independent Test**: `cd ui && npx vitest run tests/your-lists.property.test.ts` passes;
 `just test-ui-planted` reports PB-2 rejected
 
-- [ ] T018 [P] [US2] Add `aRememberedListArb` and `aStoredTextArb` to `ui/tests/arbitraries.ts`:
+- [x] T018 [P] [US2] Add `aRememberedListArb` and `aStoredTextArb` to `ui/tests/arbitraries.ts`:
   - stored text kinds: a valid array, an array mixing valid and invalid entries, non-array JSON, and non-JSON
   - include arrays longer than `MAX_REMEMBERED_LISTS`, and repeated IDs
 
   Add `memoryStorage()` and `storageFailingAt(n)` to `ui/tests/helpers.ts`. `storageFailingAt(n)` throws on its *n*-th call, as `throwingStorage` does (research R4, R11).
-- [ ] T019 [US2] Write `ui/tests/your-lists.property.test.ts` with UP-7, UP-8 and UP-10, per [data-model.md](data-model.md#properties), passing `memoryStorage()` or `storageFailingAt(n)` to `loadYourLists` and `rememberList` (spec US2 #1, #2, #4; FR-006).
-- [ ] T020 [US2] Add UP-9 to `ui/tests/your-lists.property.test.ts`: `fc.commands` with `fc.modelRun`, commands `Remember(list)` and `Load`, against the model in [data-model.md](data-model.md#models) (remembered lists) (spec US2 #3, FR-006).
-- [ ] T021 [US2] Create planted bug PB-2, `ui/tests/planted/up7-keeps-repeated-list.patch`: `parse` in `ui/src/lib/your-lists.ts` drops the `seen.has(entry.id)` check. Header: `# UP-7 · your-lists.property.test.ts · 003 FR-006: parse keeps a repeated list`. `just test-ui-planted` reports it rejected (FR-014).
+  Notes: Added `aRememberedListArb`, `aStoredEntriesArb` (entries tagged valid/invalid, IDs drawn from a shared pool of 1–5 so repeats occur, up to `MAX_REMEMBERED_LISTS * 2` entries with `size: 'max'`), `aStoredTextArb` (mixed array, non-array JSON, non-JSON text, or `null`), and `aRememberedListsArb` (for T020) to `ui/tests/arbitraries.ts`; `UUID` is now exported there so tests do not repeat it. `memoryStorage()` and `storageFailingAt(n, inner)` added to `ui/tests/helpers.ts`; `storageFailingAt` throws only on its n-th call. Deviation: `aStoredEntriesArb` is a tagged form of the stored array, so UP-8's expected result comes from the generator's tags, not from re-implementing `parse`.
+- [x] T019 [US2] Write `ui/tests/your-lists.property.test.ts` with UP-7, UP-8 and UP-10, per [data-model.md](data-model.md#properties), passing `memoryStorage()` or `storageFailingAt(n)` to `loadYourLists` and `rememberList` (spec US2 #1, #2, #4; FR-006).
+  Notes: `ui/tests/your-lists.property.test.ts`: `us2_01` (UP-7), `us2_02` (UP-8), `us2_04` (UP-10). Green on the current code. Red with PB-2 applied: `us2_01` failed, counterexample a stored array of two valid entries with the same ID `00000000-0000-1000-8000-000000000000`; `us2_02` failed on the same shape. Red-check of UP-10 (try/catch removed from `writable` for one run, then reverted): `us2_04` failed, counterexample `[null, {…}, 1970-01-01, 1]` (storage failing on its first call).
+- [x] T020 [US2] Add UP-9 to `ui/tests/your-lists.property.test.ts`: `fc.commands` with `fc.modelRun`, commands `Remember(list)` and `Load`, against the model in [data-model.md](data-model.md#models) (remembered lists) (spec US2 #3, FR-006).
+  Notes: `us2_03` (UP-9): `fc.commands` + `fc.modelRun`, commands `Remember(list)` (an already remembered list or a new one, any date) and `Load`, starting from `aRememberedListsArb`. First run crashed Vitest with a Node out-of-memory error: `fc.commands` with `size: 'max'` and no `maxCommands` generates unbounded sequences. Fixed with `maxCommands: MAX_REMEMBERED_LISTS * 2` (named `COMMANDS_MAX`). Green. Red-check (one run, reverted): `rememberList` appending instead of putting the list first → `us2_03` failed, counterexample `[[], Remember(…0000), Remember(…0001), Load]`. Deviation from data-model.md PB table: PB-2 is caught by UP-7 and UP-8, not by UP-9 (with PB-2 applied, `us2_03` passed), because `rememberList` itself never stores a repeated ID.
+- [x] T021 [US2] Create planted bug PB-2, `ui/tests/planted/up7-keeps-repeated-list.patch`: `parse` in `ui/src/lib/your-lists.ts` drops the `seen.has(entry.id)` check. Header: `# UP-7 · your-lists.property.test.ts · 003 FR-006: parse keeps a repeated list`. `just test-ui-planted` reports it rejected (FR-014).
+  Notes: PB-2 created with `git diff` after the edit, header prepended, file restored. `just test-ui-planted`: `up1-list-full-empty-message.patch: rejected (… us1_01 …)`, `up7-keeps-repeated-list.patch: rejected (… us2_01 …)`, wall 7.9 s. `property-tests.test.ts` (header check): 3 passed. US2 file: 4 tests, Vitest duration 2.3 s.
 
 **Checkpoint**: US2 done
 
@@ -187,22 +191,26 @@ with its last stored status, for every order of responses
 **Independent Test**: `cd ui && npx vitest run tests/ListPage.scheduler.test.ts` passes;
 `just test-ui-planted` reports PB-3 and PB-4 rejected
 
-- [ ] T022 [P] [US3] Add `aListArb` to `ui/tests/arbitraries.ts`: a valid `TaskList` with 0 to `MAX_TASKS` tasks at positions 1..n ([data-model.md](data-model.md#generators-uitestsarbitrariests)) (research R4).
-- [ ] T023 [US3] Write `ui/tests/ListPage.scheduler.test.ts` with UP-11, per [data-model.md](data-model.md#properties):
+- [x] T022 [P] [US3] Add `aListArb` to `ui/tests/arbitraries.ts`: a valid `TaskList` with 0 to `MAX_TASKS` tasks at positions 1..n ([data-model.md](data-model.md#generators-uitestsarbitrariests)) (research R4).
+  Notes: Added `aListArb` (valid `TaskList`: unique task IDs, `listId` = the list's ID, positions 1..n, title up to `LIST_TITLE_MAX_GRAPHEMES`; default array size keeps task counts small), plus `aLoadOutcomeArb` (ok with a list, 404 `list-not-found`, 400 `malformed-request`, 500–599, no response) for T023 and `aListActionsArb` for T024. The task-title generator is now exported as `aTaskTitleArb`.
+- [x] T023 [US3] Write `ui/tests/ListPage.scheduler.test.ts` with UP-11, per [data-model.md](data-model.md#properties):
   - generate 2–4 list IDs, each with an outcome: ok, 404 `list-not-found`, 400 `malformed-request`, 500, or no response
   - wrap each stubbed reply in `s.schedule(...)` and navigate through `page.params.listId` with `flushSync`
   - finish with `await s.waitIdle(act)`, where `act` runs the step and then `flushSync()`
   - assert the page shows the outcome of the last ID
 
   Spec US3 #1–2, FR-007, research R7.
-- [ ] T024 [US3] Add UP-12 to `ui/tests/ListPage.scheduler.test.ts`:
+  Notes: `ui/tests/ListPage.scheduler.test.ts` `us3_01` (UP-11, covers US3 #1 and #2): 2–4 loads with unique IDs, each with an outcome and an `arrivesEarly` flag (release one reply before the next navigation). Two design facts found by running it: (1) a rejected promise built before the scheduler released it raised unhandled `TypeError: Failed to fetch` errors, so each reply is now built after release (`s.schedule(Promise.resolve(id)).then(() => responseFor(outcome))`); (2) `act` yields one macrotask (`setTimeout(0)`, as the existing `ListPage.test.ts` does) and then calls `flushSync()`, so the response-body reads settle; a yield, not a timed wait. Green, 0.6 s. Red with PB-3: failed after 6 runs, shrunk 77 times to two loads, `malformed-request` (opened first) and `500` (opened last), with the reply of the first released last: the page showed "List not found" instead of the failure notice.
+- [x] T024 [US3] Add UP-12 to `ui/tests/ListPage.scheduler.test.ts`:
   - an in-memory fake server inside the test stores tasks and advances versions
   - it answers a stale version with `412 task-changed` plus `currentTask`, and appends added tasks
   - generate status clicks on tasks and task additions; deliver replies through the scheduler
-  - assert each stored task shows once, ordered by `position`, with the server's last stored status
+  - assert each stored task shows once, ordered by `position`, with the last status the server sent to the page
 
   Spec US3 #3, FR-007, research R7.
-- [ ] T025 [US3] Create planted bugs PB-3, `ui/tests/planted/up11-shows-stale-load.patch` (the list page drops `if (thisLoad !== latestLoad) return;`), and PB-4, `ui/tests/planted/up12-duplicates-changed-task.patch` (`replaceTask` appends instead of replacing). Both patch `ui/src/routes/lists/[listId]/+page.svelte`; headers per [data-model.md](data-model.md#planted-bugs-uitestsplanted). `just test-ui-planted` reports both rejected (FR-014).
+  Notes: `us3_03` (UP-12) with an in-memory `FakeListServer` (stores status changes on the current version, else `412 task-changed` with `currentTask`; appends added tasks; numbers its own task IDs `ffffffff-ffff-ffff-bfff-…`). Actions: checkbox clicks, task additions (`fireEvent.input` + `fireEvent.submit`), another user's change on the server, and early replies. Oracle correction (first run): with only another user's change, the page kept the old status, which is correct (the page does not poll; 001 FR-018 shows the change on the page's next request for that task). The expected status is therefore the status the server last sent to the page (`sentStatus`), and the test is named `us3_03 … with the last status the page received`. Green, 1.6 s. Red with PB-4: failed (assertion plus Svelte `each_key_duplicate` errors), shrunk 54 times to one task and one click.
+- [x] T025 [US3] Create planted bugs PB-3, `ui/tests/planted/up11-shows-stale-load.patch` (the list page drops `if (thisLoad !== latestLoad) return;`), and PB-4, `ui/tests/planted/up12-duplicates-changed-task.patch` (`replaceTask` appends instead of replacing). Both patch `ui/src/routes/lists/[listId]/+page.svelte`; headers per [data-model.md](data-model.md#planted-bugs-uitestsplanted). `just test-ui-planted` reports both rejected (FR-014).
+  Notes: PB-3 and PB-4 created (`git diff`, header prepended, file restored). `just test-ui-planted`: PB-1, PB-2, PB-3, PB-4 all rejected, wall 11.7 s.
 
 **Checkpoint**: US3 done
 
@@ -216,19 +224,23 @@ sequence
 **Independent Test**: `cd ui && npx vitest run tests/TitleForm.model.test.ts tests/TaskItem.model.test.ts`
 passes; `just test-ui-planted` reports PB-5 and PB-6 rejected
 
-- [ ] T026 [P] [US4] Add `aTitleTextArb` to `ui/tests/arbitraries.ts`: field text that includes blank text and the grapheme edge cases of `ui/tests/builders.ts` (research R4).
-- [ ] T027 [US4] Write `ui/tests/TitleForm.model.test.ts` with UP-13 (spec US4 #1–3, FR-008):
+- [x] T026 [P] [US4] Add `aTitleTextArb` to `ui/tests/arbitraries.ts`: field text that includes blank text and the grapheme edge cases of `ui/tests/builders.ts` (research R4).
+  Notes: Added `aTitleTextArb` (valid task titles, the blank title of `builders.ts`, each grapheme edge case of `builders.ts`, and any string). Also moved the inline data generators of T019–T024 into `ui/tests/arbitraries.ts` (Principle IX): `anInstantArb`, `aListLoadsArb`, and, for T027–T028, `aFormOutcomeArb` and `aTaskOutcomeArb`. The command generators (`fc.commands`) stay in the test files, because they build the test's command classes.
+- [x] T027 [US4] Write `ui/tests/TitleForm.model.test.ts` with UP-13 (spec US4 #1–3, FR-008):
   - render `TitleForm` with a `send` stub that records `(title, key)` and returns promises the test settles
   - use `fc.commands` + `fc.asyncModelRun` with commands `Type(t)`, `Submit` and `Settle(saved | rejected | failed | lost)`
   - check the model in [data-model.md](data-model.md#models) after every step, using its fields `TitleForm.text`, `TitleForm.inFlight`, `TitleForm.failedText` and `TitleForm.lastKey`
   - change input values with `fireEvent` (research R8)
-- [ ] T028 [US4] Write `ui/tests/TaskItem.model.test.ts` with UP-14 (spec US4 #4–7, FR-008):
+  Notes: `ui/tests/TitleForm.model.test.ts` `us4_01` (UP-13): `fc.commands` (max 20) + `fc.asyncModelRun`; commands `Type(t)`, `Submit`, `Settle(saved | rejected | failed | lost)`; checks after every step: field = `text`, button disabled exactly while a save is in flight, at most one open save, the key rule on each send, `onSuccess` once per saved reply. Deviation: `Submit` is also generated while a save is in flight (data-model.md enables it only when `inFlight` is null); it must then send nothing, which tests "at most one save in flight" directly. Green, 0.3 s. Red with PB-5: shrunk to `[Submit, Settle(rejected), Submit]` (second key differs). Extra red-check (one run, reverted): clearing the field on success whatever was typed → shrunk to `[Submit, Type("   "), Settle(saved)]`.
+- [x] T028 [US4] Write `ui/tests/TaskItem.model.test.ts` with UP-14 (spec US4 #4–7, FR-008):
   - render `TaskItem` behind `stubFetch` with deferred replies, calling `rerender` on `onChanged`
   - use commands `Click`, `Retry` and `Settle(stored | not-found | changed + current | changed, no current | failed)`
   - check the model in [data-model.md](data-model.md#models) after every step, using its fields `TaskItem.stored`, `TaskItem.pending`, `TaskItem.retry` and `TaskItem.notice`
 
   If `rerender` cannot feed `onChanged` back: add a harness component under `ui/tests/` and note why (research R8).
-- [ ] T029 [US4] Create planted bugs PB-5, `ui/tests/planted/up13-new-key-after-failure.patch` (`Submission.keyFor` in `ui/src/lib/submission.ts` returns a new key on every call), and PB-6, `ui/tests/planted/up14-retry-after-not-found.patch` (`TaskItem` in `ui/src/lib/components/TaskItem.svelte` offers a retry after `task-not-found`). Headers per [data-model.md](data-model.md#planted-bugs-uitestsplanted). `just test-ui-planted` reports both rejected (FR-014).
+  Notes: `ui/tests/TaskItem.model.test.ts` `us4_04` (UP-14): `rerender` on `onChanged` works (same pattern as `TaskItem.test.ts`); no harness component needed. `stubFetch` with deferred replies reads status, `If-Match` and `Idempotency-Key` from each request. Commands `Click`, `Retry`, `Settle(stored | not-found | changed + current | changed, no current | failed (503 or no response))`; checks after every step: checkbox = `stored.status`, rendered task version = `stored.version`, "try again" shown exactly when `retry` is set, notice text, at most one open request; key rule on each send. Deviations: (1) the model also clears `retry` and the notice when a change is sent, as `TaskItem.send` does (data-model.md does not say); (2) `Click` is also generated during a save and must send nothing. Green, 0.5 s. Red with PB-6: shrunk to `[task, Click, Settle(not-found)]` ("try again" shown). Extra red-check (one run, reverted): removing `event.preventDefault()` (optimistic checkbox) → shrunk to `[task, Click]`.
+- [x] T029 [US4] Create planted bugs PB-5, `ui/tests/planted/up13-new-key-after-failure.patch` (`Submission.keyFor` in `ui/src/lib/submission.ts` returns a new key on every call), and PB-6, `ui/tests/planted/up14-retry-after-not-found.patch` (`TaskItem` in `ui/src/lib/components/TaskItem.svelte` offers a retry after `task-not-found`). Headers per [data-model.md](data-model.md#planted-bugs-uitestsplanted). `just test-ui-planted` reports both rejected (FR-014).
+  Notes: PB-5 and PB-6 created (`git diff`, header prepended, file restored). `just test-ui-planted`: all 6 patches rejected (PB-1 `us1_01`, PB-2 `us2_01`, PB-3 `us3_01`, PB-4 `us3_03`, PB-5 `us4_01`, PB-6 `us4_04`), wall 16.5 s.
 
 **Checkpoint**: US4 done. Every property has a planted bug: 6 patches, all rejected.
 
@@ -238,19 +250,26 @@ passes; `just test-ui-planted` reports PB-5 and PB-6 rejected
 
 **Purpose**: Time budgets, docs, the scenario map, and full validation
 
-- [ ] T030 Measure SC-004 on a clean checkout. Record the numbers in this task's notes:
+- [x] T030 Measure SC-004 on a clean checkout. Record the numbers in this task's notes:
   - `cd ui && npx vitest run` must take ≤ 19.2 s (Vitest duration)
   - `just test-ui-planted` must take ≤ 30 s (wall time)
   - If a limit is broken: lower the run count of the slowest property with a named constant and a comment citing the measurement (research R3, R10).
-- [ ] T031 [P] Update `AGENTS.md` CI section:
+  Notes: Measured on the working tree (not a fresh clone; same files). `cd ui && npx vitest run`: 16 files, 116 tests, Vitest duration 7.92 s and 7.56 s (wall 9.7 s, 9.0 s); inside `just test` 6.99 s. Limit 19.2 s: met. `just test-ui-planted` with 6 patches: wall 16.5 s, 17.9 s (11.7 s with 4 patches). Limit 30 s: met. No run count lowered; every property keeps the default 100 runs.
+- [x] T031 [P] Update `AGENTS.md` CI section:
   - Gates 2–3 also run `just test-ui-planted`, which re-checks `ui/tests/planted/*.patch` through `scripts/check-planted-bugs.sh` and `scripts/ui-planted-check.sh`.
   - If a property fails: replay it locally with the reported `seed` and `path` plus `endOnFailure: true`; never commit a replay.
   - If a code change stops a planted patch from applying: regenerate the patch.
-- [ ] T032 Run `just lint`: gate 1 passes, including ShellCheck on `scripts/ui-planted-check.sh`, Knip, Trivy and the repo checks (FR-013).
-- [ ] T033 Run `just test`: gates 2–3 pass, ending with `just test-ui-planted` reporting PB-1 to PB-6 rejected (SC-002).
-- [ ] T034 Run `cd ui && npx vitest run` twice and compare the reports: same tests, same results (SC-003, US1 #8).
-- [ ] T035 Run `just build && just e2e`: the feature 001 end-to-end suite passes unchanged (SC-005).
-- [ ] T036 Add a "Scenario map" section to `specs/003-ui-property-tests/quickstart.md` mapping every acceptance scenario (US1 #1–13, US2 #1–4, US3 #1–3, US4 #1–7) to its test name and file (Principle III). Map US1 #2 to UP-2 (message) and to the 001 example tests "shows "saving failed" on a network failure and keeps the text" in `ui/tests/AddTaskForm.test.ts` and `ui/tests/CreateListForm.test.ts` (text kept, submit again). Map US2 #4 to UP-10 and the three 001 denied-storage tests named under UP-10 in data-model.md. Then run every step of `quickstart.md`.
+  Notes: Three lines added to the `AGENTS.md` CI section, after the gate 10 line: gates 2–3 end with `just test-ui-planted`; replay with `seed`, `path` and `endOnFailure: true`, never commit a replay; regenerate a patch that stops applying.
+- [x] T032 Run `just lint`: gate 1 passes, including ShellCheck on `scripts/ui-planted-check.sh`, Knip, Trivy and the repo checks (FR-013).
+  Notes: First run failed: ESLint `no-magic-numbers` on `.at(-2)` in `ListPage.scheduler.test.ts` (replaced with a path regex). Then Knip: unused export `aTaskTitleArb` (made module-internal; `aLoadOutcomeArb` too). Final `just lint`: exit 0, wall 53.6 s; repo checks 11 files, 45 tests; Semgrep, ShellCheck, Trivy (vulnerabilities and licenses), Knip, `svelte-check` (0 errors, 0 warnings), gitleaks all pass. Knip still prints the hint "lefthook → Remove from ignoreDependencies"; `ui/knip.jsonc` is unchanged from HEAD and the hint does not fail the gate.
+- [x] T033 Run `just test`: gates 2–3 pass, ending with `just test-ui-planted` reporting PB-1 to PB-6 rejected (SC-002).
+  Notes: `just test`: exit 0, wall 173.4 s. Rust tests pass; line coverage 99.21% (domain), 98.75% (features), 95.15% (workspace); cargo mutants 85 mutants, 57 caught, 28 unviable, score 100%; UI 16 files, 116 tests, 6.99 s; `just test-ui-planted`: PB-1 to PB-6 all rejected.
+- [x] T034 Run `cd ui && npx vitest run` twice and compare the reports: same tests, same results (SC-003, US1 #8).
+  Notes: Two runs with `--reporter=json`, sorted list of file :: test :: status compared with `diff`: identical, 116 tests, 116 passed, 0 failed in both.
+- [x] T035 Run `just build && just e2e`: the feature 001 end-to-end suite passes unchanged (SC-005).
+  Notes: `just build` (wall 89.1 s) then `just e2e` (wall 28.7 s): exit 0, 37 passed, 9 skipped. The 9 skipped are `pseudo-locale.spec.ts`, skipped by design outside `just e2e-pseudo` (`test.skip(!isPseudoLocaleRun, …)`). No file under `ui/e2e/` changed.
+- [x] T036 Add a "Scenario map" section to `specs/003-ui-property-tests/quickstart.md` mapping every acceptance scenario (US1 #1–13, US2 #1–4, US3 #1–3, US4 #1–7) to its test name and file (Principle III). Map US1 #2 to UP-2 (message) and to the 001 example tests "shows "saving failed" on a network failure and keeps the text" in `ui/tests/AddTaskForm.test.ts` and `ui/tests/CreateListForm.test.ts` (text kept, submit again). Map US2 #4 to UP-10 and the three 001 denied-storage tests named under UP-10 in data-model.md. Then run every step of `quickstart.md`.
+  Notes: "Scenario map" added at the end of `quickstart.md`: 23 rows covering US1 #1–13, US2 #1–4, US3 #1–3, US4 #1–7, with US1 #2 → UP-2 plus the two 001 tests and US2 #4 → UP-10 plus the three 001 FR-029 tests. Quickstart steps run: 1 (T034), 2 (PB-1 applied, two runs print the same `seed: 20261206`, the same `path` and the same counterexample with slug `list-full`, then reverted), 3 (all US2–US4 files green), 4, 5 (T032, T033; `grep -r fast-check ui/src` finds nothing), 6 (T035). Step 4 finding: removing only the uniqueness assertion of UP-7 still gives `rejected`, because `us2_02` (UP-8) also catches PB-2; with both UP-7 uniqueness and the UP-8 assertion removed the runner prints `ACCEPTED — the check of UP-7 (your-lists.property.test.ts) no longer rejects this bug` and exits 1. Step 4's example text was not changed (only the Scenario map may be edited); open decision for the user. The new table is not Prettier-formatted; spec Markdown is outside the Prettier check (HEAD's `quickstart.md` also fails `prettier --check`).
 
 ---
 

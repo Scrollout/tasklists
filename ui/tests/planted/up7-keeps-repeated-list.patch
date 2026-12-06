@@ -1,0 +1,14 @@
+# UP-7 · your-lists.property.test.ts · 003 FR-006: parse keeps a repeated list
+diff --git a/ui/src/lib/your-lists.ts b/ui/src/lib/your-lists.ts
+index 74fd3d1..cebc6df 100644
+--- a/ui/src/lib/your-lists.ts
++++ b/ui/src/lib/your-lists.ts
+@@ -69,7 +69,7 @@ function parse(text: string | null): RememberedList[] | null {
+   const seen = new Set<string>();
+   const entries: RememberedList[] = [];
+   for (const entry of value) {
+-    if (!isRememberedList(entry) || seen.has(entry.id)) continue;
++    if (!isRememberedList(entry)) continue;
+     seen.add(entry.id);
+     entries.push(entry);
+     if (entries.length === MAX_REMEMBERED_LISTS) break;

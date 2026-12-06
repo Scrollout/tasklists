@@ -2,9 +2,15 @@
 // Shapes and bounds come from the generated API types, limits, and problem types; never literals.
 import fc from 'fast-check';
 import type { components } from '../src/lib/generated/api';
-import { MAX_TASKS, TASK_TITLE_MAX_GRAPHEMES } from '../src/lib/generated/limits';
+import {
+  LIST_TITLE_MAX_GRAPHEMES,
+  MAX_TASKS,
+  TASK_TITLE_MAX_GRAPHEMES,
+} from '../src/lib/generated/limits';
 import { PROBLEM_SLUGS, PROBLEM_TYPE_BASE } from '../src/lib/generated/problems';
 import { HTTP_STATUS } from '../src/lib/problems';
+import { MAX_REMEMBERED_LISTS, type RememberedList } from '../src/lib/your-lists';
+import { aBlankTitle, graphemeEdgeCases } from './builders';
 
 /** The one seed of every generated-input run (constitution Principle III; research R2). */
 export const PROPERTY_SEED = 20_261_206;
@@ -18,8 +24,8 @@ type TaskStatus = Task['status'];
 const TASK_STATUSES: readonly TaskStatus[] = ['open', 'done'];
 const FIELD_ERROR_CODES = ['required', 'too-long', 'invalid-character'] as const;
 
-/** A title the API accepts: 1 to the limit of graphemes, not blank after trimming. */
-const aTitleArb = fc
+/** A task title the API accepts: 1 to the limit of graphemes, not blank after trimming. */
+const aTaskTitleArb = fc
   .string({ unit: 'grapheme', minLength: 1, maxLength: TASK_TITLE_MAX_GRAPHEMES })
   .filter((title) => title.trim().length > 0);
 
@@ -30,7 +36,7 @@ const aPositiveIntegerArb = fc.integer({ min: 1 });
 export const aTaskArb: fc.Arbitrary<Task> = fc.record({
   id: fc.uuid(),
   listId: fc.uuid(),
-  title: aTitleArb,
+  title: aTaskTitleArb,
   position: fc.integer({ min: 1, max: MAX_TASKS }),
   status: fc.constantFrom(...TASK_STATUSES),
   version: aPositiveIntegerArb,
@@ -46,7 +52,7 @@ const aNotPositiveIntegerArb: fc.Arbitrary<unknown> = fc.oneof(
 );
 
 /** UUID text, the shape of `Task.id` and `Task.listId` (research R6). */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const TASK_FIELDS = ['id', 'listId', 'title', 'position', 'status', 'version'] as const;
 type TaskField = (typeof TASK_FIELDS)[number];
@@ -239,3 +245,224 @@ export function responseOf(failed: FailedResponse): Response {
       return new Response(null, { status: failed.status });
   }
 }
+
+// --- Remembered lists (spec 003 US2; `ui/src/lib/your-lists.ts`) ---
+
+/** Stored entries go up to this many times the limit, so arrays longer than the limit occur. */
+export const LIMIT_OVERSHOOT_FACTOR = 2;
+const STORED_ENTRIES_MAX = MAX_REMEMBERED_LISTS * LIMIT_OVERSHOOT_FACTOR;
+/** IDs shared across one stored array, so repeated lists occur. */
+const SHARED_IDS_MAX = 5;
+
+/** Any valid instant, e.g. when a list was last used. */
+export const anInstantArb: fc.Arbitrary<Date> = fc.date({ noInvalidDate: true });
+
+/** An instant as `your-lists.ts` stores it: ISO 8601 text that `Date.parse` reads. */
+const aLastUsedAtArb = anInstantArb.map((date) => date.toISOString());
+
+/** A list title as stored: any non-empty text (titles come from the API). */
+const aStoredTitleArb = fc.string({ minLength: 1 });
+
+/** A valid remembered list, with its ID drawn from `idArb`. */
+function rememberedListWith(idArb: fc.Arbitrary<string>): fc.Arbitrary<RememberedList> {
+  return fc.record({ id: idArb, title: aStoredTitleArb, lastUsedAt: aLastUsedAtArb });
+}
+
+/** A valid remembered list (`RememberedList`). */
+export const aRememberedListArb: fc.Arbitrary<RememberedList> = rememberedListWith(fc.uuid());
+
+/** A stored entry that is not a valid remembered list: one field missing or broken, or no object. */
+function invalidEntryWith(idArb: fc.Arbitrary<string>): fc.Arbitrary<unknown> {
+  const valid = rememberedListWith(idArb);
+  const fields = ['id', 'title', 'lastUsedAt'] as const;
+  return fc.oneof(
+    fc
+      .tuple(valid, fc.constantFrom(...fields))
+      .map(([entry, field]) =>
+        Object.fromEntries(Object.entries(entry).filter(([key]) => key !== field)),
+      ),
+    fc
+      .tuple(
+        valid,
+        fc.string().filter((text) => !UUID.test(text)),
+      )
+      .map(([entry, id]) => ({ ...entry, id })),
+    valid.map((entry) => ({ ...entry, title: '' })),
+    fc
+      .tuple(
+        valid,
+        fc.string().filter((text) => Number.isNaN(Date.parse(text))),
+      )
+      .map(([entry, lastUsedAt]) => ({ ...entry, lastUsedAt })),
+    fc.oneof(fc.integer(), fc.string(), fc.constant(null), fc.array(fc.jsonValue())),
+  );
+}
+
+/** One stored entry, tagged with whether `your-lists.ts` must accept it. */
+export interface StoredEntry {
+  entry: unknown;
+  valid: boolean;
+}
+
+/** A stored array mixing valid and invalid entries; IDs repeat, and it can exceed the limit. */
+export const aStoredEntriesArb: fc.Arbitrary<StoredEntry[]> = fc
+  .array(fc.uuid(), { minLength: 1, maxLength: SHARED_IDS_MAX })
+  .chain((shared) => {
+    const idArb = fc.oneof(fc.constantFrom(...shared), fc.uuid());
+    return fc.array(
+      fc.oneof(
+        rememberedListWith(idArb).map((entry) => ({ entry, valid: true })),
+        invalidEntryWith(idArb).map((entry) => ({ entry, valid: false })),
+      ),
+      { maxLength: STORED_ENTRIES_MAX, size: 'max' },
+    );
+  });
+
+/** Any stored text: a valid or mixed array, JSON that is no array, text that is no JSON, or none. */
+export const aStoredTextArb: fc.Arbitrary<string | null> = fc.oneof(
+  aStoredEntriesArb.map((entries) => JSON.stringify(entries.map(({ entry }) => entry))),
+  fc
+    .jsonValue()
+    .filter((value) => !Array.isArray(value))
+    .map((value) => JSON.stringify(value)),
+  fc.string().filter((text) => {
+    try {
+      JSON.parse(text);
+      return false;
+    } catch {
+      return true;
+    }
+  }),
+  fc.constant(null),
+);
+
+/** Valid remembered lists as `rememberList` stores them: at most the limit, each ID once. */
+export const aRememberedListsArb: fc.Arbitrary<RememberedList[]> = fc.uniqueArray(
+  aRememberedListArb,
+  { selector: (list) => list.id, maxLength: MAX_REMEMBERED_LISTS, size: 'max' },
+);
+
+// --- Lists and loads (spec 003 US3) ---
+
+type TaskList = components['schemas']['TaskList'];
+
+/** A list title the API accepts: 1 to the list limit of graphemes, not blank after trimming. */
+const aListTitleArb = fc
+  .string({ unit: 'grapheme', minLength: 1, maxLength: LIST_TITLE_MAX_GRAPHEMES })
+  .filter((title) => title.trim().length > 0);
+
+/** A valid `TaskList`: 0 to `MAX_TASKS` tasks of that list at positions 1..n, each ID once. */
+export const aListArb: fc.Arbitrary<TaskList> = fc
+  .record({
+    id: fc.uuid(),
+    title: aListTitleArb,
+    createdAt: aLastUsedAtArb,
+    tasks: fc.uniqueArray(aTaskArb, { selector: (task) => task.id, maxLength: MAX_TASKS }),
+  })
+  .map((list) => ({
+    ...list,
+    tasks: list.tasks.map((task, index) => ({ ...task, listId: list.id, position: index + 1 })),
+  }));
+
+/** How the API answers one load of a list page (001 FR-009, FR-012, FR-014). */
+export type LoadOutcome =
+  | { kind: 'ok'; list: TaskList }
+  | { kind: 'not-found' }
+  | { kind: 'malformed' }
+  | { kind: 'failed'; status: number }
+  | { kind: 'network' };
+
+/** Status of a server or proxy failure. */
+const aServerErrorStatusArb = fc.integer({
+  min: HTTP_STATUS.internalServerError,
+  max: LAST_ERROR_STATUS,
+});
+
+const aLoadOutcomeArb: fc.Arbitrary<LoadOutcome> = fc.oneof(
+  aListArb.map((list) => ({ kind: 'ok' as const, list })),
+  fc.constant({ kind: 'not-found' as const }),
+  fc.constant({ kind: 'malformed' as const }),
+  aServerErrorStatusArb.map((status) => ({ kind: 'failed' as const, status })),
+  fc.constant({ kind: 'network' as const }),
+);
+
+/** Loads of different lists the user opens one after another (spec 003 US3 #1–2). */
+const LOADS_MIN = 2;
+const LOADS_MAX = 4;
+
+/** One opened list: its ID, how the API answers, and whether the answer comes before the next. */
+export interface ListLoad {
+  id: string;
+  outcome: LoadOutcome;
+  arrivesEarly: boolean;
+}
+
+/** Lists the user opens one after another, each ID once. */
+export const aListLoadsArb: fc.Arbitrary<ListLoad[]> = fc.uniqueArray(
+  fc.record({ id: fc.uuid(), outcome: aLoadOutcomeArb, arrivesEarly: fc.boolean() }),
+  { selector: (load) => load.id, minLength: LOADS_MIN, maxLength: LOADS_MAX },
+);
+
+/** Actions on a loaded list page while replies are in flight (spec 003 US3 #3). */
+export type ListAction =
+  | { kind: 'toggle'; index: number }
+  | { kind: 'other-user-toggle'; index: number }
+  | { kind: 'add'; title: string }
+  | { kind: 'release' };
+
+/** Actions per generated sequence: enough for a few overlapping changes and additions. */
+const LIST_ACTIONS_MAX = 12;
+
+/** Clicks on a task's checkbox, another user's change of a task, task additions, and replies. */
+export const aListActionsArb: fc.Arbitrary<ListAction[]> = fc.array(
+  fc.oneof(
+    fc.nat().map((index) => ({ kind: 'toggle' as const, index })),
+    fc.nat().map((index) => ({ kind: 'other-user-toggle' as const, index })),
+    aTaskTitleArb.map((title) => ({ kind: 'add' as const, title })),
+    fc.constant({ kind: 'release' as const }),
+  ),
+  { minLength: 1, maxLength: LIST_ACTIONS_MAX },
+);
+
+// --- Form text (spec 003 US4) ---
+
+/** Text a user types in a title field: valid titles, blank text, and grapheme edge cases. */
+export const aTitleTextArb: fc.Arbitrary<string> = fc.oneof(
+  aTaskTitleArb,
+  fc.constant(aBlankTitle()),
+  fc.constantFrom(...graphemeEdgeCases()),
+  fc.string(),
+);
+
+/** How the API answers one save of a title form (spec 003 US4 #1–3; research R8). */
+export type FormOutcome = 'saved' | 'rejected' | 'failed' | 'lost';
+
+export const aFormOutcomeArb: fc.Arbitrary<FormOutcome> = fc.constantFrom(
+  'saved',
+  'rejected',
+  'failed',
+  'lost',
+);
+
+/** Versions another user's changes can add before this page's request arrives. */
+const OTHER_USER_CHANGES_MAX = 3;
+
+/** How the API answers one status change of a task (spec 003 US4 #4–7; research R8). */
+export type TaskOutcome =
+  | { kind: 'stored' }
+  | { kind: 'not-found' }
+  | { kind: 'changed'; status: 'open' | 'done'; versionsAhead: number }
+  | { kind: 'changed-no-current' }
+  | { kind: 'failed'; lost: boolean };
+
+export const aTaskOutcomeArb: fc.Arbitrary<TaskOutcome> = fc.oneof(
+  fc.constant({ kind: 'stored' as const }),
+  fc.constant({ kind: 'not-found' as const }),
+  fc.record({
+    kind: fc.constant('changed' as const),
+    status: fc.constantFrom('open' as const, 'done' as const),
+    versionsAhead: fc.integer({ min: 1, max: OTHER_USER_CHANGES_MAX }),
+  }),
+  fc.constant({ kind: 'changed-no-current' as const }),
+  fc.boolean().map((lost) => ({ kind: 'failed' as const, lost })),
+);

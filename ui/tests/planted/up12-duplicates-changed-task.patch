@@ -1,0 +1,14 @@
+# UP-12 · ListPage.scheduler.test.ts · 003 FR-007: replaceTask appends the changed task
+diff --git a/ui/src/routes/lists/[listId]/+page.svelte b/ui/src/routes/lists/[listId]/+page.svelte
+index 2a66700..751510f 100644
+--- a/ui/src/routes/lists/[listId]/+page.svelte
++++ b/ui/src/routes/lists/[listId]/+page.svelte
+@@ -43,7 +43,7 @@
+ 
+   /** Shows the stored task in place: same position, new status and version (FR-017, FR-020). */
+   function replaceTask(changed: Task) {
+-    tasks = tasks.map((task) => (task.id === changed.id ? changed : task));
++    tasks = [...tasks, changed];
+   }
+ 
+   // Reload when only the list ID changes (client-side navigation between two lists).

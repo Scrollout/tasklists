@@ -1,0 +1,18 @@
+# UP-13 · TitleForm.model.test.ts · 003 FR-008: Submission.keyFor returns a new key on every call
+diff --git a/ui/src/lib/submission.ts b/ui/src/lib/submission.ts
+index 6831d0a..f4c54e2 100644
+--- a/ui/src/lib/submission.ts
++++ b/ui/src/lib/submission.ts
+@@ -34,10 +34,8 @@ export class Submission {
+   }
+ 
+   keyFor(text: string): string {
+-    if (this.#key === null || this.#text !== text) {
+-      this.#key = this.#newKey();
+-      this.#text = text;
+-    }
++    this.#key = this.#newKey();
++    this.#text = text;
+     return this.#key;
+   }
+ 

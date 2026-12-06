@@ -23,7 +23,7 @@ Each property is one `fc.assert` with the fixed seed (research R2), named after 
 | UP-9 | Model: any sequence of `Remember(list)` and `Load` matches the remembered-lists model | US2 #3, FR-006 | `your-lists.property.test.ts` |
 | UP-10 | Storage that throws on its *n*-th call, for any *n* → `loadYourLists` and `rememberList` never throw | US2 #4, FR-006 | `your-lists.property.test.ts` |
 | UP-11 | List page: loads of 2–4 list IDs with any outcomes, replies in any order → page shows the outcome of the last load | US3 #1–2, FR-007 | `ListPage.scheduler.test.ts` |
-| UP-12 | List page: status changes and additions, replies in any order → each stored task once, by `position`, last stored status | US3 #3, FR-007 | `ListPage.scheduler.test.ts` |
+| UP-12 | List page: status changes and additions, replies in any order → each stored task once, by `position`, with the last status the server sent to the page | US3 #3, FR-007 | `ListPage.scheduler.test.ts` |
 | UP-13 | Model: any sequence on `TitleForm` matches the form model | US4 #1–3, FR-008 | `TitleForm.model.test.ts` |
 | UP-14 | Model: any sequence on `TaskItem` matches the task-status model | US4 #4–7, FR-008 | `TaskItem.model.test.ts` |
 
@@ -68,8 +68,9 @@ calling the `m.*` functions with:
   - `lastKey`: the key sent last
 - Commands:
   - `Type(t)`: `text = t`
-  - `Submit`: enabled only if `inFlight` is null. The key is the same as `lastKey` if
-    `failedText === text`, otherwise new. Then `inFlight = text`.
+  - `Submit`: generated at any time. While `inFlight` is set it must send nothing (the button
+    is disabled). Otherwise the key is the same as `lastKey` if `failedText === text`, else
+    new; then `inFlight = text`.
   - `Settle(saved)`: `failedText = null`. If the field still holds the sent text, it is cleared;
     otherwise the typed text stays.
   - `Settle(rejected | failed | lost)`: `failedText = inFlight`.
@@ -85,9 +86,11 @@ calling the `m.*` functions with:
   - `retry`: the change offered for retry, or null
   - `notice`: none, saving failed, changed by another user, or reload
 - Commands:
-  - `Click`: only if `pending` is null; sends `{ opposite of stored status, stored version }`
+  - `Click`: generated at any time. While `pending` is set it must send nothing. Otherwise it
+    sends `{ opposite of stored status, stored version }`
   - `Retry`: only if `retry` is set and `pending` is null; resends the same change with the same
     key
+  - Every send clears `retry` and `notice`, as `TaskItem.send` does
   - `Settle(stored)`: stores the change, `retry = null`
   - `Settle(changed + current)`: `stored` becomes the current task, notice = changed by another
     user
@@ -118,7 +121,7 @@ One planted bug for each property test file (FR-014); at least 4 are required in
 | ID | Patch | Bug | Caught by |
 |----|-------|-----|-----------|
 | PB-1 | `up1-list-full-empty-message.patch` | `writeFailureMessage` returns `''` for `list-full` | UP-1 |
-| PB-2 | `up7-keeps-repeated-list.patch` | `parse` drops the `seen.has(entry.id)` check | UP-7, UP-9 |
+| PB-2 | `up7-keeps-repeated-list.patch` | `parse` drops the `seen.has(entry.id)` check | UP-7, UP-8 (UP-9 cannot: `rememberList` never stores a repeated ID) |
 | PB-3 | `up11-shows-stale-load.patch` | the list page drops `if (thisLoad !== latestLoad) return;` | UP-11 |
 | PB-4 | `up12-duplicates-changed-task.patch` | `replaceTask` appends the changed task instead of replacing it | UP-12 |
 | PB-5 | `up13-new-key-after-failure.patch` | `Submission.keyFor` returns a new key on every call | UP-13 |

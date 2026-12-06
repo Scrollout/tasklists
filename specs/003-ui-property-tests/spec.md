@@ -121,8 +121,8 @@ the test fails and names the shortest stored value that shows it.
 ### User Story 3 - Late responses never show the wrong list or lose a task (Priority: P3)
 
 The maintainer relies on tests that deliver responses in every generated order: the list page
-shows the list the user asked for last, and each task appears once, in stored order, with its
-last stored status.
+shows the list the user asked for last, and each task appears once, in stored order, with the
+last status System returned to the page.
 
 **Why this priority**: The list page drops stale loads, and tasks change while other saves are
 in flight. Today's tests deliver responses in one order only, so a fault that needs a late
@@ -141,7 +141,9 @@ check → the test fails and names the shortest order of responses that shows th
    (001 FR-009, FR-012, FR-014)
 3. **Given** a list page with tasks, **When** status changes and task additions are sent and
    their responses arrive in any order, **Then** every stored task shows exactly once, in stored
-   order, with its last stored status (001 FR-005, FR-010, FR-016, FR-017, FR-020)
+   order, with the last status System returned to the page; a change by another user shows only
+   after the page's next request for that task (001 FR-005, FR-010, FR-016, FR-017, FR-018,
+   FR-020)
 
 ---
 
@@ -231,8 +233,8 @@ new submission after a failure → the test fails and names the shortest sequenc
   creating lists, adding tasks, or changing task status (001 FR-025, FR-026, FR-029)
 - **FR-007** (Ubiquitous): System SHALL test, with responses delivered in every generated order,
   that the list page shows the outcome of the load requested last, and that every stored task
-  shows exactly once, in stored order, with its last stored status (001 FR-005, FR-009, FR-010,
-  FR-012, FR-014, FR-016, FR-017, FR-020)
+  shows exactly once, in stored order, with the last status System returned to the page
+  (001 FR-005, FR-009, FR-010, FR-012, FR-014, FR-016, FR-017, FR-018, FR-020)
 - **FR-008** (Ubiquitous): System SHALL test each UI form that saves, and each task's status
   control, against a model of its rules over generated sequences of user actions and responses,
   checking the model after every step (001 FR-005, FR-015, FR-017 to FR-020)
