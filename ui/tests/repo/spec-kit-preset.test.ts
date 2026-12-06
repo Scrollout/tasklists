@@ -3,8 +3,8 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const repo = new URL('../../../', import.meta.url).pathname;
-const source = join(repo, 'presets', 'traceable-delivery');
-const installed = join(repo, '.specify', 'presets', 'traceable-delivery');
+const source = join(repo, 'presets', 'tracer-tasks');
+const installed = join(repo, '.specify', 'presets', 'tracer-tasks');
 
 function files(dir: string): string[] {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -13,11 +13,9 @@ function files(dir: string): string[] {
     .sort();
 }
 
-describe('Spec Kit preset traceable-delivery (source in presets/, installed copy in .specify/)', () => {
+describe('Spec Kit preset tracer-tasks (source in presets/, installed copy in .specify/)', () => {
   it('preset_01_installed_copy_has_the_same_files_as_the_source', () => {
-    expect(existsSync(installed), 'run: specify preset add --dev presets/traceable-delivery').toBe(
-      true,
-    );
+    expect(existsSync(installed), 'run: specify preset add --dev presets/tracer-tasks').toBe(true);
     expect(files(installed)).toEqual(files(source));
   });
 
@@ -31,9 +29,9 @@ describe('Spec Kit preset traceable-delivery (source in presets/, installed copy
     }
   });
 
-  it('preset_03_no_project_override_hides_the_preset_templates', () => {
+  it('preset_03_no_project_override_hides_the_preset_tasks_template', () => {
     const overrides = join(repo, '.specify', 'templates', 'overrides');
-    for (const name of ['spec-template.md', 'tasks-template.md']) {
+    for (const name of ['tasks-template.md']) {
       expect(existsSync(join(overrides, name)), name).toBe(false);
     }
   });
