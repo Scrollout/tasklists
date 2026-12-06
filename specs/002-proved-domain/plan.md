@@ -47,7 +47,8 @@ Python (project rule)
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitution v3.4.0. Result before research: **pass**. Result after design: **pass**.
+Constitution v3.5.0 (amended 2026-12-06: latency noise floor in Principle VII; this plan is
+unaffected). Result before research: **pass**. Result after design: **pass**.
 One note: see Principle V.
 
 ### Required per-feature confirmations (Development Workflow & Quality Gates)

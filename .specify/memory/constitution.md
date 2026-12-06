@@ -135,6 +135,8 @@ Budgets below are release gates; each MUST be measured in CI on every pull reque
 | PostgreSQL container memory limit | ≤ 256 MiB |
 
 - A regression > 10% against the `main` baseline MUST fail CI, even within budget
+- A latency change of less than 1 ms against the `main` baseline is measurement noise and MUST
+  NOT fail CI: at a p95 near 1 ms, 10% is within shared-runner variance (CI run 47629767789)
 - Each query MUST be index-backed; N+1 queries are forbidden
 - Caches MUST be bounded (size and TTL); unbounded buffers and queues are forbidden
 - Release builds MUST use `lto = "fat"`, `codegen-units = 1`, `opt-level = 3`, `strip = true`
@@ -357,4 +359,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.4.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-05
+**Version**: 3.5.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06

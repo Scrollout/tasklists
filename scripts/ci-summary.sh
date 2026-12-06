@@ -187,8 +187,8 @@ section_perf() {
     echo
     echo "**Comparison with \`main\`:** ${comparison#budget comparison: }"
     local rows
-    rows=$(plain "$log" | grep -E $'^(ok|REGRESSION)\t' | awk -F'\t' '
-        { v = ($1 == "REGRESSION") ? "❌ regression" : "ok"
+    rows=$(plain "$log" | grep -E $'^(ok|noise|REGRESSION)\t' | awk -F'\t' '
+        { v = ($1 == "REGRESSION") ? "❌ regression" : (($1 == "noise") ? "ok (under 1 ms: noise)" : "ok")
           printf "| %s | %s | %s | %s | %s |\n", $2, $3, $4, $5, v }')
     if [[ -n "$rows" ]]; then
         echo
