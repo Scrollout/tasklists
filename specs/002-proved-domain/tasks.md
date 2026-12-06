@@ -151,9 +151,10 @@ rule PR-1–PR-3 rejects its planted bugs (T018)
 **Independent Test**: the trusted-list tests pass; renaming a named test makes
 `us3_02_every_named_test_exists` fail ([quickstart.md](quickstart.md) §6)
 
-- [ ] T029 [US3] Write `ui/tests/repo/trusted-list.test.ts` per [contracts/trusted-list.md](contracts/trusted-list.md#check-rules) and data-model.md `Trusted-list entry` fields: `us3_01_each_entry_states_assumption_reason_and_tests`, `us3_02_every_named_test_exists` (per data-model.md `Trusted-list entry.Covering tests`), `us3_03_every_rule_part_is_proved_or_listed`; confirm they fail with no `proofs/trusted-list.md` (FR-009, FR-010)
-- [ ] T030 [US3] Write `proofs/trusted-list.md` with entries TL-1–TL-12 from [data-model.md](data-model.md#trusted-list) (TL-10–TL-12 per T042), plus any TL entry T015 added; `us3_01` and `us3_02` pass (FR-009)
-- [ ] T031 [US3] Completeness review: map every part of 001 FR-010, FR-018, FR-023 to a rule PR-1–PR-8 or an entry TL-*, as the table `us3_03` reads, under the trusted list in `proofs/trusted-list.md`; `us3_03` passes; `just lint` passes (SC-003, FR-010)
+- [x] T029 [US3] Write `ui/tests/repo/trusted-list.test.ts` per [contracts/trusted-list.md](contracts/trusted-list.md#check-rules) and data-model.md `Trusted-list entry` fields: `us3_01_each_entry_states_assumption_reason_and_tests`, `us3_02_every_named_test_exists` (per data-model.md `Trusted-list entry.Covering tests`), `us3_03_every_rule_part_is_proved_or_listed`; confirm they fail with no `proofs/trusted-list.md` (FR-009, FR-010) Red: 3 of 3 failed with no `proofs/trusted-list.md` (vitest). Green after T030/T031.
+- [x] T030 [US3] Write `proofs/trusted-list.md` with entries TL-1–TL-13 from [data-model.md](data-model.md#trusted-list) (TL-10–TL-12 per T042, TL-13 split from TL-7), plus any TL entry T015 added; `us3_01` and `us3_02` pass (FR-009) Done: 12 entries, all 19 named tests exist (grep checked); no TL entry added by T015. `us3_01`, `us3_02` green.
+- [x] T031 [US3] Completeness review: map every part of 001 FR-010, FR-018, FR-023 to a rule PR-1–PR-8 or an entry TL-*, as the table `us3_03` reads, under the trusted list in `proofs/trusted-list.md`; `us3_03` passes; `just lint` passes (SC-003, FR-010) Done: 16 completeness rows; 3 of 3 green; `just lint` green.
+  Review fix: the reason check had been widened to accept "SQL" and "HTTP layer and UI"; it now accepts only the contract's list. TL-4 → "I/O and SQL"; TL-7 split into TL-7 (`409`, HTTP layer) and TL-13 (UI keeps the text, UI); TL-10 keeps 001 FR-005, FR-010 and moves to the FR-010 "next position" row. Negative checks: a renamed covering test fails `us3_02` (`TL-7 names missing test …`); an unlisted reason fails `us3_01`. `just lint` passes.
 
 **Checkpoint**: US3 done
 
