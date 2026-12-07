@@ -43,6 +43,10 @@ only, for crates/api and crates/repository; no behavior change to the product."
 - Q: If the container engine cannot be reached when a run ends, how does the warning name the
   containers left behind? → A: The run records the ID of each container it starts, as it starts
   it; the warning names the recorded IDs it could not remove (FR-005; TLA+ gap G3, `TracksOwn`)
+- Q: Must the next run remove a killed run's containers even when one appears only after that
+  run cleaned up (the engine finishes a creation the killed run requested)? → A: No; the next
+  run removes the killed run's containers that exist when it cleans up, and a container that
+  appears later is removed by a later run (US1.5, FR-003; TLA+ trace, `NextRunRemovesKilled`)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -74,7 +78,8 @@ again; the counts match.
    **Then** no test container of that run remains after the run exits
    (including a container whose creation was in progress at the interrupt)
 5. **Given** an earlier run was killed before it could clean up, **When** the next run ends,
-   **Then** the killed run's containers are gone
+   **Then** the killed run's containers that existed when the next run cleaned up are gone; a
+   container that appears later is removed by a later run
 6. **Given** two runs are in progress at the same time (as the mutation tool runs them),
    **When** one run ends, **Then** the other run's containers keep running and its tests are
    not disturbed
@@ -134,7 +139,8 @@ by assertion; remove the fault and see the tests pass.
 ### Edge Cases
 
 - A run is killed with no chance to clean up (e.g. SIGKILL from a timeout): its containers are
-  removed when a later run ends (US1.5), never while that later run's own tests use theirs
+  removed when a later run ends (US1.5), never while that later run's own tests use theirs; a
+  container whose creation the engine finishes after that run cleaned up waits for the next one
 - Two runs share the machine: cleanup removes only containers whose run has no in-progress
   mark; a run that has started but not yet created a container is already marked (US1.6, FR-004)
 - The container engine is unreachable when a run ends: the run prints a warning naming the
@@ -164,7 +170,8 @@ its test harness.
   that run's database containers before the run exits, after waiting for every container
   creation in progress at the interrupt to finish (US1.4)
 - **FR-003** (Event-driven): **When** a test run ends, System SHALL remove the database
-  containers of earlier runs that have ended without cleaning up (US1.5)
+  containers of earlier runs that have ended without cleaning up and that exist when it cleans
+  up (US1.5)
 - **FR-004** (State-driven): **While** another test run is in progress, System SHALL NOT remove
   or stop that run's database containers (US1.6); a run is in progress while it carries its
   in-progress mark (see Key Entities: Test run)
