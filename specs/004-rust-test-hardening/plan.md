@@ -71,7 +71,8 @@ run, two nextest runs at once under cargo-mutants
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
 Constitution v3.9.1. Result before research: **pass with one justified deviation**
-(Principle I, see Complexity Tracking). Result after design: **pass**, same deviation.
+(Principle I). Result after design: **pass with two justified deviations** (Principles I and V;
+see Complexity Tracking).
 
 ### Required per-feature confirmations (Development Workflow & Quality Gates)
 
@@ -96,7 +97,7 @@ Constitution v3.9.1. Result before research: **pass with one justified deviation
 | III. Test-First | Pass | Each US3 test fails against its fault first, recorded in `tasks.md` (FR-012). The cleanup tests fail on today's harness, which leaks. No sleeps: Ctrl-C waits on a condition variable (R5); the sweep test uses paused time (R8). Tests are named after scenarios (`us1_01_…`) |
 | III. Repository level | Pass | Sweep tests run against a real PostgreSQL container |
 | IV. Layered Architecture | Pass | `sweeper::run` stays in `repository`; `api` wires the job as before |
-| V. Formally Verified Domain | Pass | One model for this domain, trimmed to interleavings. Header table maps spec IDs to operators. Each invariant traces to an FR and to a proptest (CP-1 to CP-4 in data-model.md). TLC with 3 processes, deadlock checking on |
+| V. Formally Verified Domain | Deviation, justified | One model for this domain, trimmed to interleavings. Header table maps spec IDs to operators. Each invariant traces to an FR and to a proptest (CP-1 to CP-4 in data-model.md), in `testkit`, not in the domain or repository; see Complexity Tracking. TLC with 3 processes, deadlock checking on |
 | VI. Contract-First API | Pass | No contract change |
 | VII. Resource Efficiency | Pass | Fixes the container pile-up (SC-002) |
 | VIII. Container-Native | Pass | No runtime change |
@@ -179,3 +180,4 @@ Docker crates.
 |-----------|------------|-------------------------------------|
 | P1 is not a UI → Repository tracer (Principle I) | P1 fixes the test harness; it has no UI, API, or domain path | A product tracer would test no part of this feature |
 | Product signature change: `sweeper::run(interval, job)` | US3.3 needs `run` driven under paused time; a real pool fails under paused time (R8, measured) | Testing `run` unchanged: pool timeouts under paused time, or real waiting (Principle III) |
+| Property tests CP-1 to CP-4 live in `testkit`, not in the domain or repository (Principle V) | The invariants are about the test-harness cleanup code, which lives in `testkit` (R6); a test must exercise the code that implements the invariant | Placing them in `repository` tests: they would test no repository code and still need `testkit` |

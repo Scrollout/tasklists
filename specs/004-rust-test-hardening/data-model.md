@@ -83,11 +83,13 @@ engine, a temporary lock directory, and a fixed seed.
 | US1.6, FR-004 | `us1_06_other_runs_containers_keep_running` | same |
 | Edge "test starts its own database" | `edge_isolated_database_removed` | same (child starts an isolated container) |
 | Edge "engine unreachable", FR-005 | `edge_engine_failure_warns_with_recorded_ids` | testkit unit test (fake engine) |
+| FR-005 (exit code unchanged on engine failure) | `edge_engine_failure_keeps_exit_code_and_warns` | testkit `tests/containers.rs` (child process, failing fake engine) |
 | FR-006 | SC-001 runs without the justfile; justfile has no `tasklists.test` removal | quickstart Q1 |
-| US2.1, FR-007 | `concurrency::concurrent_adds_from_an_empty_list_stop_at_the_limit` | repository (existing) |
+| US2.1, FR-007 | `concurrency::concurrent_adds_from_an_empty_list_stop_at_the_limit` | repository (existing test; its name predates scenario naming and is kept) |
 | US2.2, FR-007 | `us2_02_shared_pool_waits_test_db_wait` | repository `tests/concurrency.rs` |
 | US3.1, FR-008 | `us3_01_created_at_is_the_injected_instant` | api `tests/lists_http.rs` |
 | US3.2, FR-009 | `us3_02_a_255_byte_file_name_is_served` | api `tests/static_files.rs` |
+| Edge "255 bytes counts percent-encoded characters as decoded bytes" | `us3_02_a_255_byte_file_name_is_served` (percent-encoded request) | api `tests/static_files.rs` |
 | US3.3, FR-010 | `us3_03_each_interval_sweeps_expired_keys` | repository `tests/sweeper_schedule.rs` |
 | US3.4, FR-011 | `us3_04_a_hung_sweep_fails_by_its_bound` | same |
 | FR-012 | Failing output against each fault recorded in `tasks.md` | implementation |

@@ -26,6 +26,7 @@ Expected: the count is `0` after every run. Today: 27 (repository) and 31 (API) 
 
 - Start `cargo nextest run -p api` and press Ctrl-C while tests run. Expected: the run exits,
   then the count is `0`.
+- Make sure that no other test run is active: this command kills all test processes.
 - Start `cargo nextest run -p api`, then kill its test processes:
   `pkill -KILL -f target/debug/deps/`. Expected: containers remain.
 - Then run `cargo nextest run -p repository`. Expected: after it ends, the count is `0`.
@@ -52,7 +53,7 @@ Expected: 20 of 20 pass.
 
 ## Q5 · Test time (SC-005)
 
-Time one direct run of each package as in Q1. Expected: API ≤ 31.9 s, repository ≤ about 34 s
+Time one direct run of each package as in Q1. Expected: API ≤ 31.9 s, repository ≤ 34.1 s
 (baseline + 10%).
 
 ## Q6 · Existing tests and gates (SC-006)

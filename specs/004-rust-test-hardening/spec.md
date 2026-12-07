@@ -235,8 +235,12 @@ its test harness.
 
 ## Assumptions
 
-- Scope is test code and test harness of `crates/api` and `crates/repository`; product code
-  changes only if a test cannot be written otherwise, and then without a behavior change
+- A run's cleanup is done by each of its test processes: each process removes its own
+  containers and those of ended processes (plan research R2). "Test run" in the FRs is met when
+  all of a run's processes have ended
+- Scope is test code and test harness of `crates/api` and `crates/repository`, and the shared
+  test-support crate `testkit`; product code changes only if a test cannot be written
+  otherwise, and then without a behavior change
 - "Default parallelism" is the test runner's default on the development machine (8 cores,
   Ubuntu 26.04 under WSL2, rootless Docker), the machine of the 2026-12-07 measurements
 - The four missed faults and all counts come from the 2026-12-07 mutation run outputs
