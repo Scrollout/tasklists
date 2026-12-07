@@ -26,6 +26,10 @@ const POOL_MAX: u32 = 32;
 pub const ACQUIRE_TIMEOUT: Duration = Duration::from_millis(2000);
 /// Mirrors the `DB_STATEMENT_TIMEOUT_MS` default.
 const STATEMENT_TIMEOUT: Duration = Duration::from_millis(2000);
+/// Connection and statement wait of the shared pool (FR-007, research R7): under parallel load
+/// (e.g. cargo-mutants runs two nextest runs at once) a connection can take longer than
+/// `ACQUIRE_TIMEOUT`; the test then waits instead of failing.
+pub const TEST_DB_WAIT: Duration = Duration::from_secs(30);
 /// Longest wait for a restarted database to accept connections.
 const RESTART_TIMEOUT: Duration = Duration::from_secs(60);
 /// PostgreSQL's log line once it accepts connections.
@@ -64,8 +68,21 @@ async fn start_container(host_port: Option<u16>) -> ContainerAsync<Postgres> {
     start_postgres(PACKAGE, host_port).await
 }
 
-async fn migrated(url: String) -> Database {
-    let db = Database::connect(&settings(url, ACQUIRE_TIMEOUT)).unwrap();
+/// Settings of the shared pool: waits up to `TEST_DB_WAIT` for a connection and a statement.
+fn shared_settings(url: String) -> DbSettings {
+    DbSettings {
+        statement_timeout: TEST_DB_WAIT,
+        ..settings(url, TEST_DB_WAIT)
+    }
+}
+
+/// Settings of an isolated pool: the product defaults, which the storage-failure tests wait on.
+pub fn isolated_settings(url: String) -> DbSettings {
+    settings(url, ACQUIRE_TIMEOUT)
+}
+
+async fn migrated(settings: DbSettings) -> Database {
+    let db = Database::connect(&settings).unwrap();
     db.migrate().await.unwrap();
     db
 }
@@ -81,7 +98,7 @@ async fn shared() -> &'static (ContainerAsync<Postgres>, Database, String) {
                 .get_host_port_ipv4(ContainerPort::Tcp(POSTGRES_PORT))
                 .await
                 .unwrap();
-            let db = migrated(url(port)).await;
+            let db = migrated(shared_settings(url(port))).await;
             (container, db, url(port))
         })
         .await
@@ -110,7 +127,7 @@ impl IsolatedDb {
     pub async fn start() -> Self {
         let port = free_port();
         let container = start_container(Some(port)).await;
-        let db = migrated(url(port)).await;
+        let db = migrated(isolated_settings(url(port))).await;
         Self {
             container,
             port,

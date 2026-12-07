@@ -116,11 +116,22 @@ pub async fn run(config: Config) -> Result<(), RunError> {
     let db = Database::connect(&config.db_settings())?;
     db.migrate().await?;
     let state = AppState::new(config.clone(), db.clone());
-    tokio::spawn(repository::sweeper::run(
-        db.clone(),
-        state.clock.clone(),
-        config.sweep_settings(),
-    ));
+    let sweep = config.sweep_settings();
+    let (sweep_db, sweep_clock) = (db.clone(), state.clock.clone());
+    tokio::spawn(repository::sweeper::run(sweep.interval, move || {
+        let (db, clock) = (sweep_db.clone(), sweep_clock.clone());
+        async move {
+            // A failed sweep leaves keys for the next tick; nothing else depends on it.
+            // `sweep_batch` already logged the cause.
+            let _ = repository::sweeper::sweep_expired(
+                &db,
+                clock.as_ref(),
+                sweep.ttl,
+                sweep.batch_size,
+            )
+            .await;
+        }
+    }));
 
     let listener = TcpListener::bind(config.listen_addr).await?;
     tracing::info!(address = %config.listen_addr, "listening");

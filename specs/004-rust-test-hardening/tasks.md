@@ -115,15 +115,16 @@ package directly, count again; the counts match.
 
 ### Tests for User Story 2
 
-- [ ] T021 [US2] Capture the cause first (R7). Run `cargo nextest run -p repository` in a loop until `concurrency::concurrent_adds_from_an_empty_list_stop_at_the_limit` fails (up to 20 runs; `RUST_LOG=error`), and record the `storage_unavailable` error log from `crates/repository/src/pg_task_list_repository.rs:30-34` below. If no run fails: record that and apply the fix anyway; the bound is stated in the plan.
-  Cause: (record here)
-- [ ] T022 [US2] In `crates/repository/tests/concurrency.rs` add `us2_02_shared_pool_waits_test_db_wait`: assert the shared pool's acquire wait equals `TEST_DB_WAIT` (30 s), without waiting for it (no sleeps), and that isolated pools keep `ACQUIRE_TIMEOUT`. The 20-run check (T039, SC-003) covers the real wait; this test pins the configured bound without waiting. Run it: it fails because `TEST_DB_WAIT` does not exist.
-  Failing output: (record here)
+- [X] T021 [US2] Capture the cause first (R7). Run `cargo nextest run -p repository` in a loop until `concurrency::concurrent_adds_from_an_empty_list_stop_at_the_limit` fails (up to 20 runs; `RUST_LOG=error`), and record the `storage_unavailable` error log from `crates/repository/src/pg_task_list_repository.rs:30-34` below. If no run fails: record that and apply the fix anyway; the bound is stated in the plan.
+  Cause: not captured. 20 of 20 runs of `cargo nextest run -p repository` passed this test (2026-12-07; a temporary ERROR-level `tracing_subscriber` in the test printed the log, reverted after; `cargo test -p api` ran beside runs 1–6). Run 6 failed in another test: `sweeper_deletes_only_expired_keys_in_batches`, container start `address already in use` (host port conflict, see T016). Fix applied anyway (T023).
+- [X] T022 [US2] In `crates/repository/tests/concurrency.rs` add `us2_02_shared_pool_waits_test_db_wait`: assert the shared pool's acquire wait equals `TEST_DB_WAIT` (30 s), without waiting for it (no sleeps), and that isolated pools keep `ACQUIRE_TIMEOUT`. The 20-run check (T039, SC-003) covers the real wait; this test pins the configured bound without waiting. Run it: it fails because `TEST_DB_WAIT` does not exist.
+  Failing output: before T023, `cargo test -p repository --test concurrency us2_02`: `` error[E0432]: unresolved imports `common::TEST_DB_WAIT`, `common::isolated_settings` ``. After T023: passes.
 
 ### Implementation for User Story 2
 
-- [ ] T023 [US2] In `crates/repository/tests/common/mod.rs` add `TEST_DB_WAIT` = 30 s; give the shared pool (`migrated` at `:76-80` via `shared`) acquire and statement timeouts of `TEST_DB_WAIT`. Pools of `IsolatedDb` keep `ACQUIRE_TIMEOUT` (`storage_failure.rs:32` waits `ACQUIRE_TIMEOUT + MARGIN`). Product defaults stay unchanged. T022 passes.
-- [ ] T024 [US2] If T021 shows CPU starvation under nextest as the cause: add a nextest test group in the nextest config. Otherwise skip and record "not needed" here (R7).
+- [X] T023 [US2] In `crates/repository/tests/common/mod.rs` add `TEST_DB_WAIT` = 30 s; give the shared pool (`migrated` at `:76-80` via `shared`) acquire and statement timeouts of `TEST_DB_WAIT`. Pools of `IsolatedDb` keep `ACQUIRE_TIMEOUT` (`storage_failure.rs:32` waits `ACQUIRE_TIMEOUT + MARGIN`). Product defaults stay unchanged. T022 passes.
+- [X] T024 [US2] If T021 shows CPU starvation under nextest as the cause: add a nextest test group in the nextest config. Otherwise skip and record "not needed" here (R7).
+  Result: not needed. T021 captured no cause, so CPU starvation under nextest is not shown (R7).
 
 **Checkpoint**: US2 holds; Q4 runs in Phase 6.
 
@@ -137,25 +138,25 @@ package directly, count again; the counts match.
 
 ### Setup for User Story 3
 
-- [ ] T025 [P] [US3] Add feature `parsing` to the `time` dev-dependency of `crates/api/Cargo.toml` (the `time` dependency is at `:26`; R11).
-- [ ] T026 [P] [US3] Add tokio feature `test-util` to the `[dev-dependencies]` of `crates/repository/Cargo.toml:26` (R8).
+- [X] T025 [P] [US3] Add feature `parsing` to the `time` dev-dependency of `crates/api/Cargo.toml` (the `time` dependency is at `:26`; R11).
+- [X] T026 [P] [US3] Add tokio feature `test-util` to the `[dev-dependencies]` of `crates/repository/Cargo.toml:26` (R8).
 
 ### Tests for User Story 3
 
-- [ ] T027 [P] [US3] In `crates/api/tests/lists_http.rs` add `us3_01_created_at_is_the_injected_instant`: create a list with the fixed clock from `Injected`, parse `createdAt` with `time::OffsetDateTime::parse(…, &Rfc3339)`, assert it equals the clock's instant; any valid RFC 3339 rendering passes (FR-008). Today's `lists_http.rs:48` only checks `is_string()`.
-- [ ] T028 [US3] FR-012 for `us3_01`: change `rfc3339` in `crates/api/src/dto.rs:90` to return `""`, run `cargo test -p api --test lists_http us3_01`, then `"xyzzy"`, run again; record both failing outputs; restore the file with `git checkout -- crates/api/src/dto.rs`.
-  Failing output: (record here)
-- [ ] T029 [P] [US3] In `crates/api/tests/static_files.rs` add `us3_02_a_255_byte_file_name_is_served`: write a file whose name is exactly 255 bytes into the test's static directory, request it, assert 200 and the file's content, not the SPA fallback (FR-009). Request it again with its last byte percent-encoded (`%61` for `a`): the decoded name is 255 bytes, so it is served too (edge case on percent-encoding). Keep `paths_the_file_system_rejects_fall_back_like_any_unknown_path` (`:135`) as is.
-- [ ] T030 [US3] FR-012 for `us3_02`: change `>` to `>=` at `crates/api/src/static_files.rs:56`, run `cargo test -p api --test static_files us3_02`, record the failing output, restore with `git checkout -- crates/api/src/static_files.rs`.
-  Failing output: (record here)
-- [ ] T031 [US3] Create `crates/repository/tests/sweeper_schedule.rs` with `us3_03_each_interval_sweeps_expired_keys`: a paused current-thread runtime; a job that runs the real `sweep_expired` through `spawn_blocking` on the shared runtime that owns the pool, reports each finished sweep on a channel; seed keys past retention; after each `tokio::time::advance(interval)` assert the keys are deleted (FR-010, R8). No sleeps. Call `sweeper::run(interval, job)`: today's `run(db, clock, settings)` takes no job, so the file fails to compile; record that.
-  Failing output: (record here)
-- [ ] T032 [US3] In `crates/repository/tests/sweeper_schedule.rs` add `us3_04_a_hung_sweep_fails_by_its_bound`: wrap the real `sweep_expired` in `tokio::time::timeout(SWEEP_BOUND, …)` on the unpaused shared runtime; on expiry panic with "idempotency sweep did not finish within 30s". `SWEEP_BOUND` = 30 s, a named constant (FR-011, R9). Use the same job as T031.
-- [ ] T033 [US3] Change `sweeper::run` in `crates/repository/src/sweeper.rs` (the `run` at the end of the file) to `run(interval, job)` with today's body (`interval`, `MissedTickBehavior::Delay`, `tick`, job), and its caller at `crates/api/src/server.rs:119` to pass a job that calls `sweep_expired` with the same arguments as today (R8). No behavior change (SC-006); the existing `crates/api/tests/shutdown.rs` and `crates/api/tests/upkeep.rs` guard it. Run `cargo test -p api -p repository`: T031 and T032 compile and pass.
-- [ ] T034 [US3] FR-012 for `us3_03`: replace the body of `sweeper::run` with `()`, run `cargo test -p repository --test sweeper_schedule us3_03`, record the failing output, restore with `git checkout -- crates/repository/src/sweeper.rs`.
-  Failing output: (record here)
-- [ ] T035 [US3] FR-012 for `us3_04`: change `<` to `>` at `crates/repository/src/sweeper.rs:66`, run `cargo test -p repository --test sweeper_schedule us3_04`, confirm the failure carries the sweep message and arrives after `SWEEP_BOUND`, not from an outside timeout; record the output; restore with `git checkout -- crates/repository/src/sweeper.rs`.
-  Failing output: (record here)
+- [X] T027 [P] [US3] In `crates/api/tests/lists_http.rs` add `us3_01_created_at_is_the_injected_instant`: create a list with the fixed clock from `Injected`, parse `createdAt` with `time::OffsetDateTime::parse(…, &Rfc3339)`, assert it equals the clock's instant; any valid RFC 3339 rendering passes (FR-008). Today's `lists_http.rs:48` only checks `is_string()`.
+- [X] T028 [US3] FR-012 for `us3_01`: change `rfc3339` in `crates/api/src/dto.rs:90` to return `""`, run `cargo test -p api --test lists_http us3_01`, then `"xyzzy"`, run again; record both failing outputs; restore the file with `git checkout -- crates/api/src/dto.rs`.
+  Failing output: `""`: `createdAt "" is not RFC 3339: the 'year' component could not be parsed`; `"xyzzy"`: `createdAt "xyzzy" is not RFC 3339: the 'year' component could not be parsed`. File restored; the test passes.
+- [X] T029 [P] [US3] In `crates/api/tests/static_files.rs` add `us3_02_a_255_byte_file_name_is_served`: write a file whose name is exactly 255 bytes into the test's static directory, request it, assert 200 and the file's content, not the SPA fallback (FR-009). Request it again with its last byte percent-encoded (`%61` for `a`): the decoded name is 255 bytes, so it is served too (edge case on percent-encoding). Keep `paths_the_file_system_rejects_fall_back_like_any_unknown_path` (`:135`) as is.
+- [X] T030 [US3] FR-012 for `us3_02`: change `>` to `>=` at `crates/api/src/static_files.rs:56`, run `cargo test -p api --test static_files us3_02`, record the failing output, restore with `git checkout -- crates/api/src/static_files.rs`.
+  Failing output: `` assertion `left == right` failed: 255 bytes ``, left `"<!doctype html><title>app</title>"` (the SPA fallback), right `"a file with the longest name"`. File restored; the test passes.
+- [X] T031 [US3] Create `crates/repository/tests/sweeper_schedule.rs` with `us3_03_each_interval_sweeps_expired_keys`: a paused current-thread runtime; a job that runs the real `sweep_expired` through `spawn_blocking` on the shared runtime that owns the pool, reports each finished sweep on a channel; seed keys past retention; after each `tokio::time::advance(interval)` assert the keys are deleted (FR-010, R8). No sleeps. Call `sweeper::run(interval, job)`: today's `run(db, clock, settings)` takes no job, so the file fails to compile; record that.
+  Failing output: `error[E0061]: this function takes 3 arguments but 2 arguments were supplied` at both `sweeper::run` calls. After T033: both tests pass under `cargo test` and `cargo nextest`.
+- [X] T032 [US3] In `crates/repository/tests/sweeper_schedule.rs` add `us3_04_a_hung_sweep_fails_by_its_bound`: wrap the real `sweep_expired` in `tokio::time::timeout(SWEEP_BOUND, …)` on the unpaused shared runtime; on expiry panic with "idempotency sweep did not finish within 30s". `SWEEP_BOUND` = 30 s, a named constant (FR-011, R9). Use the same job as T031.
+- [X] T033 [US3] Change `sweeper::run` in `crates/repository/src/sweeper.rs` (the `run` at the end of the file) to `run(interval, job)` with today's body (`interval`, `MissedTickBehavior::Delay`, `tick`, job), and its caller at `crates/api/src/server.rs:119` to pass a job that calls `sweep_expired` with the same arguments as today (R8). No behavior change (SC-006); the existing `crates/api/tests/shutdown.rs` and `crates/api/tests/upkeep.rs` guard it. Run `cargo test -p api -p repository`: T031 and T032 compile and pass.
+- [X] T034 [US3] FR-012 for `us3_03`: replace the body of `sweeper::run` with `()`, run `cargo test -p repository --test sweeper_schedule us3_03`, record the failing output, restore with `git checkout -- crates/repository/src/sweeper.rs`.
+  Failing output: `sweeper::run stopped before the next sweep` (the job is dropped, so the report channel closes). Restored from a copy of the T033 file: `git checkout` would also drop the uncommitted T033 change.
+- [X] T035 [US3] FR-012 for `us3_04`: change `<` to `>` at `crates/repository/src/sweeper.rs:66`, run `cargo test -p repository --test sweeper_schedule us3_04`, confirm the failure carries the sweep message and arrives after `SWEEP_BOUND`, not from an outside timeout; record the output; restore with `git checkout -- crates/repository/src/sweeper.rs`.
+  Failing output: fault at `sweeper.rs:64` (line 66 before T033 removed the `Arc` import): `idempotency sweep did not finish within 30s`, raised by the test's `SWEEP_BOUND` timeout; `finished in 32.30s`, no outside timeout. Restored from the T033 copy.
 
 **Checkpoint**: US3 holds; Q3 runs in Phase 6.
 

@@ -12,6 +12,8 @@ use serde_json::{Value, json};
 use testkit::{
     a_blank_title, a_malformed_id, a_title_with_nul, list_title_text, title_of_graphemes,
 };
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
 
 async fn server(seed: u64) -> (TestServer, Injected, tempfile::TempDir) {
     let url = shared_database_url().await;
@@ -46,6 +48,24 @@ async fn us1_01_create_returns_201_with_location_and_no_tasks() {
     assert_eq!(body["title"], title);
     assert_eq!(body["tasks"], json!([]));
     assert!(body["createdAt"].is_string());
+}
+
+/// US3.1, FR-008: any RFC 3339 rendering of the injected instant passes.
+#[tokio::test]
+async fn us3_01_created_at_is_the_injected_instant() {
+    let (server, injected, _dir) = server(1031).await;
+    let response = create(
+        &server,
+        &key(&injected),
+        &json!({ "title": list_title_text() }),
+    )
+    .await;
+    assert_eq!(response.status(), 201);
+    let body: Value = response.json().await.unwrap();
+    let text = body["createdAt"].as_str().unwrap();
+    let created_at = OffsetDateTime::parse(text, &Rfc3339)
+        .unwrap_or_else(|error| panic!("createdAt {text:?} is not RFC 3339: {error}"));
+    assert_eq!(created_at, injected.now().as_offset_date_time());
 }
 
 #[tokio::test]
