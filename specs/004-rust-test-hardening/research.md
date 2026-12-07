@@ -241,3 +241,59 @@ claim not confirmed from a primary source.
   - A host setting, e.g. a narrower kernel ephemeral range: not in the repo, so CI and other
     machines do not get it.
   - Ports chosen by the harness: the same race (see `free_port`).
+
+## R13 · Two cleanups remove one container at the same time
+
+- **Decision**:
+  - If Docker answers a removal with `409` "removal of container … is already in progress":
+    wait until that removal ends, then count the container as removed.
+  - The wait uses Docker's `removed` wait condition (`POST /containers/{id}/wait`), not polling.
+  - A wait longer than `REMOVAL_WAIT` (30 s), or a failed wait, counts as a failed removal:
+    cleanup warns (FR-005) and the next test run removes the container.
+  - Code: `DockerEngine::remove` in `crates/testkit/src/containers/engine.rs`.
+- **Evidence**:
+  - T041, 2026-12-07: `us1_05_next_run_removes_killed_runs_containers` failed 4 of 37 runs.
+  - A diagnostic (reverted) printed the engine error of the failed removal:
+    `Docker responded with status code 409: removal of container <id> is already in progress`.
+  - Each test of the `containers` binary starts a child run; each child run's cleanup removes
+    the containers of killed runs (FR-004), so two of them can remove one container at once.
+  - The engine counted the 409 as a failure and returned before Docker had removed the
+    container; the test then listed it (`running: false`).
+  - `edge_two_removals_of_one_container_both_succeed` (two threads, one barrier) got the same
+    409 in 3 of 3 runs before the change.
+  - The `removed` condition: Docker Engine API v1.52, operation `ContainerWait`, query
+    parameter `condition`, enum `not-running`, `next-exit`, `removed`; `404` "no such container"
+    (<https://docs.docker.com/reference/api/engine/version/v1.52.yaml>).
+- **Model**: `formal/TestContainerCleanup.tla` treats a removal as one step, so it does not
+  change.
+- **Alternatives considered**:
+  - Count the 409 as removed at once: the caller then sees the container for a short time
+    after the call returns, which is the failure above.
+  - Make the test wait: the warning in the next run's output would stay false.
+
+## R14 · Mutation run over api and repository on GitHub CI
+
+- **Decision**:
+  - `just mutants-api-repo k/n` runs one shard of the cargo-mutants run (`--shard`, round-robin,
+    `--jobs 1`); copies build under `target/mutants-tmp`.
+  - `just mutants-api-repo-check n` joins the shards: `scripts/check-mutants-api-repo.sh`
+    (tested by `ui/tests/repo/mutants-check.test.ts`).
+  - `.github/workflows/mutants.yml` runs 8 shards in parallel, then the check. Trigger: the
+    `mutants` label on a pull request, or `workflow_dispatch`. It is not a gate of `ci.yml`.
+- **Evidence**:
+  - Local T038, 2026-12-07, 15 GB RAM: `--jobs 2` was stopped for low memory after 148 of 234
+    mutants (about 40 min); the copies took 13 GB.
+  - 234 mutants split as 29–30 per shard, 6–7 of them in the targeted files (`--list`).
+  - GitHub-hosted `ubuntu-24.04` in public repositories: 4 CPU, 16 GB RAM, 14 GB SSD; "free and
+    unlimited on public repositories"; 6 h per job; 20 concurrent jobs on Free
+    (<https://docs.github.com/en/actions/reference/runners/github-hosted-runners>,
+    <https://docs.github.com/en/actions/reference/limits>).
+  - `pull_request` runs the workflow of the merge commit and has the `labeled` activity type, so
+    the label works before the file is on `main`
+    (<https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request>).
+  - `workflow_dispatch` triggers only if the file is on the default branch (same page,
+    `workflow_dispatch`; read from a summary of the page, not verbatim).
+- **Not verified**: whether one shard's build fits in the runner's disk; the first run shows it.
+- **Alternatives considered**:
+  - A job in `ci.yml`: about 3 h of runner time on every pull request.
+  - One local run with `--jobs 1`: about 3–4 h with the machine busy.

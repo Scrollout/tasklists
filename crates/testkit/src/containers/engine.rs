@@ -3,11 +3,24 @@
 
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock, PoisonError};
+use std::time::Duration;
 
 use bollard::Docker;
 use bollard::models::ContainerSummaryStateEnum;
-use bollard::query_parameters::{ListContainersOptionsBuilder, RemoveContainerOptionsBuilder};
+use bollard::query_parameters::{
+    ListContainersOptionsBuilder, RemoveContainerOptionsBuilder, WaitContainerOptionsBuilder,
+};
+use futures_util::StreamExt;
 use tokio::runtime::{Builder, Runtime};
+
+/// Docker's answer for a name or ID it does not know.
+const NOT_FOUND: u16 = 404;
+/// Docker's answer when another caller is removing the same container (R13).
+const CONFLICT: u16 = 409;
+const REMOVAL_IN_PROGRESS: &str = "is already in progress";
+/// The longest wait for another caller's removal; after it, the removal counts as failed and
+/// the next test run removes the container.
+const REMOVAL_WAIT: Duration = Duration::from_secs(30);
 
 /// A container the engine lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,7 +54,8 @@ pub trait Engine: Send + Sync {
     fn list(&self, label_key: &str) -> Result<Vec<Listed>, EngineError>;
 
     /// Removes a container by name or ID, with its volumes, even if it runs. A name or ID the
-    /// engine does not know counts as removed (R4).
+    /// engine does not know counts as removed (R4). If another caller is removing the same
+    /// container, waits until that removal ends (R13).
     ///
     /// # Errors
     /// If the engine fails the call.
@@ -104,25 +118,61 @@ impl Engine for DockerEngine {
     }
 
     fn remove(&self, id_or_name: &str) -> Result<(), EngineError> {
-        const NOT_FOUND: u16 = 404;
         let (runtime, docker) = self.connection()?;
         let options = RemoveContainerOptionsBuilder::default()
             .force(true)
             .v(true)
             .build();
-        let result = runtime.block_on(docker.remove_container(id_or_name, Some(options)));
-        let not_found = matches!(
-            &result,
-            Err(bollard::errors::Error::DockerResponseServerError {
-                status_code: NOT_FOUND,
-                ..
-            })
-        );
-        match result {
-            Err(e) if !not_found => Err(EngineError(format!("cannot remove {id_or_name}: {e}"))),
-            _ => Ok(()),
+        match runtime.block_on(docker.remove_container(id_or_name, Some(options))) {
+            Err(e) if status_code(&e) == Some(NOT_FOUND) => Ok(()),
+            Err(e)
+                if status_code(&e) == Some(CONFLICT)
+                    && e.to_string().contains(REMOVAL_IN_PROGRESS) =>
+            {
+                runtime.block_on(wait_until_removed(docker, id_or_name))
+            }
+            Err(e) => Err(EngineError(format!("cannot remove {id_or_name}: {e}"))),
+            Ok(()) => Ok(()),
         }
     }
+}
+
+fn status_code(error: &bollard::errors::Error) -> Option<u16> {
+    match error {
+        bollard::errors::Error::DockerResponseServerError { status_code, .. } => Some(*status_code),
+        _ => None,
+    }
+}
+
+/// Waits until another caller's removal of the container ends: Docker's `removed` wait
+/// condition, at most `REMOVAL_WAIT` (no polling).
+async fn wait_until_removed(docker: &Docker, id_or_name: &str) -> Result<(), EngineError> {
+    let options = WaitContainerOptionsBuilder::default()
+        .condition("removed")
+        .build();
+    let wait = async {
+        let mut answers = std::pin::pin!(docker.wait_container(id_or_name, Some(options)));
+        while let Some(answer) = answers.next().await {
+            match answer {
+                // The wait error carries the exit code of a container that ended, then went.
+                Ok(_) | Err(bollard::errors::Error::DockerContainerWaitError { .. }) => {}
+                Err(e) if status_code(&e) == Some(NOT_FOUND) => {}
+                Err(e) => {
+                    return Err(EngineError(format!(
+                        "cannot wait for the removal of {id_or_name}: {e}"
+                    )));
+                }
+            }
+        }
+        Ok(())
+    };
+    tokio::time::timeout(REMOVAL_WAIT, wait)
+        .await
+        .unwrap_or_else(|_| {
+            Err(EngineError(format!(
+                "the removal of {id_or_name} did not end within {REMOVAL_WAIT:?}"
+            )))
+        })
 }
 
 /// An in-memory engine for unit tests. It fails calls as scripted.

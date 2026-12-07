@@ -33,15 +33,18 @@ Expected: the count is `0` after every run. Today: 27 (repository) and 31 (API) 
 
 ## Q3 · Mutation run (SC-002, SC-004)
 
+On GitHub: add the label `mutants` to the pull request (workflow `mutants.yml`, 8 shards). Locally,
+one shard at a time (about 3–4 h for all 8 on 15 GB RAM):
+
 ```bash
-cargo mutants -p api -p repository --test-tool nextest --jobs 2
+for k in $(seq 0 7); do just mutants-api-repo "$k/8"; done
+just mutants-api-repo-check 8
 ```
 
-Expected: no container-engine failure, and the count is `0` after it ends (today: 587 piled up).
-
-To check the four targeted locations only, use `--file` for `crates/api/src/dto.rs`,
-`crates/api/src/static_files.rs`, and `crates/repository/src/sweeper.rs`. Expected: 0 missed
-and 0 timed out among their mutants (today: 3 missed, 1 timeout, 1 missed in the sweep schedule).
+Expected: no container-engine failure, and the count is `0` after each shard (today: 587 piled
+up). The check expects 0 missed and 0 timed out among the mutants of `crates/api/src/dto.rs`,
+`crates/api/src/static_files.rs`, and `crates/repository/src/sweeper.rs` (today: 3 missed,
+1 timeout, 1 missed in the sweep schedule).
 
 ## Q4 · Repository tests are reliable (SC-003, US2)
 
@@ -53,8 +56,13 @@ Expected: 20 of 20 pass.
 
 ## Q5 · Test time (SC-005)
 
-Time one direct run of each package as in Q1. Expected: API ≤ 30.5 s, repository ≤ 46.0 s
-(baseline + 10%).
+Run `cargo test -p <package>` once with the old harness (commit 67e807d, its own worktree) and
+once with the new one, back to back, warm build, load below 2.0. Drop the first round.
+
+- Reported time: the sum of the `finished in` times of the test binaries. Expected: new ≤ old + 10%.
+- Outside time: wall time minus reported time. Expected: new − old ≤ 0.5 s × the test processes
+  that start a container (API 7, repository 9).
+- Remove the old harness's containers after each of its runs; it leaves them behind.
 
 ## Q6 · Existing tests and gates (SC-006)
 

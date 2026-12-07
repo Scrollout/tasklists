@@ -188,3 +188,42 @@ fn edge_engine_failure_keeps_exit_code_and_warns() {
         );
     }
 }
+
+/// Two cleanups can remove the same container at once (e.g. the containers of a killed run).
+/// Both removals succeed, and neither returns before the container is gone (T044, R13).
+#[test]
+fn edge_two_removals_of_one_container_both_succeed() {
+    let killed = Scenario::new("edge_two_removals");
+    let (mut child, _stdout) = killed.spawn_until("wait", "ready");
+    child.kill().unwrap();
+    child.wait().unwrap();
+    let left = killed.containers();
+    assert!(!left.is_empty(), "a killed run leaves its container");
+    let start = std::sync::Barrier::new(2);
+    let results: Vec<_> = std::thread::scope(|scope| {
+        let removals: Vec<_> = (0..2)
+            .map(|_| {
+                scope.spawn(|| {
+                    let engine = DockerEngine::new();
+                    start.wait();
+                    left.iter()
+                        .map(|container| engine.remove(&container.id))
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        removals
+            .into_iter()
+            .flat_map(|removal| removal.join().unwrap())
+            .collect()
+    });
+    assert!(
+        results.iter().all(Result::is_ok),
+        "a removal failed: {results:?}"
+    );
+    assert_eq!(
+        killed.containers(),
+        [],
+        "a removal returned before the container was gone"
+    );
+}

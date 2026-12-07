@@ -84,6 +84,8 @@ engine, a temporary lock directory, and a fixed seed.
 | Edge "test starts its own database" | `edge_isolated_database_removed` | same (child starts an isolated container) |
 | Edge "engine unreachable", FR-005 | `edge_engine_failure_warns_with_recorded_ids` | testkit unit test (fake engine) |
 | FR-005 (exit code unchanged on engine failure) | `edge_engine_failure_keeps_exit_code_and_warns` | testkit `tests/containers.rs` (child process, failing fake engine) |
+| Edge "host port in use at container start" (research R12) | `edge_host_port_in_use_starts_on_a_later_attempt`, `edge_host_port_in_use_stops_after_start_attempts`, `edge_other_start_errors_are_not_retried` | testkit `src/containers/start.rs` (unit tests) |
+| FR-003, FR-005: two cleanups remove one container at once (research R13) | `edge_two_removals_of_one_container_both_succeed` | testkit `tests/containers.rs` |
 | FR-006 | SC-001 runs without the justfile; justfile has no `tasklists.test` removal | quickstart Q1 |
 | US2.1, FR-007 | `concurrency::concurrent_adds_from_an_empty_list_stop_at_the_limit` | repository (existing test; its name predates scenario naming and is kept) |
 | US2.2, FR-007 | `us2_02_shared_pool_waits_test_db_wait` | repository `tests/concurrency.rs` |
@@ -101,4 +103,4 @@ engine, a temporary lock directory, and a fixed seed.
 | `us3_01` | `rfc3339` returns `""`, then `"xyzzy"` (`crates/api/src/dto.rs:90`) |
 | `us3_02` | `>` → `>=` at `crates/api/src/static_files.rs:56` |
 | `us3_03` | body of `sweeper::run` replaced with `()` |
-| `us3_04` | `<` → `>` at `crates/repository/src/sweeper.rs:66` |
+| `us3_04` | `<` → `>` at `crates/repository/src/sweeper.rs:64` (line 66 before T033) |

@@ -54,8 +54,9 @@ to interleavings (R10).
 `testkit` crate, one product function signature (`sweeper::run`, no behavior change), and the
 justfile
 
-**Performance Goals**: SC-005: direct test time of each package grows by at most 10% (API 27.7 s,
-repository 41.8 s; old harness measured back to back with the new one, 2026-12-07)
+**Performance Goals**: SC-005: against the old harness, measured back to back: reported test time
+grows by at most 10%; time outside the test binaries grows by at most 0.5 s per test process that
+starts a container
 
 **Constraints**:
 - No sleeps or wall-clock reads in tests (Principle III).

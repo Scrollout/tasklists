@@ -238,6 +238,30 @@ test-repo:
     cargo test -p repository
     cargo test -p testkit --features containers
 
+# Spec 004 quickstart Q3 (SC-002, SC-004): cargo-mutants over api and repository, one shard (`k/n`,
+# 0-based, round-robin) per call. Too long for one machine (about 3 h; two jobs ran out of memory on
+# 15 GB): .github/workflows/mutants.yml runs the shards in parallel. Copies and their builds go to
+# target/mutants-tmp, not to /tmp (13 GB, research R14). Exit 2 (missed) and 3 (timeout) still
+# write outcomes; `just mutants-api-repo-check` decides. No test container may remain after the run.
+mutants-api-repo shard="0/1":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shard="{{shard}}"
+    [[ "$shard" =~ ^[0-9]+/[0-9]+$ ]] || { echo "shard must be k/n, e.g. 0/8" >&2; exit 2; }
+    out="target/mutants-api-repo/${shard%/*}"
+    rm -rf "$out"
+    mkdir -p "$out" target/mutants-tmp
+    TMPDIR="$PWD/target/mutants-tmp" cargo mutants -p api -p repository --test-tool nextest \
+        --jobs 1 --shard "$shard" --sharding round-robin --output "$out" --gitignore true \
+        || { rc=$?; [[ $rc -eq 2 || $rc -eq 3 ]]; }
+    left=$(docker ps -aq --filter label=tasklists.test | wc -l)
+    echo "test containers left after the run: $left"
+    [[ "$left" -eq 0 ]]
+
+# Joins the shards in target/mutants-api-repo/ (scripts/check-mutants-api-repo.sh).
+mutants-api-repo-check shards="1":
+    scripts/check-mutants-api-repo.sh target/mutants-api-repo {{shards}}
+
 # CI gate 4: TLC on every formal/*.tla that has a .cfg of the same name (zero violations, deadlock checking on).
 # TLC runs on a copy in target/tlc/models/ (formal/ is not mounted). Output per model:
 # target/tlc/<name>.log. On a violation the run stops and -generateSpecTE writes

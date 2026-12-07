@@ -13,6 +13,7 @@ containers = [
     "dep:signal-hook",
     "dep:libc",
     "dep:bollard",
+    "dep:futures-util",
     "dep:testcontainers",
     "dep:testcontainers-modules",
     "dep:tokio",
@@ -21,13 +22,14 @@ containers = [
 [dependencies]
 libc = { version = "0.2", optional = true }
 bollard = { version = "0.20.2", optional = true }
+futures-util = { version = "0.3.34", default-features = false, optional = true }
 domain = { path = "../domain" }
 proptest = "1"
 testcontainers = { version = "0.27", optional = true }
 testcontainers-modules = { version = "0.15", features = ["postgres"], optional = true }
 signal-hook = { version = "0.3", optional = true }
 time = { version = "0.3", default-features = false, features = ["std"] }
-tokio = { version = "1", features = ["macros", "rt"], optional = true }
+tokio = { version = "1", features = ["macros", "rt", "time"], optional = true }
 uuid = { version = "1", default-features = false, features = ["std", "v4", "v7"] }
 
 [[bin]]

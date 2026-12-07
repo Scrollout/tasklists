@@ -1,0 +1,110 @@
+# Mutation run over api and repository (spec 004 SC-002, SC-004; quickstart Q3; research R14).
+# About 3 h on one machine, so not a gate on every pull request: it runs when a pull request gets
+# the `mutants` label, or by hand (workflow_dispatch; GitHub offers that only once this file is on
+# the default branch).
+#
+#   shard (8 in parallel, `just mutants-api-repo k/8`) ── result (`just mutants-api-repo-check 8`)
+name: Mutants
+
+run-name: >-
+  ${{ github.event_name == 'pull_request'
+  && format('Mutants · PR #{0} · {1}', github.event.pull_request.number, github.head_ref)
+  || format('Mutants · {0} · {1} · run {2}', github.event_name, github.ref_name, github.run_number) }}
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+# Least privilege: every job declares what it needs.
+permissions: {}
+
+concurrency:
+  group: mutants-${{ github.ref }}
+  # Any label on the pull request starts this workflow (its jobs then skip): never cancel a run.
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  SQLX_OFFLINE: "true"
+  # The shard count: the matrix below lists 0 to SHARDS - 1.
+  SHARDS: "8"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  shard:
+    name: Mutants · shard ${{ matrix.shard }} of 8 (just mutants-api-repo)
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'mutants'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read # check out the repository
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        # `rustup toolchain install` with no name reads rust-toolchain.toml; relying on auto-install
+        # is deprecated (rust-lang/rustup#4836).
+        run: |
+          rustup toolchain install --no-self-update
+          rustup show active-toolchain
+
+      - name: Install just, nextest, cargo-mutants (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0,cargo-nextest@0.9.152,cargo-mutants@27.1.0
+          fallback: none
+
+      - name: Run one shard (just mutants-api-repo)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: just mutants-api-repo "$SHARD/$SHARDS"
+
+      - name: Upload the shard results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutants-shard-${{ matrix.shard }}
+          path: target/mutants-api-repo/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  result:
+    name: Mutants · Result (just mutants-api-repo-check)
+    needs: shard
+    if: always() && needs.shard.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install just (prebuilt)
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
+        with:
+          tool: just@1.59.0
+          fallback: none
+
+      - name: Download the shard results
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutants-shard-*
+          path: target/mutants-api-repo/
+          merge-multiple: true
+
+      - name: Check SC-002 and SC-004 (just mutants-api-repo-check)
+        run: just mutants-api-repo-check "$SHARDS"
