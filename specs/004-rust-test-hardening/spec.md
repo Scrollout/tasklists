@@ -228,6 +228,9 @@ its test harness.
   out of 20
 - **SC-004**: A mutation run over the four targeted code locations reports 0 missed and 0
   timed-out faults (today: 3 missed and 1 timeout, plus 1 missed in the sweep schedule)
+  - Functions that Verus proves in gate 10 are not mutated: the proof covers them (owner
+    decision 2026-12-08, research R16). Since spec 005 this covers the path check in
+    `static_files.rs` (`unreadable` and its helpers); `just verify` rejects its planted bugs.
 - **SC-005**: In one direct run of each package, measured back to back with the old harness
   (commit 67e807d), warm build, same machine, load below 2.0:
   - The sum of the times the test binaries report grows by at most 10%

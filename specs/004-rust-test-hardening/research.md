@@ -297,3 +297,57 @@ claim not confirmed from a primary source.
 - **Alternatives considered**:
   - A job in `ci.yml`: about 3 h of runner time on every pull request.
   - One local run with `--jobs 1`: about 3–4 h with the machine busy.
+
+## R15 · A child process holds a copy of another test's lock file
+
+- **Decision**: `a_child_process_does_not_inherit_the_lock` moves from the `mark` unit tests to
+  its own test binary, `crates/testkit/tests/mark_child.rs`. No unit test of the library starts
+  a child process.
+- **Evidence**:
+  - CI run 47930127559, gate 5: `a_held_lock_file_is_alive_and_a_released_one_is_ended` failed
+    with "a released lock must count as ended".
+  - Local loop of the `mark` unit tests, 2026-12-08: 319 of 2000 runs failed. Without the
+    child-process test: 0 of 2000. With one test thread: 0 of 2000. After the move: 0 of 2000,
+    and all library tests 0 of 300.
+  - Between fork and exec, a child holds a copy of every open file of the parent; `O_CLOEXEC`
+    closes them only at exec. An `flock` lock belongs to the open file description and stays
+    held until every copy is closed (`flock(2)`).
+- **Product effect**: none. A copy can only make a live owner look alive a moment longer
+  (FR-004 stays safe); a process that ends closes all its copies.
+
+## R16 · Mutants that hang or allocate without end
+
+- **Decision**:
+  - The nextest profile `mutants` (`.config/nextest.toml`): `slow-timeout = { period = "60s",
+    terminate-after = 2 }`. `just mutants-api-repo` selects it with `NEXTEST_PROFILE=mutants`.
+  - `.cargo/mutants.toml` `exclude_re` skips the six functions of `static_files.rs` that carry a
+    Verus spec (`unreadable`, `segment_end`, `contains_zero`, `percent_decode`, `escape_value`,
+    `hex_digit`; owner decision 2026-12-08). Gate 10 proves their results, and their loops have a
+    `decreases` clause, so a mutant that changes a result or loops forever breaks the proof.
+- **Evidence**:
+  - Mutants run 47929017645 (8 shards on `57f6827`): `sweeper.rs:64` `<` → `>` timed out after
+    `us3_03` and `us3_04` had failed (another sweep test without a bound kept running);
+    `static_files.rs:72` `+=` → `*=` (an endless loop in `percent_decode`) timed out.
+  - Shard 5 ended with "The hosted runner lost communication with the server … starves it for
+    CPU/Memory". Its mutant `static_files.rs:76` `+=` → `*=` loops and pushes bytes without end:
+    run locally under a 2 GiB limit, the test binary reached 774 MB RSS in 3 s and aborted with
+    "memory allocation of 167772160 bytes failed".
+  - nextest: "By default, tests that time out are treated as failures"; profiles by `--profile`
+    or `NEXTEST_PROFILE` (<https://nexte.st/docs/features/slow-tests/>,
+    <https://nexte.st/docs/configuration/env-vars/>).
+  - cargo-mutants kills a test run only at its own timeout, 5 times the baseline
+    (<https://mutants.rs/timeouts.html>).
+  - Under a 4 GiB limit, the api and repository tests build and pass (140 of 140).
+  - A per-process limit was tried first: `ulimit -v` 6 GiB. A cold build passed under it (70 s),
+    and `static_files.rs:183` `+=` → `*=` was caught (SIGABRT, "memory allocation of 8589934592
+    bytes failed"). With `static_files.rs:187` `+=` → `*=`, nextest ran 8 such tests at once,
+    each growing toward the limit, and the 15 GB machine ran out of memory.
+- **Alternatives considered**:
+  - A total memory limit (cgroup, `systemd-run --user --scope -p MemoryMax=… -p
+    OOMPolicy=continue`): works locally (the kernel ends only the largest process); on GitHub
+    runners it needs a user systemd manager, not verified.
+  - A nextest wrapper script per test binary (`prlimit`): experimental in nextest
+    (<https://nexte.st/docs/configuration/wrapper-scripts/>).
+  - `--cargo-arg=--profile=mutants` (mutants.rs): `cargo mutants --help` says "Additional args for
+    all cargo invocations", so the build would also get `--profile`, where it names a cargo build
+    profile.

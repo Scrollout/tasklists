@@ -1,0 +1,10 @@
+# cargo-mutants configuration (https://mutants.rs/). Read by every `cargo mutants` run.
+
+# The functions of `crates/api/src/static_files.rs` that carry a Verus spec (spec 005 PR-9, PR-10)
+# are proved in gate 10 (`just verify`, constitution XI): a mutant that changes their result breaks
+# the proof, and their loops carry a `decreases` clause, so a mutant that loops forever breaks it
+# too. Under tests, such a mutant hangs or fills memory (spec 004 T047, research R16), so
+# cargo-mutants skips these functions.
+exclude_re = [
+    '^crates/api/src/static_files\.rs:\d+:\d+: .*\b(unreadable|segment_end|contains_zero|percent_decode|escape_value|hex_digit)\b',
+]

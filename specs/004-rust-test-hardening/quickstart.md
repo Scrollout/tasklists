@@ -45,6 +45,7 @@ Expected: no container-engine failure, and the count is `0` after each shard (to
 up). The check expects 0 missed and 0 timed out among the mutants of `crates/api/src/dto.rs`,
 `crates/api/src/static_files.rs`, and `crates/repository/src/sweeper.rs` (today: 3 missed,
 1 timeout, 1 missed in the sweep schedule).
+`.cargo/mutants.toml` skips the functions Verus proves in gate 10 (research R16).
 
 ## Q4 · Repository tests are reliable (SC-003, US2)
 

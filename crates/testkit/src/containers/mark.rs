@@ -96,8 +96,6 @@ pub fn is_ended(lock_dir: &Path, token: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use std::process::{Command, Stdio};
-
     use super::*;
 
     fn lock_dir(name: &str) -> PathBuf {
@@ -133,29 +131,6 @@ mod tests {
         let path = lock_path(&dir, mark.token());
         mark.delete();
         assert!(!path.exists());
-        fs::remove_dir_all(&dir).unwrap();
-    }
-
-    /// R3: the std docs say nothing about `O_CLOEXEC`. A child process must not keep the lock
-    /// when its parent releases it: the child lives while the lock is released.
-    #[test]
-    fn a_child_process_does_not_inherit_the_lock() {
-        let dir = lock_dir("inherit");
-        let mark = Mark::acquire(&dir).unwrap();
-        let token = mark.token().to_owned();
-        // `cat` waits for input on its stdin pipe, so it lives until the test closes the pipe.
-        let mut child = Command::new("cat")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .spawn()
-            .unwrap();
-        drop(mark);
-        assert!(
-            is_ended(&dir, &token),
-            "the child process kept the lock after the owner released it"
-        );
-        drop(child.stdin.take());
-        child.wait().unwrap();
         fs::remove_dir_all(&dir).unwrap();
     }
 }

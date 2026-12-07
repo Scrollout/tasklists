@@ -241,10 +241,12 @@ test-repo:
     cargo test -p testkit --features containers
 
 # Spec 004 quickstart Q3 (SC-002, SC-004): cargo-mutants over api and repository, one shard (`k/n`,
-# 0-based, round-robin) per call. Too long for one machine (about 3 h; two jobs ran out of memory on
-# 15 GB): .github/workflows/mutants.yml runs the shards in parallel. Copies and their builds go to
-# target/mutants-tmp, not to /tmp (13 GB, research R14). Exit 2 (missed) and 3 (timeout) still
-# write outcomes; `just mutants-api-repo-check` decides. No test container may remain after the run.
+# 0-based, round-robin) per call. Too long for one machine (about 3 h): .github/workflows/mutants.yml
+# runs the shards in parallel. Copies and their builds go to target/mutants-tmp, not to /tmp (13 GB,
+# research R14). A mutant that makes a test hang (research R16): the nextest profile `mutants` ends
+# the test after 120 s, so the mutant counts as caught. .cargo/mutants.toml skips the Verus-proved
+# functions. Exit 2 (missed) and 3 (timeout) still write outcomes;
+# `just mutants-api-repo-check` decides. No test container may remain after the run.
 mutants-api-repo shard="0/1":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -253,7 +255,8 @@ mutants-api-repo shard="0/1":
     out="target/mutants-api-repo/${shard%/*}"
     rm -rf "$out"
     mkdir -p "$out" target/mutants-tmp
-    TMPDIR="$PWD/target/mutants-tmp" cargo mutants -p api -p repository --test-tool nextest \
+    TMPDIR="$PWD/target/mutants-tmp" NEXTEST_PROFILE=mutants \
+        cargo mutants -p api -p repository --test-tool nextest \
         --jobs 1 --shard "$shard" --sharding round-robin --output "$out" --gitignore true \
         || { rc=$?; [[ $rc -eq 2 || $rc -eq 3 ]]; }
     left=$(docker ps -aq --filter label=tasklists.test | wc -l)

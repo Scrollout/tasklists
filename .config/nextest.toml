@@ -1,0 +1,9 @@
+# cargo-nextest configuration (https://nexte.st/docs/configuration/). The default profile keeps
+# nextest's defaults.
+
+# Mutation runs (`just mutants-api-repo`; spec 004 T047, research R16). A mutant can make a test
+# hang, e.g. an endless loop in `percent_decode` or `sweep_expired`. A test that runs longer than
+# two periods is ended and counts as failed, so the mutant counts as caught, not as a
+# cargo-mutants timeout. The slowest test takes about 33 s on CI (`us3_04`, bound 30 s).
+[profile.mutants]
+slow-timeout = { period = "60s", terminate-after = 2 }
