@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { SvelteMap } from 'svelte/reactivity';
   import { getList, type Task } from '#lib/api/client.ts';
   import AddTaskForm from '#lib/components/AddTaskForm.svelte';
   import Notice from '#lib/components/Notice.svelte';
@@ -18,6 +19,12 @@
   let tasks = $state<Task[]>([]);
   /** The ID of the list shown, or null while a load is pending: tasks of other lists are ignored. */
   let shownListId: string | null = null;
+  /**
+   * Tasks System returned while no list was shown (a load pending, or it failed), newest version
+   * of each. A load answered before such a response may arrive after it: the load then keeps the
+   * newer version (spec 003 FR-007, Edge Cases).
+   */
+  let returnedWhileLoading = new SvelteMap<string, Task>();
   const ordered = $derived([...tasks].sort((a, b) => a.position - b.position));
 
   /** A read that names no list: an unknown ID (`404`) or an address that is no list ID (`400`). */
@@ -32,10 +39,12 @@
     shownListId = null;
     const result = await getList(listId);
     if (thisLoad !== latestLoad) return;
+    const returned = returnedWhileLoading;
+    returnedWhileLoading = new SvelteMap();
     if (result.kind === 'ok') {
       // Opening a list remembers it in this browser (FR-025).
       rememberList(result.data, new Date());
-      tasks = result.data.tasks;
+      tasks = withNewer(result.data.tasks, returned, result.data.id);
       shownListId = result.data.id;
       view = { kind: 'loaded', title: result.data.title };
     } else if (result.kind === 'problem' && NOT_A_LIST.has(result.problem.slug)) {
@@ -46,14 +55,37 @@
   }
 
   /**
+   * The loaded tasks, each replaced by a newer version returned while the load was pending, plus
+   * the tasks of this list added meanwhile (spec 003 FR-007, Edge Cases).
+   */
+  function withNewer(loaded: Task[], returned: Map<string, Task>, listId: string): Task[] {
+    const kept = loaded.map((task) => {
+      const later = returned.get(task.id);
+      return later !== undefined && later.version > task.version ? later : task;
+    });
+    const added = [...returned.values()].filter(
+      (task) => task.listId === listId && !kept.some((known) => known.id === task.id),
+    );
+    return [...kept, ...added];
+  }
+
+  /**
    * Shows a task System returned: a new one at its position, a known one in place with its new
    * status and version (FR-005, FR-017, FR-020). A response can arrive after a newer one (e.g. a
    * reload): a version not newer than the shown one is ignored, so each task shows once, at its
-   * newest version (spec 003 FR-007). A new task of a list the user has left, or that arrives
-   * while a load is pending, is ignored: the page shows only the list opened last (US3 #1). A
-   * known task needs no such check: task IDs are UUIDs, so it belongs to the shown list.
+   * newest version (spec 003 FR-007). While no list is shown, the task waits for the next load
+   * (`withNewer`). A new task of a list the user has left is ignored: the page shows only the list
+   * opened last (US3 #1). A known task needs no such check: task IDs are UUIDs, so it belongs to
+   * the shown list.
    */
   function showTask(returned: Task) {
+    if (shownListId === null) {
+      const waiting = returnedWhileLoading.get(returned.id);
+      if (waiting === undefined || returned.version > waiting.version) {
+        returnedWhileLoading.set(returned.id, returned);
+      }
+      return;
+    }
     const shown = tasks.find((task) => task.id === returned.id);
     if (shown === undefined) {
       if (returned.listId === shownListId) tasks = [...tasks, returned];

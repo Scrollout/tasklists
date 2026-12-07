@@ -284,6 +284,54 @@ describe('list page', () => {
     },
   );
 
+  // Shortest failing input of UP-12 (spec 003 FR-007, Edge Cases, FR-011): change a task, reload;
+  // the load is answered before the change is stored, and arrives after the change's response.
+  it('keeps a changed status when a reload answered before the change arrives after it', async () => {
+    const list = aList({ id: 'list-a' });
+    let stored = aTask({ listId: list.id });
+    let loads = 0;
+    let storeChange: () => void = () => undefined;
+    let deliverLoad: () => void = () => undefined;
+    stubFetch((request) => {
+      if (request.method !== 'GET') {
+        // The change reaches the server only when the test lets it.
+        return new Promise<Response>(
+          (resolve) =>
+            (storeChange = () => {
+              stored = { ...stored, status: 'done', version: stored.version + 1 };
+              resolve(jsonResponse(HTTP_STATUS.ok, stored));
+            }),
+        );
+      }
+      if (!request.url.endsWith(list.id)) {
+        return problemResponse('list-not-found', HTTP_STATUS.notFound);
+      }
+      loads += 1;
+      // Built now, with the tasks as stored now; the reload's response waits for the test.
+      const response = jsonResponse(HTTP_STATUS.ok, { ...list, tasks: [stored] });
+      if (loads === 1) return response;
+      return new Promise<Response>((resolve) => (deliverLoad = () => resolve(response)));
+    });
+    page.params.listId = list.id;
+    render(ListPage);
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: m.mark_done({ title: stored.title }) }),
+    );
+    page.params.listId = 'list-b';
+    flushSync();
+    await screen.findByRole('heading', { level: 1, name: m.list_not_found() });
+    page.params.listId = list.id;
+    flushSync();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    storeChange();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    deliverLoad();
+    await screen.findByRole('heading', { level: 1, name: list.title });
+    expect(
+      screen.getByRole('checkbox', { name: m.mark_open({ title: stored.title }) }),
+    ).toBeTruthy();
+  });
+
   it('remembers an opened list in this browser (FR-025)', async () => {
     const list = aList();
     stubFetch(() => jsonResponse(HTTP_STATUS.ok, list));

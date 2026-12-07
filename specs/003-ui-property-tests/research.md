@@ -100,14 +100,17 @@ code under `ui/`, `scripts/check-planted-bugs.sh`, `openapi/openapi.yaml`, and a
   `flushSync()`.
 - **Fake server for US3 #3**: an in-memory API of two lists inside the test. It stores tasks,
   advances versions, answers `412 task-changed` with `currentTask` on a stale version, and
-  appends added tasks. It stores a write when the request arrives; the scheduler delays only the
-  response, so an older response can reach the page after a newer one. Loads answer at once.
+  appends added tasks. The first load answers at once (US3 #3 starts from a loaded page). Every
+  later request takes two scheduled steps: it arrives (a load reads the tasks as stored then; a
+  write is stored then), then its response is delivered. So a load answered before a write can
+  reach the page after that write's response (Edge Cases: a list reload races a status change).
 - **Generated actions**: status clicks, task additions, another user's changes and additions,
   reloads (leave the list and open it again), opening the other list, and releasing one
   response.
 - **Expected result** (clarified 2026-12-07, FR-007): the page shows only tasks of the list
-  opened last; each task System returned to the page shows once, ordered by `position`, with the
-  status of the newest version System returned. A task another user adds or changes shows only
+  opened last: each task of the latest load or of a write response shows once, ordered by
+  `position`, with the status of its newest version. A load the page requested earlier is
+  dropped (US3 #2), so its tasks do not count. A task another user adds or changes shows only
   after the page's next request.
 - **Rationale**: per the `Scheduler` docs, `waitIdle` "comes with a more predictable behavior
   awaiting all scheduled and reachable tasks to be completed", and `customAct` wraps each step.

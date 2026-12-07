@@ -364,6 +364,13 @@ const aListArb: fc.Arbitrary<TaskList> = fc
     tasks: list.tasks.map((task, index) => ({ ...task, listId: list.id, position: index + 1 })),
   }));
 
+/**
+ * Tasks per list in UP-12. A late response needs two writes to the same task (a click, an
+ * addition, or another user's change); with lists of up to `MAX_TASKS` tasks the fixed seed found
+ * neither UP-12 bug within 100 runs (T050, measured 2026-12-07; see `LIST_ACTIONS_MAX`).
+ */
+const LIST_TASKS_MAX = 3;
+
 /** Two lists with different IDs and no task in common, so the user can switch between them. */
 export const aTwoListsArb: fc.Arbitrary<[TaskList, TaskList]> = fc
   .tuple(aListArb, aListArb)
@@ -371,6 +378,13 @@ export const aTwoListsArb: fc.Arbitrary<[TaskList, TaskList]> = fc
     ([first, second]) =>
       first.id !== second.id &&
       second.tasks.every((task) => first.tasks.every((other) => other.id !== task.id)),
+  )
+  .map(
+    (lists) =>
+      lists.map((list) => ({ ...list, tasks: list.tasks.slice(0, LIST_TASKS_MAX) })) as [
+        TaskList,
+        TaskList,
+      ],
   );
 
 /** How the API answers one load of a list page (001 FR-009, FR-012, FR-014). */
@@ -422,8 +436,16 @@ export type ListAction =
   | { kind: 'open-other-list' }
   | { kind: 'release' };
 
-/** Actions per generated sequence: enough for a few overlapping changes and additions. */
-const LIST_ACTIONS_MAX = 12;
+/**
+ * Actions per generated sequence. A late response needs about six actions in one order (e.g. add,
+ * release, another user's change, reload, two releases), so sequences use the whole range
+ * (`size: 'max'`; the default size sets a smaller upper bound than `maxLength`, per
+ * `ArrayConstraints.size`). Measured on 2026-12-07 with 100 runs, runs to the first failure on
+ * the fixed seed: 20 with the version check dropped from `showTask` (6 of 30 seeds fail within 100
+ * runs), 48 with `withNewer` dropped from `load` (23 of 30 seeds). 12 actions at the default size
+ * found neither on the fixed seed.
+ */
+const LIST_ACTIONS_MAX = 24;
 
 /**
  * Clicks on a task's checkbox, another user's change or addition of a task, task additions,
@@ -439,7 +461,7 @@ export const aListActionsArb: fc.Arbitrary<ListAction[]> = fc.array(
     fc.constant({ kind: 'open-other-list' as const }),
     fc.constant({ kind: 'release' as const }),
   ),
-  { minLength: 1, maxLength: LIST_ACTIONS_MAX },
+  { minLength: 1, maxLength: LIST_ACTIONS_MAX, size: 'max' },
 );
 
 // --- Form text (spec 003 US4) ---
