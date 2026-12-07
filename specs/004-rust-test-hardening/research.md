@@ -170,10 +170,12 @@ claim not confirmed from a primary source.
   "idempotency sweep did not finish within 30s". `SWEEP_BOUND` = 30 s.
 - **Rationale**: under paused time a test-side timeout would fire at the first idle moment, and
   the hung sweep runs in a blocking thread where auto-advance is off, so the bound must be real
-  time. 30 s covers the test's worst legitimate case: 4 statements (5 keys, batch size 2) each
-  ending within the 2 s acquire plus 2 s statement timeout (16 s). `cargo test` has no per-test
-  timeout and nextest's `slow-timeout` kills without naming the sweep (nexte.st slow tests);
-  cargo-mutants reports a timeout, not a catch (mutants.rs timeouts).
+  time. The sweep tests use the shared pool. It waits up to `TEST_DB_WAIT` (30 s, R7) for a
+  connection and for a statement. `SWEEP_BOUND` equals that wait. If the database stalls
+  longer: the sweep did not finish, and the message is true. Measured (2026-12-07): both
+  sweep tests end in about 2 s, container start included. `cargo test`
+  has no per-test timeout and nextest's `slow-timeout` kills without naming the sweep (nexte.st
+  slow tests); cargo-mutants reports a timeout, not a catch (mutants.rs timeouts).
 - **Alternatives considered**: a runner timeout (no message, not under `cargo test`).
 
 ## R10 · TLA+ model change (Principle V)
@@ -211,3 +213,31 @@ claim not confirmed from a primary source.
   255-byte name is valid on Linux (`NAME_MAX`), and with `>=` at `static_files.rs:56` the file
   is treated as unreadable and the fallback is served instead.
 - **Alternatives considered**: comparing the exact string (rejected by the Clarification).
+
+## R12 · Host port in use at container start (rootless Docker)
+
+- **Decision**:
+  - If Docker picks the host port and the start fails with "address already in use": start a
+    new container.
+  - Stop after `START_ATTEMPTS` (3) attempts. Write one stderr line for each retry.
+  - Other start errors get one attempt. A port the caller chose gets one attempt.
+  - Code: `crates/testkit/src/containers/start.rs`, called by `start_postgres`.
+  - Each attempt is a new recorded creation (R4). Cleanup and the model do not change.
+- **Evidence**:
+  - Phase 6 runs, 2026-12-07, rootless Docker 29.10.1, `rootlesskit --port-driver=builtin`.
+  - 4 of the first 11 runs failed at container start:
+    `RootlessKit PortManager.AddPort(): listen tcp4 0.0.0.0:<port>: bind: address already in use`.
+  - No test assertion failed.
+  - Every failing port (34784–35414) is in the host's ephemeral range
+    (`ip_local_port_range` 32768–60999). Outgoing connections of the tests use this range too.
+  - One report shows the same error under concurrent starts on rootless Docker (ma.ttias.be,
+    "Dealing with concurrent bridge-network creates & host-port races in Docker"). It advises
+    not to publish host ports. The tests connect from the host, so they need host ports.
+- **Not verified**:
+  - Which host socket held each port.
+  - Whether rootful Docker (CI) shows the same conflict.
+- **Supersedes**: the T016 owner note "no retry". That note was made when the failure was rare.
+- **Alternatives considered**:
+  - A host setting, e.g. a narrower kernel ephemeral range: not in the repo, so CI and other
+    machines do not get it.
+  - Ports chosen by the harness: the same race (see `free_port`).

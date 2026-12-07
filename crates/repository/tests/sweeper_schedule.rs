@@ -31,8 +31,8 @@ const ONE_KEY: i64 = 1;
 const EXPIRED_KEYS: usize = 5;
 /// Sweeps the schedule test waits for.
 const SWEEPS: u32 = 3;
-/// Real-time bound for one sweep (FR-011, R9): 4 statements, each within the 2 s acquire and
-/// 2 s statement timeouts, end within 16 s.
+/// Real-time bound for one sweep (FR-011, R9): equal to `TEST_DB_WAIT`, the shared pool's wait
+/// for a connection and a statement.
 const SWEEP_BOUND: std::time::Duration = std::time::Duration::from_secs(30);
 /// How long before a key's retention ends it was written.
 const PAST_RETENTION: Duration = Duration::seconds(1);

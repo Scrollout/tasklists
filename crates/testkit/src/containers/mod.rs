@@ -6,6 +6,7 @@
 mod cleanup;
 pub mod engine;
 pub mod mark;
+mod start;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once, OnceLock, PoisonError};
@@ -14,7 +15,7 @@ use signal_hook::consts::{SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
 use testcontainers::core::IntoContainerPort;
 use testcontainers::runners::AsyncRunner;
-use testcontainers::{ContainerAsync, ImageExt};
+use testcontainers::{ContainerAsync, ImageExt, TestcontainersError};
 use testcontainers_modules::postgres::Postgres;
 
 pub use cleanup::{Recorded, Report};
@@ -169,9 +170,25 @@ impl Owner {
 /// The process removes the container at exit, on Ctrl-C or SIGTERM, or the next test process
 /// does if this one is killed.
 ///
+/// Without `host_port`, Docker picks the host port; if that port is in use, the start is tried
+/// again with a new container, up to `START_ATTEMPTS` times (research R12). Each attempt is
+/// recorded and cleaned up like any container.
+///
 /// # Panics
 /// If the container does not start, or the test run is closing.
 pub async fn start_postgres(package: &str, host_port: Option<u16>) -> ContainerAsync<Postgres> {
+    let started = match host_port {
+        Some(_) => start_once(package, host_port).await,
+        None => start::retry_on_port_conflict(|| start_once(package, host_port)).await,
+    };
+    started.expect("the test container did not start")
+}
+
+/// One start attempt: a new recorded name, then the container.
+async fn start_once(
+    package: &str,
+    host_port: Option<u16>,
+) -> Result<ContainerAsync<Postgres>, TestcontainersError> {
     let owner = owner();
     let creation = owner
         .begin_creation()
@@ -188,7 +205,7 @@ pub async fn start_postgres(package: &str, host_port: Option<u16>) -> ContainerA
     }
     let started = request.start().await;
     owner.finish_creation(&creation, started.as_ref().ok().map(|c| c.id().to_owned()));
-    started.expect("the test container did not start")
+    started
 }
 
 static ENGINE_OVERRIDE: Mutex<Option<Arc<dyn Engine>>> = Mutex::new(None);
