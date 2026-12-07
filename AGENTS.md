@@ -22,6 +22,7 @@ Applies to chat replies, specs, plans, docs, commit messages, and PR description
 - Use bold only for key points or lead-ins
 - Do not hedge or add filler: no "perhaps", "might want to", "basically", "just"
 - Do not narrate in first person: write "Branch created", not "I created the branch"
+- Use ASD-STE100 (Simplified Technical English)
 - Use MUST / SHOULD / MAY only in technical specifications (constitution, specs) as defined in RFC 2119 (updated by RFC 8174); not in chat
 - Do not copy template scaffolding (FR-/SC- IDs, *(mandatory)*, [NEEDS CLARIFICATION]) into chat replies or commit messages; keep it inside spec artifacts
 - Write in US English and use American spelling (e.g., "analyze", not "analyse")
