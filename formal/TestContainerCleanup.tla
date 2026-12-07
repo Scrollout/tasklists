@@ -17,6 +17,7 @@
 (*   WarningNamesLeftovers     FR-005, Clar. G3, Clarification on engine   *)
 (*                             failure, Edge "engine unreachable"          *)
 (*   LeftoverRemoved           FR-003, FR-005, US1.5, Edge "killed run"    *)
+(*   NextRunRemovesKilled      FR-003, US1.5 (Clar. on the killed run)     *)
 (*   InProgress, Alive,        FR-004, Clar. G1, Key Entities "Test run"   *)
 (*   Announce                                                              *)
 (*   Interrupt, Drain          FR-002, US1.4 (scenario 4), Clar. G2        *)
@@ -41,7 +42,9 @@
 (* The spec fixes G1-G3 (Clarifications, 2026-12-07) and FR-006. Each      *)
 (* constant below selects the spec's choice (TRUE; FALSE for               *)
 (* JustfileCleans) or the alternative it rejected; the .cfg uses the       *)
-(* spec's choices, and each alternative violates a property.               *)
+(* spec's choices, and each alternative violates a property:               *)
+(* TestContainerCleanup_G1/G2/G3/FR006.cfg set one constant each, and      *)
+(* `just tlc` expects the violation named on their first line.             *)
 (***************************************************************************)
 EXTENDS Naturals, FiniteSets
 
@@ -77,10 +80,11 @@ VARIABLES
     kind,        \* per run: how it ended
     result,      \* per run: the tests' result
     exit,        \* per run: exit code (same domain as result)
-    budget       \* engine failures left
+    budget,      \* engine failures left
+    listedKilled \* per run: killed runs' containers that existed when its cleanup listed
 
 vars == <<phase, announced, pend, made, cont, observed, todo, failed, warned,
-          listFailed, kind, result, exit, budget>>
+          listFailed, kind, result, exit, budget, listedKilled>>
 
 Owner(c) == c[1]
 \* A run is in progress until its process exits (Key Entities "Test run"): while it runs
@@ -106,6 +110,7 @@ TypeOK ==
     /\ result \in [Runs -> Results]
     /\ exit \in [Runs -> Results]
     /\ budget \in 0..MaxFail
+    /\ listedKilled \in [Runs -> SUBSET AllC]
 
 Init ==
     /\ phase = [r \in Runs |-> "idle"]
@@ -122,17 +127,18 @@ Init ==
     /\ result = [r \in Runs |-> "none"]
     /\ exit = [r \in Runs |-> "none"]
     /\ budget = MaxFail
+    /\ listedKilled = [r \in Runs |-> {}]
 
 Start(r) ==
     /\ phase[r] = "idle"
     /\ phase' = [phase EXCEPT ![r] = "running"]
-    /\ UNCHANGED <<announced, pend, made, cont, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, announced, pend, made, cont, observed, todo, failed, warned,
                    listFailed, kind, result, exit, budget>>
 
 Announce(r) ==
     /\ phase[r] = "running" /\ ~announced[r]
     /\ announced' = [announced EXCEPT ![r] = TRUE]
-    /\ UNCHANGED <<phase, pend, made, cont, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, phase, pend, made, cont, observed, todo, failed, warned,
                    listFailed, kind, result, exit, budget>>
 
 \* A test of the run asks the engine for a container: it appears later (Land).
@@ -142,7 +148,7 @@ CreateReq(r) ==
     /\ \E i \in (1..MaxC) \ made[r] :
         /\ made' = [made EXCEPT ![r] = @ \cup {i}]
         /\ pend' = [pend EXCEPT ![r] = @ \cup {i}]
-    /\ UNCHANGED <<phase, announced, cont, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, phase, announced, cont, observed, todo, failed, warned,
                    listFailed, kind, result, exit, budget>>
 
 \* The engine finishes a creation; it also does so for a killed run (SIGKILL cannot recall it).
@@ -150,7 +156,7 @@ Land(r, i) ==
     /\ i \in pend[r]
     /\ pend' = [pend EXCEPT ![r] = @ \ {i}]
     /\ cont' = cont \cup {<<r, i>>}
-    /\ UNCHANGED <<phase, announced, made, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, phase, announced, made, observed, todo, failed, warned,
                    listFailed, kind, result, exit, budget>>
 
 \* All tests are done (passed, failed, or panicked): FR-001; cleanup starts.
@@ -160,7 +166,7 @@ EndTests(r, res) ==
     /\ kind' = [kind EXCEPT ![r] = "normal"]
     /\ result' = [result EXCEPT ![r] = res]
     /\ exit' = [exit EXCEPT ![r] = res]
-    /\ UNCHANGED <<announced, pend, made, cont, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, announced, pend, made, cont, observed, todo, failed, warned,
                    listFailed, budget>>
 
 \* Ctrl-C: cleanup runs before the run exits (FR-002). Tests may be mid-creation; the run
@@ -169,14 +175,14 @@ Interrupt(r) ==
     /\ phase[r] = "running"
     /\ phase' = [phase EXCEPT ![r] = IF DrainOnInterrupt THEN "draining" ELSE "cleaning"]
     /\ kind' = [kind EXCEPT ![r] = "interrupted"]
-    /\ UNCHANGED <<announced, pend, made, cont, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, announced, pend, made, cont, observed, todo, failed, warned,
                    listFailed, result, exit, budget>>
 
 \* G2: every creation in progress at the interrupt has landed; cleanup starts.
 Drain(r) ==
     /\ phase[r] = "draining" /\ pend[r] = {}
     /\ phase' = [phase EXCEPT ![r] = "cleaning"]
-    /\ UNCHANGED <<announced, pend, made, cont, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, announced, pend, made, cont, observed, todo, failed, warned,
                    listFailed, kind, result, exit, budget>>
 
 \* SIGKILL, also while the run cleans up: no more code of the run runs (US1.5).
@@ -184,7 +190,7 @@ Kill(r) ==
     /\ r \in KillRuns /\ InProgress(r)
     /\ phase' = [phase EXCEPT ![r] = "killed"]
     /\ todo' = [todo EXCEPT ![r] = {}]
-    /\ UNCHANGED <<announced, pend, made, cont, observed, failed, warned,
+    /\ UNCHANGED <<listedKilled, announced, pend, made, cont, observed, failed, warned,
                    listFailed, kind, result, exit, budget>>
 
 \* The cleanup lists the engine's containers once and keeps its own and every one whose owner
@@ -199,6 +205,7 @@ Observe(r) ==
           /\ listFailed' = [listFailed EXCEPT ![r] = TRUE]
           /\ todo' = [todo EXCEPT ![r] = IF TracksOwn
                                          THEN Recorded(r) ELSE {}]
+    /\ listedKilled' = [listedKilled EXCEPT ![r] = {c \in cont : phase[Owner(c)] = "killed"}]
     /\ observed' = [observed EXCEPT ![r] = TRUE]
     /\ UNCHANGED <<phase, announced, pend, made, cont, failed, warned, kind, result, exit>>
 
@@ -207,12 +214,12 @@ Remove(r, c) ==
     /\ phase[r] = "cleaning" /\ observed[r] /\ c \in todo[r]
     /\ todo' = [todo EXCEPT ![r] = @ \ {c}]
     /\ \/ /\ cont' = cont \ {c}
-          /\ UNCHANGED <<failed, budget>>
+          /\ UNCHANGED <<listedKilled, failed, budget>>
        \/ /\ budget > 0 /\ c \in cont
           /\ budget' = budget - 1
           /\ failed' = [failed EXCEPT ![r] = @ \cup {c}]
           /\ UNCHANGED cont
-    /\ UNCHANGED <<phase, announced, pend, made, observed, warned, listFailed, kind,
+    /\ UNCHANGED <<listedKilled, phase, announced, pend, made, observed, warned, listFailed, kind,
                    result, exit>>
 
 \* The run exits; the warning names the failed removals; results and exit code stay (FR-005).
@@ -220,7 +227,7 @@ Finish(r) ==
     /\ phase[r] = "cleaning" /\ observed[r] /\ todo[r] = {}
     /\ phase' = [phase EXCEPT ![r] = "done"]
     /\ warned' = [warned EXCEPT ![r] = failed[r]]
-    /\ UNCHANGED <<announced, pend, made, cont, observed, todo, failed, listFailed,
+    /\ UNCHANGED <<listedKilled, announced, pend, made, cont, observed, todo, failed, listFailed,
                    kind, result, exit, budget>>
 
 \* FR-006 negated (off in the .cfg; with TRUE, NeverRemoveInProgress fails): a justfile recipe
@@ -229,7 +236,7 @@ JustfileClean ==
     /\ JustfileCleans /\ \E r \in Runs : phase[r] = "idle"
     /\ cont # {}
     /\ cont' = {}
-    /\ UNCHANGED <<phase, announced, pend, made, observed, todo, failed, warned,
+    /\ UNCHANGED <<listedKilled, phase, announced, pend, made, observed, todo, failed, warned,
                    listFailed, kind, result, exit, budget>>
 
 Finished == \A r \in Runs : phase[r] \in {"done", "killed"} /\ pend[r] = {}
@@ -277,6 +284,13 @@ WarningNamesLeftovers ==
         /\ \A c \in cont : Owner(c) = r => c \in warned[r]
         /\ exit[r] = result[r]
         /\ (kind[r] = "interrupted") = (result[r] = "none")
+
+\* FR-003, US1.5: a run that ended without an engine failure in its listing has removed every
+\* container of a killed run that existed when it listed, unless the engine failed that removal.
+\* A container the engine finishes after the listing is left to a later run (LeftoverRemoved).
+NextRunRemovesKilled ==
+    \A r \in Runs : (phase[r] = "done" /\ ~listFailed[r]) =>
+        \A c \in listedKilled[r] : c \notin cont \/ c \in failed[r]
 
 \* FR-003, FR-005: a leftover of a killed run or of a run whose cleanup failed is removed
 \* if enough later runs (more than the failures left) start and end. Weak fairness on the

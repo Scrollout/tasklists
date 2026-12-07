@@ -243,6 +243,9 @@ test-repo:
 # target/tlc/<name>.log. On a violation the run stops and -generateSpecTE writes
 # target/tlc/models/SpecTE.tla and SpecTE.cfg: the error trace as a spec that TLC re-runs.
 # The folder is world-writable because the container runs as uid 65532.
+# A .cfg whose first line reads "\* expect: no error, N distinct states" must give exactly N
+# (a regression check, as tlaplus/Examples records state counts). Then every
+# formal/<Model>_<variant>.cfg must make TLC report the property its expect line names.
 tlc: tla-tools
     #!/usr/bin/env bash
     set -euo pipefail
@@ -259,6 +262,25 @@ tlc: tla-tools
         echo "TLC: $name"
         docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -generateSpecTE \
             -config "/out/models/$name.cfg" "/out/models/$name.tla" 2>&1 | tee "target/tlc/$name.log"
+        expected=$(sed -nE 's/^\\\* expect: no error, ([0-9]+) distinct states$/\1/p' "formal/$name.cfg")
+        if [[ -n $expected ]] && ! grep -qE "^[0-9]+ states generated, $expected distinct states found, 0 states left on queue\.$" "target/tlc/$name.log"; then
+            echo "TLC: $name: expected $expected distinct states (formal/$name.cfg); see target/tlc/$name.log" >&2
+            exit 1
+        fi
+    done
+    # Models that must fail, as tlaplus/Examples records expected failures: formal/<Model>_<variant>.cfg
+    # with a first line "\* expect: <Property> violated". One worker, so the first violation is stable.
+    for cfg in formal/*_*.cfg; do
+        name=$(basename "$cfg" .cfg)
+        model=${name%%_*}
+        property=$(sed -nE 's/^\\\* expect: ([A-Za-z0-9_]+) violated$/\1/p' "$cfg")
+        [[ -f "formal/$model.tla" && -n $property ]] || { echo "$cfg: needs formal/$model.tla and an expect line" >&2; exit 1; }
+        echo "TLC (must fail): $name"
+        docker compose --profile tlc run --rm tlc -workers 1 -metadir /tmp/states \
+            -config "/out/models/$name.cfg" "/out/models/$model.tla" > "target/tlc/$name.log" 2>&1 || true
+        grep -qE "^Error: (Invariant|Action property) $property is violated\.$" "target/tlc/$name.log" \
+            || { echo "TLC: $name did not violate $property; see target/tlc/$name.log" >&2; exit 1; }
+        echo "  $property violated, as expected"
     done
 
 [private]

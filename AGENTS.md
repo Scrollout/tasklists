@@ -36,6 +36,7 @@ Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the
 
 - Gate 6 (`image`) builds the API image once and pushes it to `ghcr.io/<owner>/<repo>:sha-<git sha>`
 - Gates 7–9 pull `...@sha256:<digest>` and never rebuild: they set `API_IMAGE` (read by `compose.yaml` and the justfile)
+- Gate 4 (`tlc`) runs `just tlc`: every `formal/<Model>.tla` with its `.cfg` must pass (and match an `\* expect: no error, N distinct states` line if present); every `formal/<Model>_<variant>.cfg` must violate the property its `\* expect:` line names
 - Gate 10 (`verify`) runs `just verify`: Verus proofs of `crates/domain` and the planted bugs in `proofs/planted/` (see `proofs/README.md`)
 - Gates 2–3 (`just test`) end with `just test-ui-planted`: it applies each `ui/tests/planted/*.patch` and expects its UI property test to fail (`scripts/check-planted-bugs.sh` with `scripts/ui-planted-check.sh`)
 - If a property test fails: replay it locally with the reported `seed` and `path` plus `endOnFailure: true` in that `fc.assert` call; never commit a replay
