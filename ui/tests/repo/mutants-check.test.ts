@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -59,8 +59,19 @@ function results(shards: Shard[]): string {
   return dir;
 }
 
-function check(dir: string, shards: number) {
-  return spawnSync('bash', [script, dir, String(shards)], { encoding: 'utf8' });
+function check(dir: string, shards: number, env: NodeJS.ProcessEnv = {}) {
+  return spawnSync('bash', [script, dir, String(shards)], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_STEP_SUMMARY: '', ...env },
+  });
+}
+
+/** Runs the check with a job summary file, as GitHub Actions sets it; returns the summary. */
+function summaryOf(dir: string, shards: number): string {
+  const summary = join(dir, 'summary.md');
+  writeFileSync(summary, '');
+  check(dir, shards, { GITHUB_STEP_SUMMARY: summary });
+  return readFileSync(summary, 'utf8');
 }
 
 describe('Mutation run check over api and repository (spec 004 SC-002, SC-004)', () => {
@@ -101,5 +112,22 @@ describe('Mutation run check over api and repository (spec 004 SC-002, SC-004)',
     const run = check(results([{ caught: [OTHER] }]), ONE_SHARD);
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('no mutant of the targeted files');
+  });
+
+  it('the_job_summary_shows_totals_results_and_missed_mutants', () => {
+    const passed = summaryOf(results([{ caught: [TARGETED] }, { missed: [OTHER] }]), TWO_SHARDS);
+    expect(passed).toContain('| 1 | 1 | 0 | 0 |');
+    expect(passed).toContain('SC-002 (no test container start failure): pass');
+    expect(passed).toContain('SC-004 (targeted files: 0 missed, 0 timed out): pass');
+    expect(passed).toContain(OTHER);
+    const failed = summaryOf(results([{ missed: [TARGETED], log: START_FAILED }]), ONE_SHARD);
+    expect(failed).toContain('SC-002 (no test container start failure): fail');
+    expect(failed).toContain('SC-004 (targeted files: 0 missed, 0 timed out): fail');
+    expect(failed).toContain(TARGETED);
+  });
+
+  it('no_summary_file_writes_no_summary', () => {
+    const run = check(results([{ caught: [TARGETED] }]), ONE_SHARD);
+    expect(run.status, run.stderr).toBe(0);
   });
 });
