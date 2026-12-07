@@ -107,8 +107,9 @@ claim not confirmed from a primary source.
 - **Decision**: a `containers` module in `crates/testkit`, behind a `containers` cargo feature,
   used by both harnesses. The engine sits behind a small trait (`list by label`, `remove by
   name`) with a `bollard` implementation and an in-memory fake for unit tests. New
-  dev-dependencies of `testkit` (feature-gated): `bollard` (0.20.2, already locked through
-  testcontainers), `signal-hook`, `libc`. Property-based tests (`proptest`, fixed seed)
+  dependencies of `testkit` (feature-gated): `testcontainers` and `testcontainers-modules` (the
+  start wrapper), `bollard` (0.20.2, already locked through testcontainers), `signal-hook`,
+  `libc`. Property-based tests (`proptest`, fixed seed)
   drive random interleavings of several owners against the fake engine and a temporary lock
   directory and assert the model's properties (Principle V); one test process can play several
   owners, because flock(2) treats each `open` of a file as an independent lock holder.

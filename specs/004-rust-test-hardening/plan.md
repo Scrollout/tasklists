@@ -36,8 +36,9 @@ to interleavings (R10).
 **Primary Dependencies**:
 - Existing: testcontainers 0.27.3, testcontainers-modules 0.15.0, tokio 1.54.1, sqlx 0.8.6,
   time 0.3, proptest 1.
-- New `testkit` dependencies behind the `containers` feature: `bollard` 0.20.2 (already in
-  `Cargo.lock` through testcontainers), `signal-hook` 0.3, `libc` 0.2 (already locked), `tokio`.
+- New `testkit` dependencies behind the `containers` feature: `testcontainers` 0.27 and
+  `testcontainers-modules` 0.15 (the start wrapper), `bollard` 0.20.2 (already in `Cargo.lock`
+  through testcontainers), `signal-hook` 0.3, `libc` 0.2 (already locked), `tokio`.
 - New dev features: `time` `parsing` in `api`; tokio `test-util` in `repository`.
 
 **Storage**: PostgreSQL 18 (`18-alpine`) test containers; lock files in
@@ -69,7 +70,7 @@ run, two nextest runs at once under cargo-mutants
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitution v3.9.0. Result before research: **pass with one justified deviation**
+Constitution v3.9.1. Result before research: **pass with one justified deviation**
 (Principle I, see Complexity Tracking). Result after design: **pass**, same deviation.
 
 ### Required per-feature confirmations (Development Workflow & Quality Gates)
@@ -153,7 +154,7 @@ crates/repository/
 ├── src/sweeper.rs                # run(interval, job) (R8)
 └── tests/
     ├── common/mod.rs             # testkit containers; shared pool waits TEST_DB_WAIT (R7)
-    ├── concurrency.rs            # us2_01 (existing test, renamed reference)
+    ├── concurrency.rs            # us2_01: the existing concurrent-adds test; us2_02 (R7)
     └── sweeper_schedule.rs       # new: us3_03, us3_04 (R8, R9)
 crates/api/
 ├── Cargo.toml                    # dev: testkit `containers`, time `parsing`
