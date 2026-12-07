@@ -96,9 +96,18 @@ Vertical feature slices keep each use case readable in one place.
 
 ### V. Formally Verified Domain
 
-- The TLA+ model of the domain lives in `formal/` at the repository root, each module with a
-  TLC config of the same base name. A feature that changes domain state, state transitions, or
-  concurrency rules MUST update it during planning, and its plan names what changed
+- TLA+ models live in `formal/` at the repository root, each module with a TLC config of the
+  same base name. A feature that changes domain state, state transitions, or concurrency rules
+  MUST update the affected models during planning, and its plan names what changed
+- There MUST be one model per domain, not per requirement, and one integration model per
+  workflow that crosses domains (e.g. test-container cleanup → `TestContainerCleanup`)
+- Each model MUST map each requirement it encodes to the operators that encode it
+  (e.g. a header table: spec id → operator)
+- After a behavioral spec change (e.g. a clarification), the affected models MUST be updated
+  and TLC re-run before the next phase starts; an editorial-only change (wording, no behavior)
+  needs no re-run
+- TLC MUST pass on the affected models before planning starts, and again on the plan's model
+  changes before implementation starts
 - Each model MUST state its safety invariants explicitly
   (e.g. task belongs to exactly one list; task positions in a list are unique and contiguous;
   a stale version never overwrites a newer one)
@@ -375,4 +384,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.8.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06
+**Version**: 3.9.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-07
