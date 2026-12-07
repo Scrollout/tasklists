@@ -3,8 +3,8 @@
 #   - domain has no async runtime, database, HTTP framework, or test crate
 #   - features depends on neither repository nor api
 #   - no crate depends on testkit as a normal (non-dev) dependency
-#   - only domain depends on vstd or verus-trusted (and verus-trusted on vstd), and only optionally
-#     (constitution XI: proof code never ships)
+#   - only domain depends on verus-trusted; only domain, api, and verus-trusted depend on vstd; each
+#     only optionally (constitution XI: proof code never ships)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -46,10 +46,10 @@ meta=$(cargo metadata --offline --no-deps --format-version 1) || {
 rows=$(jq -r '.packages[] | .name as $p | .dependencies[] | select(.name == "vstd" or .name == "verus-trusted") | "\($p) \(.name) \(.optional)"' <<<"$meta")
 while read -r pkg dep optional; do
     [[ -n "$pkg" ]] || continue
-    if [[ "$pkg" == domain && "$optional" == true ]] || [[ "$pkg" == verus-trusted && "$dep" == vstd && "$optional" == true ]]; then
+    if [[ "$optional" == true ]] && { [[ "$pkg" == domain ]] || [[ "$pkg" =~ ^(api|verus-trusted)$ && "$dep" == vstd ]]; }; then
         continue
     fi
-    echo "$pkg must not depend on $dep (only domain, optionally; verus-trusted on vstd, optionally)" >&2
+    echo "$pkg must not depend on $dep (only domain, optionally; api and verus-trusted on vstd, optionally)" >&2
     fail=1
 done <<<"$rows"
 

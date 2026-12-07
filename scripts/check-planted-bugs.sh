@@ -15,8 +15,10 @@
 #      PROOF_CMD     test hook: command run once per patch (no grouping) in the worktree with the
 #                    function name as its first argument and the module name as its second; exit 0:
 #                    the proof accepted the bug; exit 1: it rejected it; any other exit: the check
-#                    could not run. Default: Verus on each group, with VERUS_TARGET_DIR,
-#                    VERUS_BIN_DIR, and VERUS_RUST_TOOLCHAIN from the justfile
+#                    could not run. Default: Verus on each group, with VERUS_PACKAGES,
+#                    VERUS_TARGET_DIR, VERUS_BIN_DIR, and VERUS_RUST_TOOLCHAIN from the justfile
+#      VERUS_PACKAGES crates the Verus call checks, space-separated (the justfile passes
+#                    verus_packages); required unless PROOF_CMD or VERUS_CMD is set
 #      VERUS_CMD     test hook for the grouped path: command run in the worktree instead of
 #                    `cargo verus`; its output is read as Verus output
 set -euo pipefail
@@ -26,10 +28,10 @@ cd "$root"
 planted_dir=${PLANTED_DIR:-proofs/planted}
 scratch=$root/target/planted/run-$$
 
-# Verus on the whole crate; prints the output. Exit 0 if Verus ran to a verification result.
+# Verus on the crates of VERUS_PACKAGES; prints the output. Exit 0 if Verus ran to a result.
 # shellcheck disable=SC2329  # Invoked through check_group.
 verus_run() {
-    local output
+    local output package packages=()
     if [[ -n ${VERUS_CMD:-} ]]; then
         output=$("$VERUS_CMD" 2>&1) || true
         printf '%s\n' "$output"
@@ -39,11 +41,12 @@ verus_run() {
     : "${VERUS_TARGET_DIR:?VERUS_TARGET_DIR is not set (the justfile passes verus_target_dir)}"
     : "${VERUS_BIN_DIR:?VERUS_BIN_DIR is not set (the justfile passes the Verus install folder)}"
     : "${VERUS_RUST_TOOLCHAIN:?VERUS_RUST_TOOLCHAIN is not set (the justfile passes the pin)}"
+    for package in $VERUS_PACKAGES; do packages+=(-p "$package"); done
     # One build directory per job: parallel cargo runs would wait on one shared lock.
     output=$(PATH="$VERUS_BIN_DIR:$PATH" RUSTUP_TOOLCHAIN=$VERUS_RUST_TOOLCHAIN \
         RUSTFLAGS=--cap-lints=warn \
         CARGO_TARGET_DIR=$root/$VERUS_TARGET_DIR/planted-${PLANTED_SLOT:-0} CARGO_TERM_COLOR=never \
-        cargo verus focus -F verus -p domain 2>&1) || true
+        cargo verus focus -F verus "${packages[@]}" 2>&1) || true
     printf '%s\n' "$output"
     grep -qE 'verification results:: [0-9]+ verified, [0-9]+ errors' <<<"$output"
 }
@@ -60,11 +63,29 @@ error_locations() {
         }'
 }
 
-# Prints "<first> <last>" line numbers of function `Type::name` in <file> (its doc comment and
-# attributes through its closing brace), or nothing if it is not found. Methods sit at one
+# Prints "<first> <last>" line numbers of function `Type::name` or `name` in <file> (its doc comment
+# and attributes through its closing brace), or nothing if it is not found. Methods sit at one
 # indentation level; the range starts at the first doc comment or attribute line above the `fn`
-# line, so a method that follows the previous one without a blank line stays out of the range.
-function_range() { # <file> <Type::name>
+# line, so a method that follows the previous one without a blank line stays out of the range. A
+# name without `::` is a top-level function: no indentation, closing brace `}` at the line start.
+function_range() { # <file> <Type::name | name>
+    if [[ $2 != *::* ]]; then
+        awk -v name="$2" '
+            { lines[NR] = $0 }
+            END {
+                for (i = 1; i <= NR; i++) {
+                    if (lines[i] ~ ("^(pub )?(const )?fn " name "[(<]")) {
+                        first = i
+                        while (first > 1 && lines[first - 1] ~ /^(\/\/\/|#\[|\)\]$|  )/) first--
+                        last = i
+                        while (last < NR && lines[last] != "}") last++
+                        print first, last
+                        exit
+                    }
+                }
+            }' "$1"
+        return
+    fi
     local file=$1 type=${2%%::*} name=${2##*::}
     awk -v type="$type" -v name="$name" '
         { lines[NR] = $0 }
@@ -171,16 +192,22 @@ if [[ ${#patches[@]} -eq 0 ]]; then
     exit 0
 fi
 
+if [[ -z ${PROOF_CMD:-} && -z ${VERUS_CMD:-} ]]; then
+    : "${VERUS_PACKAGES:?VERUS_PACKAGES is not set (the justfile passes verus_packages)}"
+fi
+
 mkdir -p "$scratch"
 
-# Units of work: with PROOF_CMD one patch each; else patches that target different functions share
-# a unit (the first unit with no patch of the same function).
+# Units of work: with PROOF_CMD one patch each; else patches of one crate that target different
+# functions share a unit (the first unit of that crate with no patch of the same function). Crates
+# never share a unit: a Verus error in one crate stops Cargo before it checks the crates that depend
+# on it, so their patches would read as ACCEPTED (005 tasks T022).
 units=()
 bad=0
 if [[ -n ${PROOF_CMD:-} ]]; then
     for ((index = 0; index < ${#patches[@]}; index++)); do units+=("$index"); done
 else
-    declare -A taken=()
+    declare -A taken=() unit_of=()
     for ((index = 0; index < ${#patches[@]}; index++)); do
         header=$(head -n 1 "${patches[$index]}")
         if [[ "$header" != "# "*" · "*" · "* ]]; then
@@ -189,11 +216,18 @@ else
             continue
         fi
         function=$(patch_function "${patches[$index]}")
+        crate=$(sed -n 's|^+++ b/crates/\([a-z_-]*\)/.*|\1|p' "${patches[$index]}" | head -n 1)
         for ((round = 0; ; round++)); do
-            [[ -z ${taken["$round $function"]:-} ]] && break
+            [[ -z ${taken["$crate $round $function"]:-} ]] && break
         done
-        taken["$round $function"]=1
-        units[round]="${units[round]:-} $index"
+        taken["$crate $round $function"]=1
+        key="$crate $round"
+        if [[ -z ${unit_of[$key]:-} ]]; then
+            unit_of[$key]=${#units[@]}
+            units+=("")
+        fi
+        unit=${unit_of[$key]}
+        units[unit]="${units[unit]} $index"
     done
 fi
 jobs=${PLANTED_JOBS:-$(nproc)}
@@ -237,8 +271,8 @@ check_patch() { # <slot> <index> <patch>
         echo "planted $name: does not apply — update the patch" > "$scratch/result-$index"
         return 1
     fi
-    # The module is the file the patch changes (crates/domain/src/<module>.rs).
-    module=$(sed -n 's|^+++ b/crates/domain/src/\([a-z_]*\)\.rs$|\1|p' "$patch" | head -n 1)
+    # The module is the file the patch changes (crates/<crate>/src/<module>.rs).
+    module=$(sed -n 's|^+++ b/crates/[a-z_-]*/src/\([a-z_]*\)\.rs$|\1|p' "$patch" | head -n 1)
     # shellcheck disable=SC2206  # PROOF_CMD is a command line; word splitting is intended.
     cmd=(${PROOF_CMD})
     status=0

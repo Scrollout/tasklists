@@ -33,6 +33,8 @@ verus_zip_sha256 := "1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678
 verus_rust_toolchain := "1.100.0"
 # The one Verus build directory (every Verus recipe and script uses this name).
 verus_target_dir := "target/verus"
+# The crates Verus checks (gate 10); verify-proofs and the planted-bug runner read this one list.
+verus_packages := "domain api"
 verus_cache_dir := env("VERUS_CACHE_DIR", ".cache/verus/" + verus_version)
 
 # Image under test. CI gates 7-9 set API_IMAGE to the registry reference pinned by digest (the image
@@ -434,21 +436,23 @@ perf: env-file
 verus-tools:
     scripts/verus-tools.sh {{verus_version}} {{verus_zip_sha256}} {{verus_rust_toolchain}}
 
-# Proof check (constitution XI): Verus proves the rules annotated in crates/domain. Only this recipe
-# caps lints (Verus's own expansion contains `unsafe`, which the workspace forbids; research R2).
+# Proof check (constitution XI): Verus proves the rules annotated in the crates of verus_packages.
+# Only this recipe caps lints (Verus's own expansion contains `unsafe`, which the workspace forbids; research R2).
 verify-proofs: verus-tools
     #!/usr/bin/env bash
     set -euo pipefail
     export PATH="$PWD/{{verus_cache_dir}}/verus-x86-linux:$PATH" RUSTUP_TOOLCHAIN={{verus_rust_toolchain}}
     export RUSTFLAGS=--cap-lints=warn CARGO_TARGET_DIR={{verus_target_dir}}
-    cargo verus focus -F verus -p domain
+    packages=()
+    for package in {{verus_packages}}; do packages+=(-p "$package"); done
+    cargo verus focus -F verus "${packages[@]}"
 
 # Every planted bug in proofs/planted/ must be rejected by the proof check (FR-008, FR-017, FR-019).
 verify-planted: verus-tools
     #!/usr/bin/env bash
     set -euo pipefail
     export VERUS_BIN_DIR="$PWD/{{verus_cache_dir}}/verus-x86-linux" VERUS_RUST_TOOLCHAIN={{verus_rust_toolchain}}
-    export VERUS_TARGET_DIR={{verus_target_dir}}
+    export VERUS_TARGET_DIR={{verus_target_dir}} VERUS_PACKAGES="{{verus_packages}}"
     scripts/check-planted-bugs.sh
 
 # CI gate 10: code proofs and planted bugs (constitution XI). The same command runs locally and in CI.

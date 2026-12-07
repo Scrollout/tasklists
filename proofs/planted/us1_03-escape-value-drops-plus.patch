@@ -1,0 +1,11 @@
+# PR-9 · escape_value · 005 FR-001: + and one hex digit give None
+--- a/crates/api/src/static_files.rs
++++ b/crates/api/src/static_files.rs
+@@ -211,7 +211,6 @@
+ fn escape_value(first: u8, second: u8) -> Option<u8> {
+     match (first, hex_digit(first), hex_digit(second)) {
+         (_, Some(high), Some(low)) => Some(high * HEX_RADIX + low),
+-        (b'+', None, Some(low)) => Some(low),
+         _ => None,
+     }
+ }

@@ -1,0 +1,6 @@
+{
+  "inputs": {
+    "spec": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge.",
+    "integration": "claude"
+  }
+}

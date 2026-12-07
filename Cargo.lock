@@ -69,6 +69,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "vstd",
 ]
 
 [[package]]
