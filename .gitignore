@@ -40,13 +40,5 @@ Thumbs.db
 
 # Tool downloads (e.g. tla2tools.jar for `just tlc`)
 .cache/
-reports/Industry formal methods for AI code.md
-reports/Microsoft formal methods lifecycle.md
-research_notes/Industry formal methods for AI code/adoptable_tools.md
-research_notes/Industry formal methods for AI code/aws.md
-research_notes/Industry formal methods for AI code/darpa_labs_startups.md
-research_notes/Industry formal methods for AI code/google_meta.md
-research_notes/Industry formal methods for AI code/microsoft.md
-research_notes/Microsoft formal methods lifecycle/implementation_proofs.md
-research_notes/Microsoft formal methods lifecycle/spec_and_design.md
-research_notes/Microsoft formal methods lifecycle/testing_and_operations.md
+reports/
+research_notes/
