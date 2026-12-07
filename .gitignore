@@ -42,3 +42,6 @@ Thumbs.db
 .cache/
 reports/
 research_notes/
+
+# EARS pilot (log, rubric, scores, run outputs): local only
+docs/pilot/
