@@ -41,8 +41,10 @@ only, for crates/api and crates/repository; no behavior change to the product."
   creation already in progress to finish, then removes all the run's containers, then exits
   (FR-002, US1.4; TLA+ gap G2, `DrainOnInterrupt`)
 - Q: If the container engine cannot be reached when a run ends, how does the warning name the
-  containers left behind? → A: The run records the ID of each container it starts, as it starts
-  it; the warning names the recorded IDs it could not remove (FR-005; TLA+ gap G3, `TracksOwn`)
+  containers left behind? → A: The run records each container as it starts it: its name before
+  asking the engine, its ID when the engine returns one; the warning names each container it
+  could not remove by its recorded ID, or by its name if the engine returned no ID (FR-005; TLA+
+  gap G3, `TracksOwn`; names added in planning, research R4)
 - Q: Must the next run remove a killed run's containers even when one appears only after that
   run cleaned up (the engine finishes a creation the killed run requested)? → A: No; the next
   run removes the killed run's containers that exist when it cleans up, and a container that
@@ -144,8 +146,8 @@ by assertion; remove the fault and see the tests pass.
 - Two runs share the machine: cleanup removes only containers whose run has no in-progress
   mark; a run that has started but not yet created a container is already marked (US1.6, FR-004)
 - The container engine is unreachable when a run ends: the run prints a warning naming the
-  containers left behind from its own record of container IDs, not from the engine, keeps its
-  test results, and the next run removes them (FR-005)
+  containers left behind from its own record (IDs, or names where the engine returned no ID),
+  not from the engine, keeps its test results, and the next run removes them (FR-005)
 - A test that starts its own database (e.g. to stop it mid-test) still removes it, whatever the
   test's result
 - A run started through the justfile behaves the same: the harness cleans up, and the justfile
@@ -176,9 +178,9 @@ its test harness.
   or stop that run's database containers (US1.6); a run is in progress while it carries its
   in-progress mark (see Key Entities: Test run)
 - **FR-005** (Unwanted behavior): **If** the container engine refuses or fails a cleanup, **then**
-  System SHALL print a visible warning naming, by the IDs the run recorded as it started them,
-  the containers it could not remove, and SHALL leave the test results and the run's exit code
-  unchanged
+  System SHALL print a visible warning naming the containers it could not remove, each by the
+  ID the run recorded, or by the name it recorded before creation if the engine returned no ID,
+  and SHALL leave the test results and the run's exit code unchanged
 - **FR-006** (Ubiquitous): System SHALL clean up test containers through the test harness
   alone, so a run started directly and a run started through the justfile give the same
   result; the justfile SHALL NOT remove test containers itself
@@ -209,7 +211,7 @@ its test harness.
   with no mark has ended
 - **Test container**: a database container a test run starts, labeled as a test container of
   its package (`tasklists.test=api` or `tasklists.test=repository`) and attributable to its run;
-  the run records its ID when it starts it
+  the run records its name before creating it and its ID when the engine returns one
 - **Missed fault**: a change to product code that the 2026-12-07 mutation run reported as not
   detected or detected only by a timeout; four are in scope (US3)
 
@@ -243,5 +245,6 @@ its test harness.
 - A run killed with no chance to run code (SIGKILL) cannot clean up itself; FR-003 covers it on
   the next run
 - A mutation gate in CI is out of scope (possible later, limited to changed code)
-- The cleanup design of US1 (FR-001 to FR-006) is modeled in `formal/TestContainerCleanup.tla`;
-  after a change to these FRs, update the model and rerun `just tlc`
+- The cleanup design of US1 (FR-001 to FR-005) is modeled in `formal/TestContainerCleanup.tla`;
+  after a change to these FRs, update the model and rerun `just tlc`. FR-006 is not an
+  interleaving; SC-001 checks it (runs without the justfile leave no containers)
