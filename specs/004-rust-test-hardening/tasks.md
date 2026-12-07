@@ -1,0 +1,190 @@
+---
+
+description: "Task list for feature 004-rust-test-hardening"
+---
+
+# Tasks: Rust Test Hardening
+
+**Input**: Design documents from `/specs/004-rust-test-hardening/`
+
+**Prerequisites**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md),
+[data-model.md](data-model.md), [quickstart.md](quickstart.md)
+
+**Tests**: Required; this feature is tests.
+- Constitution III: each test task comes before the code it covers and MUST fail first. Run it,
+  confirm it fails for the stated reason, then write the code.
+- FR-012: each US3 test is shown failing once against its fault, applied by hand
+  ([data-model.md](data-model.md#faults-for-fr-012-applied-by-hand-once-not-kept)). The failing
+  output goes into the `Failing output:` line of that task. Faults are never committed or kept
+  as patches.
+- Model work is done: `formal/TestContainerCleanup.tla` passes `just tlc`. No task changes the
+  model unless it changes behavior the model encodes (then update the model and re-run
+  `just tlc`). CP-1 to CP-4 ([data-model.md](data-model.md#model-properties--fr--rust-property-test-principle-v))
+  are property tests (T009); T041 re-runs `just tlc`.
+
+**Organization**: Tasks are grouped by user story; each story is an independent increment.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependencies)
+- **[Story]**: Which user story this task belongs to (US1–US3)
+
+## Path Conventions
+
+- **Cleanup code and its tests**: `crates/testkit/` (layout: [plan.md](plan.md#source-code-repository-root)).
+- **Harnesses**: `crates/api/tests/common/mod.rs`, `crates/repository/tests/common/mod.rs`.
+- Start each shell with `export PATH="$HOME/.cargo/bin:$PATH"` and
+  `export DOCKER_HOST=unix:///run/user/1000/docker.sock`.
+- Count test containers: `docker ps -aq --filter label=tasklists.test | wc -l` (expect `0`
+  before each check; remove leftovers by hand before the first run of this feature).
+- **Naming**: name tests after their scenario (`us1_01_…`, `us3_02_…`); names are in
+  [data-model.md](data-model.md#scenarios-edge-cases-frs--tests).
+- **No sleeps, no wall-clock reads** in tests (Principle III). **No Python.** Give every number
+  in a test a name.
+
+---
+
+## Phase 1: Setup (Shared Infrastructure)
+
+**Purpose**: The `containers` feature of `testkit`, so later tasks compile.
+
+- [ ] T001 Edit `crates/testkit/Cargo.toml` and `crates/testkit/src/lib.rs`: add cargo feature `containers` with optional dependencies `bollard` 0.20.2, `signal-hook` 0.3, `libc` 0.2, `tokio`, and the testcontainers crates the start wrapper wraps (R6); add `[[bin]] container-child` (`src/bin/container-child.rs`, `required-features = ["containers"]`); add `#[cfg(feature = "containers")] pub mod containers;` to `lib.rs`. Create `crates/testkit/src/containers/mod.rs` as an empty module. Update `Cargo.lock`. `domain` and `features` MUST NOT enable the feature (Principle IV).
+- [ ] T002 [P] Enable `testkit` feature `containers` in the `[dev-dependencies]` of `crates/repository/Cargo.toml:25` and `crates/api/Cargo.toml:43`.
+- [ ] T003 Run `just lint`: cargo-machete, `deny.toml` licenses (`signal-hook`, `bollard`), clippy, and Semgrep accept the new dependencies. If a license is missing: edit `deny.toml` and `trivy.yaml` together (AGENTS.md).
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: What US1 needs before any story test can run: the engine seam and a start wrapper
+that behaves like today's harness (starts and labels, never cleans up).
+
+**⚠️ CRITICAL**: No user story work can begin until this phase is complete
+
+- [ ] T004 Create `crates/testkit/src/containers/engine.rs`: trait `Engine` (list containers by label, remove container by name or ID; a name the engine does not know counts as removed, R4), the `bollard` implementation, and the in-memory fake with scripted failures for list and remove (R6).
+- [ ] T005 Create the start wrapper in `crates/testkit/src/containers/mod.rs`: starts a Postgres container with `POSTGRES_TAG` and the package label `tasklists.test=<api|repository>` taken from the caller (today `crates/api/tests/common/mod.rs:24` and `crates/repository/tests/common/mod.rs:24`), returns the `ContainerAsync`. It adds no cleanup yet; leaking is the behavior US1 tests fail on.
+
+**Checkpoint**: `cargo build -p testkit --features containers` passes.
+
+---
+
+## Phase 3: User Story 1 - Test runs leave no database containers behind (Priority: P1) 🎯 MVP
+
+**Goal**: Every test process removes the containers it started, however it ends, and removes
+those of ended processes; it never touches a process still running.
+
+**Independent Test**: [quickstart.md](quickstart.md) Q1 and Q2: count test containers, run each
+package directly, count again; the counts match.
+
+### Tests for User Story 1 (write first, MUST fail first)
+
+- [ ] T006 [US1] Create `crates/testkit/src/bin/container-child.rs`: a child process that starts one container through the wrapper of T005 and then, by its first argument, ends normally, panics, waits for a signal, or starts an extra isolated container (edge "a test that starts its own database"). It prints one line to stdout before it asks the engine to create a container, so a test can interrupt during creation.
+- [ ] T007 [US1] Create `crates/testkit/tests/containers.rs` with `us1_01_passing_run_leaves_no_container` and `us1_03_failing_run_leaves_no_container_and_keeps_exit_code`: run the child, wait for it to exit, assert 0 containers with the child's owner label remain and that the exit code is the child's own (FR-001, FR-005 exit code).
+- [ ] T008 [US1] In `crates/testkit/tests/containers.rs` add `us1_04_interrupt_during_creation_removes_all` (send SIGINT after the child's creation line; assert the child exits and none of its containers remain; wait on the child's exit, not on time; the exact interleaving of interrupt and creation is checked by CP-2 against the fake engine, T009), `us1_05_next_run_removes_killed_runs_containers` (SIGKILL one child, run a second to its end, assert the killed child's existing containers are gone), `us1_06_other_runs_containers_keep_running` (a second child ends while the first runs; assert the first's containers are still running), and `edge_isolated_database_removed`.
+- [ ] T009 [P] [US1] Create `crates/testkit/tests/containers_properties.rs`: proptest properties CP-1 `NeverRemoveInProgress`, CP-2 `OwnContainersGone`, CP-3 `NextRunRemovesKilled`, CP-4 `LeftoverRemoved` ([data-model.md](data-model.md#model-properties--fr--rust-property-test-principle-v)). Use the fake engine of T004, a temporary lock directory, several owners per test process (R6), and a fixed seed named as a constant. Generate: start, create, interrupt, kill, cleanup, engine failure.
+- [ ] T010 [P] [US1] Create `crates/testkit/src/containers/cleanup.rs` with the unit test `edge_engine_failure_warns_with_recorded_ids` first (fake engine fails the listing and the removals): assert the warning names each container by its recorded ID, else its recorded name, and the process's exit code and test results are unchanged (FR-005, `RecordedContainer.id`, `RecordedContainer.name`).
+- [ ] T011 [US1] Run `cargo test -p testkit --features containers`. Confirm each test fails for the stated reason (leaked containers, missing owner, missing cleanup), not for a typo. Record the failing test names below.
+  Failing output: (record here)
+
+### Implementation for User Story 1
+
+- [ ] T012 [US1] Prove R5 first. In `crates/testkit/src/containers/mod.rs` register an `atexit` handler (`libc`) that runs the Docker removal of the process's containers on a new thread with its own current-thread Tokio runtime ([research.md](research.md) R5). Use it from `start_container` in `crates/repository/tests/common/mod.rs:66-73` and `shared` (`:84`). Run `cargo test -p repository` and `cargo nextest run -p repository`, each followed by the container count. If the count is `0` after both: continue. If not, or if the handler hangs or panics: STOP. Report to the owner; R5 needs a new decision (e.g. a `harness = false` teardown) and the later tasks wait.
+  Failing output: (record both counts here)
+- [ ] T013 [US1] Create `crates/testkit/src/containers/mark.rs`: the lock-file mark per [research.md](research.md) R3 and [data-model.md](data-model.md#lock-file): `Owner.token` (UUID v4, fresh per attempt), `Owner.lock_file` (`flock(LOCK_EX)` held to exit), lock dir `$XDG_RUNTIME_DIR/tasklists-test-locks` else `/tmp/tasklists-test-locks-<uid>`; create, lock, then check the path still names the locked inode, else start over with a new token. Lock files MUST NOT leak into child processes (`O_CLOEXEC`); add a test that asserts it (R3, unverified there).
+- [ ] T014 [US1] Complete `crates/testkit/src/containers/cleanup.rs`: remove the process's recorded containers; list containers labeled `tasklists.test`; keep own and those whose owner's lock is ended; delete ended lock files; if the listing fails, remove the recorded containers; print the FR-005 warning on stderr (`Lock file.Ended`, Owner states in [data-model.md](data-model.md#owner-states)). Task is done when T010 and the CP properties CP-1 to CP-4 of T009 pass.
+- [ ] T015 [US1] Complete `crates/testkit/src/containers/mod.rs`: create the owner lazily on the first container request (`Owner`), wait for mark `ok` before the first creation, name each container `tasklists-test-<token>-<n>` and record it before creation, record the ID after, label `tasklists.test.owner=<token>` (`RecordedContainer.name`, `RecordedContainer.id`, `RecordedContainer.labels`), count `Owner.in_flight` under a mutex and condition variable. Add the `signal-hook` thread for SIGINT and SIGTERM: set `Owner.closing`, wait on the condition variable until `in_flight` is 0 (no sleeps), run the cleanup, then end with `emulate_default_handler` (FR-002).
+- [ ] T016 [US1] Run `cargo test -p testkit --features containers`: T007 and T008 tests pass; run the same under `cargo nextest run -p testkit --features containers`.
+- [ ] T017 [P] [US1] Switch `crates/api/tests/common/mod.rs` to the wrapper: `start_postgres` (`:54-68`) and `shared_database_url` (`:83-95`), with the package label `api`. Remove the now unused label constant only if nothing else reads it.
+- [ ] T018 [P] [US1] Switch `crates/repository/tests/common/mod.rs` to the wrapper for the shared container (`:84`) and `start_container` (`:66-73`, also used by `IsolatedDb`), with the package label `repository`. Drop the temporary use from T012 in favor of the final wrapper.
+- [ ] T019 [US1] Edit `justfile`: remove the traps at `:208` (`test`), `:238` (`test-repo`), and `:343` (`sonar`); keep the `docker rm` traps for the named sqlx-prepare containers at `:181` and `:195` (FR-006). Extend `test-repo` to run `cargo test -p testkit --features containers`, so the cleanup tests run in CI gate 5.
+- [ ] T020 [US1] Run quickstart Q1 once per package and runner, and Q2 (interrupt, kill, next run): the count is `0` after every run, and after Q2's last step.
+
+**Checkpoint**: US1 is complete; the container pile-up is gone. This is the MVP.
+
+---
+
+## Phase 4: User Story 2 - The repository tests pass reliably under parallel load (Priority: P2)
+
+**Goal**: The result of the repository tests depends only on the code.
+
+**Independent Test**: Quickstart Q4: 20 consecutive runs pass.
+
+### Tests for User Story 2
+
+- [ ] T021 [US2] Capture the cause first (R7). Run `cargo nextest run -p repository` in a loop until `concurrency::concurrent_adds_from_an_empty_list_stop_at_the_limit` fails (up to 20 runs; `RUST_LOG=error`), and record the `storage_unavailable` error log from `crates/repository/src/pg_task_list_repository.rs:30-34` below. If no run fails: record that and apply the fix anyway; the bound is stated in the plan.
+  Cause: (record here)
+- [ ] T022 [US2] In `crates/repository/tests/concurrency.rs` add `us2_02_shared_pool_waits_test_db_wait`: assert the shared pool's acquire wait equals `TEST_DB_WAIT` (30 s), without waiting for it (no sleeps), and that isolated pools keep `ACQUIRE_TIMEOUT`. The 20-run check (T039, SC-003) covers the real wait; this test pins the configured bound without waiting. Run it: it fails because `TEST_DB_WAIT` does not exist.
+  Failing output: (record here)
+
+### Implementation for User Story 2
+
+- [ ] T023 [US2] In `crates/repository/tests/common/mod.rs` add `TEST_DB_WAIT` = 30 s; give the shared pool (`migrated` at `:76-80` via `shared`) acquire and statement timeouts of `TEST_DB_WAIT`. Pools of `IsolatedDb` keep `ACQUIRE_TIMEOUT` (`storage_failure.rs:32` waits `ACQUIRE_TIMEOUT + MARGIN`). Product defaults stay unchanged. T022 passes.
+- [ ] T024 [US2] If T021 shows CPU starvation under nextest as the cause: add a nextest test group in the nextest config. Otherwise skip and record "not needed" here (R7).
+
+**Checkpoint**: US2 holds; Q4 runs in Phase 6.
+
+---
+
+## Phase 5: User Story 3 - Tests detect the faults mutation testing showed they miss (Priority: P2)
+
+**Goal**: One named test fails for each of the four faults.
+
+**Independent Test**: Apply each fault by hand ([data-model.md](data-model.md#faults-for-fr-012-applied-by-hand-once-not-kept)); the named test fails by assertion; remove the fault; the tests pass.
+
+### Setup for User Story 3
+
+- [ ] T025 [P] [US3] Add feature `parsing` to the `time` dev-dependency of `crates/api/Cargo.toml` (the `time` dependency is at `:26`; R11).
+- [ ] T026 [P] [US3] Add tokio feature `test-util` to the `[dev-dependencies]` of `crates/repository/Cargo.toml:26` (R8).
+
+### Tests for User Story 3
+
+- [ ] T027 [P] [US3] In `crates/api/tests/lists_http.rs` add `us3_01_created_at_is_the_injected_instant`: create a list with the fixed clock from `Injected`, parse `createdAt` with `time::OffsetDateTime::parse(…, &Rfc3339)`, assert it equals the clock's instant; any valid RFC 3339 rendering passes (FR-008). Today's `lists_http.rs:48` only checks `is_string()`.
+- [ ] T028 [US3] FR-012 for `us3_01`: change `rfc3339` in `crates/api/src/dto.rs:90` to return `""`, run `cargo test -p api --test lists_http us3_01`, then `"xyzzy"`, run again; record both failing outputs; restore the file with `git checkout -- crates/api/src/dto.rs`.
+  Failing output: (record here)
+- [ ] T029 [P] [US3] In `crates/api/tests/static_files.rs` add `us3_02_a_255_byte_file_name_is_served`: write a file whose name is exactly 255 bytes into the test's static directory, request it, assert 200 and the file's content, not the SPA fallback (FR-009). Keep `paths_the_file_system_rejects_fall_back_like_any_unknown_path` (`:135`) as is.
+- [ ] T030 [US3] FR-012 for `us3_02`: change `>` to `>=` at `crates/api/src/static_files.rs:56`, run `cargo test -p api --test static_files us3_02`, record the failing output, restore with `git checkout -- crates/api/src/static_files.rs`.
+  Failing output: (record here)
+- [ ] T031 [US3] Change `sweeper::run` in `crates/repository/src/sweeper.rs` (the `run` at the end of the file) to `run(interval, job)` with today's body (`interval`, `MissedTickBehavior::Delay`, `tick`, job), and its caller at `crates/api/src/server.rs:119` to pass a job that calls `sweep_expired` with the same arguments as today (R8). This is an enabling refactor with no behavior change (SC-006); the existing `crates/api/tests/shutdown.rs` and `crates/api/tests/upkeep.rs` guard it. Run `cargo test -p api -p repository`.
+- [ ] T032 [US3] Create `crates/repository/tests/sweeper_schedule.rs` with `us3_03_each_interval_sweeps_expired_keys`: a paused current-thread runtime; a job that runs the real `sweep_expired` through `spawn_blocking` on the shared runtime that owns the pool, reports each finished sweep on a channel; seed keys past retention; after each `tokio::time::advance(interval)` assert the keys are deleted (FR-010, R8). No sleeps.
+- [ ] T033 [US3] In `crates/repository/tests/sweeper_schedule.rs` add `us3_04_a_hung_sweep_fails_by_its_bound`: wrap the real `sweep_expired` in `tokio::time::timeout(SWEEP_BOUND, …)` on the unpaused shared runtime; on expiry panic with "idempotency sweep did not finish within 30s". `SWEEP_BOUND` = 30 s, a named constant (FR-011, R9). Use the same job in T032.
+- [ ] T034 [US3] FR-012 for `us3_03`: replace the body of `sweeper::run` with `()`, run `cargo test -p repository --test sweeper_schedule us3_03`, record the failing output, restore with `git checkout -- crates/repository/src/sweeper.rs`.
+  Failing output: (record here)
+- [ ] T035 [US3] FR-012 for `us3_04`: change `<` to `>` at `crates/repository/src/sweeper.rs:66`, run `cargo test -p repository --test sweeper_schedule us3_04`, confirm the failure carries the sweep message and arrives after `SWEEP_BOUND`, not from an outside timeout; record the output; restore with `git checkout -- crates/repository/src/sweeper.rs`.
+  Failing output: (record here)
+
+**Checkpoint**: US3 holds; Q3 runs in Phase 6.
+
+---
+
+## Phase 6: Polish & Cross-Cutting Concerns
+
+**Purpose**: The quickstart checks and the final gates.
+
+- [ ] T036 Q1 (SC-001, FR-006): run each of `cargo nextest run -p repository`, `cargo nextest run -p api`, `cargo test -p repository`, `cargo test -p api` 5 times without `just`; count after each run: `0`.
+- [ ] T037 Q2 (US1.4, US1.5): Ctrl-C a running `cargo nextest run -p api` and count `0`; kill the test processes with `pkill -KILL -f target/debug/deps/`, see containers remain, run `cargo nextest run -p repository`, count `0`.
+- [ ] T038 Q3 (SC-002, SC-004): run `cargo mutants -p api -p repository --test-tool nextest --jobs 2`: no container-engine failure and count `0` after it ends. Then run it with `--file` for `crates/api/src/dto.rs`, `crates/api/src/static_files.rs`, `crates/repository/src/sweeper.rs`: 0 missed, 0 timed out.
+- [ ] T039 Q4 (SC-003): `for i in $(seq 20); do cargo nextest run -p repository || break; done`: 20 of 20 pass.
+- [ ] T040 Q5 (SC-005): time one direct run of each package as in Q1: API at most 31.9 s, repository at most about 34 s.
+- [ ] T041 Q6 (SC-006): run `just lint`, `just test`, `just test-repo`, `just tlc`. `just tlc` reports 220,718 distinct states for `TestContainerCleanup`, and `_G1`, `_G2`, `_G3`, `_R3` each report their expected violation. `git diff main -- 'crates/*/src'` shows only the `sweeper::run` signature, its caller, and `crates/testkit/src` additions.
+- [ ] T042 Check that every `Failing output:` line in this file is filled (T011, T012, T022, T028, T030, T034, T035) and that every row of the traceability tables in [data-model.md](data-model.md#traceability) names an existing test.
+
+---
+
+## Dependencies & Execution Order
+
+- Phase 1 → Phase 2 → US1. US2 and US3 depend on Phase 1 only for build, but share the justfile and harness files with US1: start them after US1 (T020) to avoid conflicts in `crates/repository/tests/common/mod.rs`.
+- US2 and US3 are independent of each other, except that both edit `crates/repository` (no common file: US2 `tests/common/mod.rs`, `tests/concurrency.rs`; US3 `src/sweeper.rs`, `tests/sweeper_schedule.rs`).
+- Inside US1: T006 → T007 → T008; T009 and T010 parallel to them; T011 after all; T012 (R5 proof) before T013–T015; T017 and T018 after T015.
+- Polish after all stories.
+
+## Parallel Opportunities
+
+- T002 beside T001's build check.
+- US1: T009 and T010 beside T006–T008; T017 and T018.
+- US3: T025 and T026; T027 and T029 (different crates and files); the api half (T027–T030) beside the repository half (T031–T035).
+
+## Implementation Strategy
+
+- **MVP**: Phases 1–3 (T001–T020). It ends the container pile-up, which blocks any mutation gate.
+- **Then**: US2 (T021–T024), then US3 (T025–T035), then Polish (T036–T042).
+- **Gate for T012**: if the `atexit` proof fails, stop; the plan's R5 changes.
