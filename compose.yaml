@@ -193,7 +193,7 @@ services:
     volumes:
       - ./.cache/tla:/tla:ro
       - ./target/tlc:/out # copy of formal/ that TLC runs on; error traces land next to it (`just tlc`)
-    entrypoint: ["java", "-Xmx1500m", "-XX:+UseParallelGC", "-cp", "/tla/tla2tools.jar", "tlc2.TLC"]
+    entrypoint: ["java", "-enableassertions", "-Xmx1500m", "-XX:+UseParallelGC", "-cp", "/tla/tla2tools.jar", "tlc2.TLC"]
 
 volumes:
   db-data:
