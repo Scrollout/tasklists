@@ -302,9 +302,13 @@ stated rule fails the build instead of reaching users.
 **Standards**:
 
 - Rust: `rustfmt`; Clippy with `-D warnings` and `clippy::pedantic`; `#![forbid(unsafe_code)]`
-  in every crate; `cargo-deny` for licenses and advisories. Only the Verus check (gate 10)
-  MAY cap lints to warnings, because Verus-generated code contains `unsafe`; no build that
-  ships MAY cap lints
+  in every crate except `testkit`; `cargo-deny` for licenses and advisories. Only the Verus
+  check (gate 10) MAY cap lints to warnings, because Verus-generated code contains `unsafe`; no
+  build that ships MAY cap lints
+- `testkit` (test support only, never in a build that ships) MUST use `#![deny(unsafe_code)]`.
+  Only its `containers` feature MAY hold `unsafe`, in one function that registers an exit
+  handler with `libc::atexit`, because std has no safe API for it; that function MUST carry
+  `#[allow(unsafe_code)]` and a `// SAFETY:` comment
 - TypeScript: `strict: true`; ESLint + Prettier; `svelte-check` with zero errors
 - SQL: parameterized queries only; no string-built SQL; `sqlfluff` (PostgreSQL dialect) on
   `repository/migrations/`, `repository/queries/`, and `repository/seeds/` with zero violations
@@ -384,4 +388,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.9.1 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-07
+**Version**: 3.10.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-07
