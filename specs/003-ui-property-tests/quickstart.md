@@ -102,6 +102,6 @@ Principle III). Files are under `ui/tests/`.
 | US2 #4 | `us2_04 storage that fails at any call never stops loading or remembering` (UP-10) | `your-lists.property.test.ts` |
 | US2 #4 | `creates the list when the browser does not allow storage (FR-029)`; `shows the list when the browser does not allow storage (FR-029)`; `is hidden when the browser does not allow storage (FR-029)` (001) | `CreateListForm.test.ts`, `ListPage.test.ts`, `YourLists.test.ts` |
 | US3 #1, #2 | `us3_01 the page shows the outcome of the list opened last, for any order of responses` (UP-11) | `ListPage.scheduler.test.ts` |
-| US3 #3 | `us3_03 every stored task shows once, in stored order, with the last status the page received` (UP-12) | `ListPage.scheduler.test.ts` |
+| US3 #3 | `us3_03 every task returned to the page shows once, in stored order, with the status of the newest version System returned` (UP-12); example tests `keeps the newer status when an older status response arrives after a reload`, `shows an added task once when its response arrives after a reload`, and `never shows a task of the list the user left when its … response arrives late` (FR-011) | `ListPage.scheduler.test.ts`, `ListPage.test.ts` |
 | US4 #1–3 | `us4_01 any sequence of typing, submitting, and replies matches the form model` (UP-13) | `TitleForm.model.test.ts` |
 | US4 #4–7 | `us4_04 any sequence of clicks, retries, and replies matches the task model` (UP-14) | `TaskItem.model.test.ts` |

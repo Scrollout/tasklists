@@ -98,11 +98,17 @@ code under `ui/`, `scripts/check-planted-bugs.sh`, `openapi/openapi.yaml`, and a
   drives navigation through the existing reactive `page` stand-in (`ui/tests/pageState.svelte.ts`)
   and `flushSync`. It ends with `await s.waitIdle(act)`, where `act` runs the step and then
   `flushSync()`.
-- **Fake server for US3 #3**: an in-memory list inside the test. It stores tasks, advances
-  versions, answers `412 task-changed` with `currentTask` on a stale version, and appends added
-  tasks.
-- **Expected result**: the page shows the server's final state: each task once, ordered by
-  `position`, with its last stored status.
+- **Fake server for US3 #3**: an in-memory API of two lists inside the test. It stores tasks,
+  advances versions, answers `412 task-changed` with `currentTask` on a stale version, and
+  appends added tasks. It stores a write when the request arrives; the scheduler delays only the
+  response, so an older response can reach the page after a newer one. Loads answer at once.
+- **Generated actions**: status clicks, task additions, another user's changes and additions,
+  reloads (leave the list and open it again), opening the other list, and releasing one
+  response.
+- **Expected result** (clarified 2026-12-07, FR-007): the page shows only tasks of the list
+  opened last; each task System returned to the page shows once, ordered by `position`, with the
+  status of the newest version System returned. A task another user adds or changes shows only
+  after the page's next request.
 - **Rationale**: per the `Scheduler` docs, `waitIdle` "comes with a more predictable behavior
   awaiting all scheduled and reachable tasks to be completed", and `customAct` wraps each step.
   The existing test "drops a slow response of the list the user already left" tries one order

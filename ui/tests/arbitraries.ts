@@ -352,7 +352,7 @@ const aListTitleArb = fc
   .filter((title) => title.trim().length > 0);
 
 /** A valid `TaskList`: 0 to `MAX_TASKS` tasks of that list at positions 1..n, each ID once. */
-export const aListArb: fc.Arbitrary<TaskList> = fc
+const aListArb: fc.Arbitrary<TaskList> = fc
   .record({
     id: fc.uuid(),
     title: aListTitleArb,
@@ -363,6 +363,15 @@ export const aListArb: fc.Arbitrary<TaskList> = fc
     ...list,
     tasks: list.tasks.map((task, index) => ({ ...task, listId: list.id, position: index + 1 })),
   }));
+
+/** Two lists with different IDs and no task in common, so the user can switch between them. */
+export const aTwoListsArb: fc.Arbitrary<[TaskList, TaskList]> = fc
+  .tuple(aListArb, aListArb)
+  .filter(
+    ([first, second]) =>
+      first.id !== second.id &&
+      second.tasks.every((task) => first.tasks.every((other) => other.id !== task.id)),
+  );
 
 /** How the API answers one load of a list page (001 FR-009, FR-012, FR-014). */
 export type LoadOutcome =
@@ -408,17 +417,26 @@ export type ListAction =
   | { kind: 'toggle'; index: number }
   | { kind: 'other-user-toggle'; index: number }
   | { kind: 'add'; title: string }
+  | { kind: 'other-user-add'; title: string }
+  | { kind: 'reload' }
+  | { kind: 'open-other-list' }
   | { kind: 'release' };
 
 /** Actions per generated sequence: enough for a few overlapping changes and additions. */
 const LIST_ACTIONS_MAX = 12;
 
-/** Clicks on a task's checkbox, another user's change of a task, task additions, and replies. */
+/**
+ * Clicks on a task's checkbox, another user's change or addition of a task, task additions,
+ * reloads of the list (leave it and open it again), opening the other list, and replies.
+ */
 export const aListActionsArb: fc.Arbitrary<ListAction[]> = fc.array(
   fc.oneof(
     fc.nat().map((index) => ({ kind: 'toggle' as const, index })),
     fc.nat().map((index) => ({ kind: 'other-user-toggle' as const, index })),
     aTaskTitleArb.map((title) => ({ kind: 'add' as const, title })),
+    aTaskTitleArb.map((title) => ({ kind: 'other-user-add' as const, title })),
+    fc.constant({ kind: 'reload' as const }),
+    fc.constant({ kind: 'open-other-list' as const }),
     fc.constant({ kind: 'release' as const }),
   ),
   { minLength: 1, maxLength: LIST_ACTIONS_MAX },

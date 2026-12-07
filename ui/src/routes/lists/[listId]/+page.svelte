@@ -16,6 +16,8 @@
 
   let view = $state<View>({ kind: 'loading' });
   let tasks = $state<Task[]>([]);
+  /** The ID of the list shown, or null while a load is pending: tasks of other lists are ignored. */
+  let shownListId: string | null = null;
   const ordered = $derived([...tasks].sort((a, b) => a.position - b.position));
 
   /** A read that names no list: an unknown ID (`404`) or an address that is no list ID (`400`). */
@@ -27,12 +29,14 @@
   async function load(listId: string) {
     const thisLoad = ++latestLoad;
     view = { kind: 'loading' };
+    shownListId = null;
     const result = await getList(listId);
     if (thisLoad !== latestLoad) return;
     if (result.kind === 'ok') {
       // Opening a list remembers it in this browser (FR-025).
       rememberList(result.data, new Date());
       tasks = result.data.tasks;
+      shownListId = result.data.id;
       view = { kind: 'loaded', title: result.data.title };
     } else if (result.kind === 'problem' && NOT_A_LIST.has(result.problem.slug)) {
       view = { kind: 'not-found' };
@@ -41,9 +45,21 @@
     }
   }
 
-  /** Shows the stored task in place: same position, new status and version (FR-017, FR-020). */
-  function replaceTask(changed: Task) {
-    tasks = tasks.map((task) => (task.id === changed.id ? changed : task));
+  /**
+   * Shows a task System returned: a new one at its position, a known one in place with its new
+   * status and version (FR-005, FR-017, FR-020). A response can arrive after a newer one (e.g. a
+   * reload): a version not newer than the shown one is ignored, so each task shows once, at its
+   * newest version (spec 003 FR-007). A new task of a list the user has left, or that arrives
+   * while a load is pending, is ignored: the page shows only the list opened last (US3 #1). A
+   * known task needs no such check: task IDs are UUIDs, so it belongs to the shown list.
+   */
+  function showTask(returned: Task) {
+    const shown = tasks.find((task) => task.id === returned.id);
+    if (shown === undefined) {
+      if (returned.listId === shownListId) tasks = [...tasks, returned];
+    } else if (returned.version > shown.version) {
+      tasks = tasks.map((task) => (task.id === returned.id ? returned : task));
+    }
   }
 
   // Reload when only the list ID changes (client-side navigation between two lists).
@@ -72,12 +88,9 @@
   {:else}
     <ol class="tasks">
       {#each ordered as task (task.id)}
-        <TaskItem {task} onChanged={replaceTask} />
+        <TaskItem {task} onChanged={showTask} />
       {/each}
     </ol>
   {/if}
-  <AddTaskForm
-    listId={page.params.listId ?? ''}
-    onAdded={(task: Task) => (tasks = [...tasks, task])}
-  />
+  <AddTaskForm listId={page.params.listId ?? ''} onAdded={showTask} />
 {/if}

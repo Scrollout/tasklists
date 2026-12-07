@@ -7,8 +7,8 @@ import { HTTP_STATUS } from '../src/lib/problems';
 import ListPage from '../src/routes/lists/[listId]/+page.svelte';
 import {
   aListActionsArb,
-  aListArb,
   aListLoadsArb,
+  aTwoListsArb,
   type ListAction,
   type LoadOutcome,
 } from './arbitraries';
@@ -97,28 +97,47 @@ describe('Late responses never show the wrong list (spec 003 US3, FR-007)', () =
 const NEXT_VERSION = 1;
 /** Hex digits of the last UUID group, used to number the tasks the fake server adds. */
 const UUID_TAIL_DIGITS = 12;
+/** A list ID no generated list uses (version nibble f): "leave the list" in a reload. */
+const OTHER_LIST_ID = 'ffffffff-ffff-ffff-bfff-ffffffffffff';
 const HEX = 16;
+/**
+ * Time UP-12 may take, shrinking included. A failing run shrank for 7.6 s and 12.8 s (measured
+ * 2026-12-07), past the Vitest default of 5 s, which then reported only "timed out" (FR-010). At
+ * the limit fast-check stops and reports the seed and the shortest input found so far; the Vitest
+ * timeout leaves it time to do so.
+ */
+const UP12_TIME_LIMIT_MS = 30_000;
+const UP12_TEST_TIMEOUT_MS = 35_000;
 
 /**
  * In-memory stand-in for the API of one list: stores status changes on the current version only
  * (else `412 task-changed` with the current task) and appends added tasks (001 FR-005, FR-016 to
- * FR-018). Test double for UP-12 (research R7).
+ * FR-018). It stores a write when the request arrives; the test delays only the response, so an
+ * older response can reach the page after a newer one (spec 003 FR-007). Test double for UP-12
+ * (research R7).
  */
 class FakeListServer {
   readonly tasks: TaskDto[];
   /**
-   * The status of each task as last sent to this page. Another user's change reaches the page
-   * only with the page's next request for that task (001 FR-018), so this is what it must show.
+   * The newest version of each task sent to this page. Another user's change reaches the page
+   * only with the page's next request (001 FR-018), and an older response never replaces a newer
+   * one (spec 003 FR-007), so this is what the page must show.
    */
-  readonly sentStatus = new Map<string, TaskDto['status']>();
+  readonly newestSent = new Map<string, TaskDto>();
   private added = 0;
 
-  constructor(readonly list: ListDto) {
+  /** `number` (1, 2, …) keeps the IDs of tasks added to different lists apart. */
+  constructor(
+    readonly list: ListDto,
+    private readonly number: number,
+  ) {
     this.tasks = list.tasks.map((task) => ({ ...task }));
   }
 
   private sent(task: TaskDto): TaskDto {
-    this.sentStatus.set(task.id, task.status);
+    const shown = this.newestSent.get(task.id);
+    if (shown === undefined || task.version > shown.version)
+      this.newestSent.set(task.id, { ...task });
     return { ...task };
   }
 
@@ -130,6 +149,28 @@ class FakeListServer {
     task.version += NEXT_VERSION;
   }
 
+  /** Another user adds a task: stored, but sent to this page only with its next load. */
+  otherUserAdds(title: string): void {
+    this.store(title);
+  }
+
+  private store(title: string): TaskDto {
+    this.added += 1;
+    // A UUID no generated list uses (version nibble f): server number, then its own count.
+    const count = this.added.toString(HEX).padStart(UUID_TAIL_DIGITS - 1, '0');
+    const id = `ffffffff-ffff-ffff-bfff-${this.number.toString(HEX)}${count}`;
+    const task: TaskDto = {
+      id,
+      listId: this.list.id,
+      title,
+      position: this.tasks.length + 1,
+      status: 'open',
+      version: 1,
+    };
+    this.tasks.push(task);
+    return task;
+  }
+
   async reply(request: Request): Promise<Response> {
     if (request.method === 'GET') {
       return jsonResponse(HTTP_STATUS.ok, {
@@ -139,19 +180,7 @@ class FakeListServer {
     }
     if (request.method === 'POST') {
       const { title } = (await request.json()) as { title: string };
-      this.added += 1;
-      // A UUID no generated list uses: the fake server's own numbering (version nibble f).
-      const id = `ffffffff-ffff-ffff-bfff-${this.added.toString(HEX).padStart(UUID_TAIL_DIGITS, '0')}`;
-      const task: TaskDto = {
-        id,
-        listId: this.list.id,
-        title,
-        position: this.tasks.length + 1,
-        status: 'open',
-        version: 1,
-      };
-      this.tasks.push(task);
-      return jsonResponse(HTTP_STATUS.created, this.sent(task));
+      return jsonResponse(HTTP_STATUS.created, this.sent(this.store(title)));
     }
     // Path `/lists/{listId}/tasks/{taskId}/status`.
     const taskId = /\/tasks\/([^/]+)\/status$/.exec(new URL(request.url).pathname)?.[1] ?? '';
@@ -170,13 +199,42 @@ class FakeListServer {
   }
 }
 
+/** The fake servers of the generated lists, by list ID; any other list ID is not found. */
+class FakeApi {
+  readonly servers: Map<string, FakeListServer>;
+
+  constructor(lists: ListDto[]) {
+    this.servers = new Map(
+      lists.map((list, index) => [list.id, new FakeListServer(list, index + 1)]),
+    );
+  }
+
+  /** The server of the list the page has open. */
+  get open(): FakeListServer {
+    const server = this.servers.get(page.params.listId ?? '');
+    if (server === undefined) throw new Error(`no list open: ${page.params.listId}`);
+    return server;
+  }
+
+  // Path `/lists/{listId}`, `/lists/{listId}/tasks` or `/lists/{listId}/tasks/{taskId}/status`.
+  reply(request: Request): Promise<Response> {
+    const listId = /\/lists\/([^/]+)/.exec(new URL(request.url).pathname)?.[1] ?? '';
+    const server = this.servers.get(listId);
+    if (server === undefined) {
+      return Promise.resolve(problemResponse('list-not-found', HTTP_STATUS.notFound));
+    }
+    return server.reply(request);
+  }
+}
+
 /** Performs one generated action on the page. */
 async function perform(
   action: ListAction,
   container: HTMLElement,
-  server: FakeListServer,
+  api: FakeApi,
   s: fc.Scheduler,
 ): Promise<void> {
+  const server = api.open;
   switch (action.kind) {
     case 'toggle': {
       const boxes = container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
@@ -187,6 +245,9 @@ async function perform(
     case 'other-user-toggle':
       server.otherUserToggles(action.index);
       return;
+    case 'other-user-add':
+      server.otherUserAdds(action.title);
+      return;
     case 'add': {
       const input = container.querySelector<HTMLInputElement>('form input[type="text"]');
       const form = container.querySelector('form');
@@ -195,6 +256,20 @@ async function perform(
       await fireEvent.submit(form);
       break;
     }
+    case 'reload':
+      // Leave the list and open it again: the page loads the stored tasks once more.
+      page.params.listId = OTHER_LIST_ID;
+      flushSync();
+      await settle();
+      page.params.listId = server.list.id;
+      flushSync();
+      await settle();
+      return;
+    case 'open-other-list':
+      page.params.listId = [...api.servers.keys()].find((id) => id !== server.list.id) ?? '';
+      flushSync();
+      await settle();
+      return;
     case 'release':
       if (s.count() > 0) await s.waitOne(act);
       return;
@@ -202,37 +277,49 @@ async function perform(
   flushSync();
 }
 
-describe('Late responses never lose a task (spec 003 US3 #3, FR-007)', () => {
-  it('us3_03 every stored task shows once, in stored order, with the last status the page received', async () => {
-    await fc.assert(
-      fc.asyncProperty(fc.scheduler(), aListArb, aListActionsArb, async (s, list, actions) => {
-        const server = new FakeListServer(list);
-        stubFetch((request) =>
-          request.method === 'GET'
-            ? server.reply(request)
-            : s
-                .schedule(Promise.resolve(request.method), request.url)
-                .then(() => server.reply(request)),
-        );
-        localStorage.clear();
-        page.params.listId = list.id;
-        const { container } = render(ListPage);
-        await settle();
-        for (const action of actions) await perform(action, container, server, s);
-        await s.waitIdle(act);
+describe('Late responses never lose a task or show one of another list (spec 003 US3, FR-007)', () => {
+  it(
+    'us3_03 every task returned to the page shows once, in stored order, with the status of the newest version System returned',
+    async () => {
+      await fc.assert(
+        fc.asyncProperty(
+          fc.scheduler(),
+          aTwoListsArb,
+          aListActionsArb,
+          async (s, lists, actions) => {
+            const api = new FakeApi(lists);
+            // Loads answer at once; a write is stored on arrival and only its response is delayed.
+            stubFetch((request) =>
+              request.method === 'GET'
+                ? api.reply(request)
+                : s.schedule(api.reply(request), request.url),
+            );
+            localStorage.clear();
+            page.params.listId = lists[0].id;
+            const { container } = render(ListPage);
+            await settle();
+            for (const action of actions) await perform(action, container, api, s);
+            await s.waitIdle(act);
 
-        const items = [...container.querySelectorAll('li.task')];
-        const stored = [...server.tasks].sort((a, b) => a.position - b.position);
-        expect(items.map((item) => item.querySelector('label')?.textContent)).toEqual(
-          stored.map((task) => task.title),
-        );
-        expect(
-          items.map(
-            (item) => item.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked,
-          ),
-        ).toEqual(stored.map((task) => server.sentStatus.get(task.id) === 'done'));
-        cleanup();
-      }),
-    );
-  });
+            const items = [...container.querySelectorAll('li.task')];
+            // Only tasks of the list open now: a late response of the other list must not show.
+            const returned = [...api.open.newestSent.values()].sort(
+              (a, b) => a.position - b.position,
+            );
+            expect(items.map((item) => item.querySelector('label')?.textContent)).toEqual(
+              returned.map((task) => task.title),
+            );
+            expect(
+              items.map(
+                (item) => item.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked,
+              ),
+            ).toEqual(returned.map((task) => task.status === 'done'));
+            cleanup();
+          },
+        ),
+        { plugins: [fc.interruptAfterTimeLimit(UP12_TIME_LIMIT_MS, { failOnInterrupt: true })] },
+      );
+    },
+    UP12_TEST_TIMEOUT_MS,
+  );
 });
