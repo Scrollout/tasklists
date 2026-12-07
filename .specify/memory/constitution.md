@@ -257,9 +257,10 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 
 ### XI. Proved Domain Code
 
-- If a requirement's rule lives in domain code or in a pure decision function in `features`
-  (no I/O, not `async`): the function MUST carry a Verus `requires`/`ensures` statement of
-  that rule, with a comment naming the requirement (e.g. `// FR-023`)
+- If a requirement's rule lives in domain code, in a pure decision function in `features`
+  (no I/O, not `async`), or in a pure function in `api` (no I/O, not `async`) that the
+  feature's plan names for proof: the function MUST carry a Verus `requires`/`ensures`
+  statement of that rule, with a comment naming the requirement (e.g. `// FR-023`)
 - Each statement MUST be shown to reject at least one planted bug (e.g. `<` changed to `<=`)
   before its task is done
 - If a rule depends on something Verus cannot prove (e.g. PostgreSQL behavior, I/O,
@@ -350,7 +351,7 @@ stated rule fails the build instead of reaching users.
   - Every FR, edge case, and P1 fault traces to a test
   - Layer and crate dependencies follow Principle IV
   - TLA+ model in `formal/` updated and named in the plan, or "No formal model change" with a reason
-  - Each domain rule is proved (Principle XI), or on the trusted list with its covering test
+  - Each rule under Principle XI is proved, or on the trusted list with its covering test
   - OpenAPI contract present and covers every new endpoint and error
   - Resource budgets unchanged, or a constitution amendment proposed
   - New SQL, limits, config, UI text, and error identifiers follow Principle IX
@@ -388,4 +389,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.10.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-07
+**Version**: 3.11.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-07
