@@ -35,6 +35,7 @@ Example:
 
 Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the same `just` recipe as a local run.
 
+- Gate 5 (`test-repo`) runs `just test-repo`: the repository tests and the testkit cleanup tests (`--features containers`)
 - Gate 6 (`image`) builds the API image once and pushes it to `ghcr.io/<owner>/<repo>:sha-<git sha>`
 - Gates 7–9 pull `...@sha256:<digest>` and never rebuild: they set `API_IMAGE` (read by `compose.yaml` and the justfile)
 - Gate 4 (`tlc`) runs `just tlc`: every `formal/<Model>.tla` with its `.cfg` must pass (and match an `\* expect: no error, N distinct states` line if present); every `formal/<Model>_<variant>.cfg` must violate the property its `\* expect:` line names

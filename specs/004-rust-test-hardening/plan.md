@@ -38,7 +38,7 @@ to interleavings (R10).
   time 0.3, proptest 1.
 - New `testkit` dependencies behind the `containers` feature: `testcontainers` 0.27 and
   `testcontainers-modules` 0.15 (the start wrapper), `bollard` 0.20.2 (already in `Cargo.lock`
-  through testcontainers), `signal-hook` 0.3, `libc` 0.2 (already locked), `tokio`.
+  through testcontainers), `signal-hook` 0.3, `libc` 0.2 (already locked; only for `atexit`), `tokio`.
 - New dev features: `time` `parsing` in `api`; tokio `test-util` in `repository`.
 
 **Storage**: PostgreSQL 18 (`18-alpine`) test containers; lock files in
@@ -54,8 +54,8 @@ to interleavings (R10).
 `testkit` crate, one product function signature (`sweeper::run`, no behavior change), and the
 justfile
 
-**Performance Goals**: SC-005: direct test time of each package grows by at most 10% (API 29 s,
-repository about 31 s)
+**Performance Goals**: SC-005: direct test time of each package grows by at most 10% (API 27.7 s,
+repository 41.8 s; old harness measured back to back with the new one, 2026-12-07)
 
 **Constraints**:
 - No sleeps or wall-clock reads in tests (Principle III).
@@ -70,7 +70,7 @@ run, two nextest runs at once under cargo-mutants
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constitution v3.9.1. Result before research: **pass with one justified deviation**
+Constitution v3.10.0. Result before research: **pass with one justified deviation**
 (Principle I). Result after design: **pass with two justified deviations** (Principles I and V;
 see Complexity Tracking).
 
@@ -104,6 +104,7 @@ see Complexity Tracking).
 | IX. Single Source of Truth | Pass | See the confirmation row above |
 | X. Build-Time Compilation | Pass | No change |
 | XI. Proved Domain Code | Pass | Not affected |
+| Rust standards: `forbid(unsafe_code)` in every crate | Pass | Through the `testkit` exception of constitution v3.10.0: `testkit` uses `deny(unsafe_code)`; one `libc::atexit` wrapper holds `unsafe` (`#[allow(unsafe_code)]`, `// SAFETY:` comment). The lock uses std `File::try_lock`; signals use `kill` through `std::process::Command` |
 | Tooling parity | Pass | The same harness cleans up under `cargo test`, nextest, `just`, and CI. `just lint` covers the new code (clippy, cargo-machete, Semgrep) |
 
 ### Formal model change (Principle V)

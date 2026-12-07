@@ -229,7 +229,7 @@ its test harness.
 - **SC-004**: A mutation run over the four targeted code locations reports 0 missed and 0
   timed-out faults (today: 3 missed and 1 timeout, plus 1 missed in the sweep schedule)
 - **SC-005**: The direct test run time of each package grows by at most 10% over the
-  2026-12-07 baseline (API 29 s, repository about 31 s)
+  2026-12-07 baseline (API 27.7 s, repository 41.8 s; old harness, warm build, same machine)
 - **SC-006**: 100% of the product's existing tests still pass unchanged, and no product source
   file outside test code changes behavior
 

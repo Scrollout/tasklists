@@ -53,7 +53,7 @@ Expected: 20 of 20 pass.
 
 ## Q5 · Test time (SC-005)
 
-Time one direct run of each package as in Q1. Expected: API ≤ 31.9 s, repository ≤ 34.1 s
+Time one direct run of each package as in Q1. Expected: API ≤ 30.5 s, repository ≤ 46.0 s
 (baseline + 10%).
 
 ## Q6 · Existing tests and gates (SC-006)

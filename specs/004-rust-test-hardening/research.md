@@ -40,15 +40,15 @@ claim not confirmed from a primary source.
 
 - **Decision**: before its first container, a process creates a lock file named by a fresh
   token in a shared lock directory (`$XDG_RUNTIME_DIR/tasklists-test-locks`, else
-  `/tmp/tasklists-test-locks-<uid>`), takes `flock(LOCK_EX | LOCK_NB)` on it, then checks that
+  `/tmp/tasklists-test-locks-<uid>`), takes the lock with std `File::try_lock` (`LOCK_EX | LOCK_NB`; a held lock gives `Err(TryLockError::WouldBlock)`), then checks that
   the path still names the inode it locked; if not, it starts again with a new token. It keeps
   the file descriptor open until exit. A cleanup treats an owner as ended if its lock file is
   missing or it can take the lock; it then removes that owner's containers and deletes the file.
-- **Rationale**: flock(2): the lock is released when all descriptors of the open file
+- **Rationale**: std `File::lock` and `try_lock` (stable since Rust 1.89.0) "correspond to the `flock` function on Unix with the `LOCK_EX` [and `LOCK_NB`] flags" (std docs); no `libc` call. flock(2): the lock is released when all descriptors of the open file
   description are closed, which the kernel does on any process exit, including SIGKILL. The
   inode check closes the race where a cleanup locks and deletes a new file before its owner
-  locks it; the TLA+ model checks this race (R10). `std::fs::File` opens with `O_CLOEXEC`, so
-  test subprocesses do not inherit the lock (unverified in this session; checked by a test).
+  locks it; the TLA+ model checks this race (R10). The std docs say nothing about `O_CLOEXEC`; whether
+  test subprocesses inherit the lock is unverified; a test in T013 decides (if it fails: stop and report).
 - **Alternatives considered**: POSIX `fcntl` locks (dropped on any close of the file by the
   process: fcntl(2)); an abstract Unix socket (unix(7); Linux-only, scoped to a network
   namespace, unverified); pid plus `/proc/<pid>/stat` start time (zombies keep a `/proc` entry,
@@ -99,6 +99,7 @@ claim not confirmed from a primary source.
   (`src/watchdog.rs`).
 - **Alternatives considered**: the `watchdog` feature (above); justfile traps (FR-006 forbids
   them); `Drop` of a guard in a static (never runs, R1).
+- **Unsafe**: the `atexit` registration is the single allowed `unsafe` (constitution v3.10.0): one function in `testkit` with `#[allow(unsafe_code)]` and a `// SAFETY:` comment; `testkit` uses `#![deny(unsafe_code)]`.
 - **Risk**: async Docker calls from an `atexit` handler are untested here (unverified). The
   first implementation task proves it under both runners before the rest is built on it.
 
@@ -109,7 +110,7 @@ claim not confirmed from a primary source.
   name`) with a `bollard` implementation and an in-memory fake for unit tests. New
   dependencies of `testkit` (feature-gated): `testcontainers` and `testcontainers-modules` (the
   start wrapper), `bollard` (0.20.2, already locked through testcontainers), `signal-hook`,
-  `libc`. Property-based tests (`proptest`, fixed seed)
+  `libc` (only for the `atexit` registration, R5). Property-based tests (`proptest`, fixed seed)
   drive random interleavings of several owners against the fake engine and a temporary lock
   directory and assert the model's properties (Principle V); one test process can play several
   owners, because flock(2) treats each `open` of a file as an independent lock holder.

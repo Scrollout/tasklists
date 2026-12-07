@@ -205,7 +205,6 @@ sqlx-prepare:
 test:
     #!/usr/bin/env bash
     set -euo pipefail
-    trap 'docker ps -aq --filter label=tasklists.test=api | xargs -r docker rm -f >/dev/null' EXIT
     cargo llvm-cov clean --workspace
     cargo llvm-cov nextest --no-report -p domain -p features
     echo "line coverage: domain (minimum {{coverage_core_min}}%)"
@@ -231,12 +230,13 @@ test:
 test-ui-planted:
     PLANTED_DIR=ui/tests/planted PROOF_CMD=scripts/ui-planted-check.sh scripts/check-planted-bugs.sh
 
-# CI gate 5: repository integration tests against PostgreSQL 18 (one container per binary).
+# CI gate 5: repository integration tests against PostgreSQL 18, and the testkit container-cleanup
+# tests (spec 004). Test processes remove their own containers; no trap here (FR-006).
 test-repo:
     #!/usr/bin/env bash
     set -euo pipefail
-    trap 'docker ps -aq --filter label=tasklists.test=repository | xargs -r docker rm -f >/dev/null' EXIT
     cargo test -p repository
+    cargo test -p testkit --features containers
 
 # CI gate 4: TLC on every formal/*.tla that has a .cfg of the same name (zero violations, deadlock checking on).
 # TLC runs on a copy in target/tlc/models/ (formal/ is not mounted). Output per model:
@@ -340,7 +340,6 @@ sonar:
     # Rust (community-rust plugin): Clippy with the repo lint config, reported, not denied, so
     # every finding reaches SonarQube; line coverage from all crate tests except testkit.
     cargo clippy --workspace --all-targets --message-format=json > target/sonar/clippy.json
-    trap 'docker ps -aq --filter label=tasklists.test | xargs -r docker rm -f >/dev/null' EXIT
     cargo llvm-cov --workspace --exclude testkit --lcov --output-path target/sonar/rust.lcov
     # Rootless Docker maps container root to the current user, so the scanner can write its
     # work and cache folders under target/sonar.

@@ -10,18 +10,16 @@ use api::app::AppState;
 use api::config::Config;
 use domain::ports::Clock;
 use repository::Database;
+use testcontainers::ContainerAsync;
 use testcontainers::core::ContainerPort;
-use testcontainers::runners::AsyncRunner;
-use testcontainers::{ContainerAsync, ImageExt};
 use testcontainers_modules::postgres::Postgres;
+use testkit::containers::{POSTGRES_PORT, start_postgres as start_test_postgres};
 use testkit::{FixedClock, SequentialIds};
 use tokio::net::TcpListener;
 use tokio::sync::OnceCell;
 
-const POSTGRES_TAG: &str = "18-alpine";
-const POSTGRES_PORT: u16 = 5432;
-/// Label on every test container, so `just test` can remove leftovers.
-pub const CONTAINER_LABEL: (&str, &str) = ("tasklists.test", "api");
+/// Package label on every test container (`tasklists.test=api`).
+const PACKAGE: &str = "api";
 /// A database address nothing listens on: connections are refused at once.
 pub const UNREACHABLE_DATABASE_URL: &str = "postgres://postgres:postgres@127.0.0.1:1/postgres";
 
@@ -52,12 +50,7 @@ pub struct TestContainerDb {
 }
 
 pub async fn start_postgres() -> TestContainerDb {
-    let container = Postgres::default()
-        .with_tag(POSTGRES_TAG)
-        .with_label(CONTAINER_LABEL.0, CONTAINER_LABEL.1)
-        .start()
-        .await
-        .unwrap();
+    let container = start_test_postgres(PACKAGE, None).await;
     let port = container
         .get_host_port_ipv4(ContainerPort::Tcp(POSTGRES_PORT))
         .await
