@@ -31,6 +31,18 @@ only, for crates/api and crates/repository; no behavior change to the product."
   require the exact string the API produces today? → A: Any valid RFC 3339 string that denotes
   exactly the fixed clock's instant; the contract says only `format: date-time` (FR-008,
   US3.1)
+- Q: How does a run's cleanup tell that another run has ended, so it removes only that run's
+  containers and never those of a run in progress? → A: Each run is marked as in progress
+  before it starts its first database container; the mark disappears when the run's process
+  exits by any means, including a kill; cleanup removes only containers whose run has no mark
+  (FR-003, FR-004; TLA+ gap G1, `AnnounceFirst`)
+- Q: When a maintainer interrupts a run while a test is still starting a database container,
+  what does the run do with that container before it exits? → A: It waits for every container
+  creation already in progress to finish, then removes all the run's containers, then exits
+  (FR-002, US1.4; TLA+ gap G2, `DrainOnInterrupt`)
+- Q: If the container engine cannot be reached when a run ends, how does the warning name the
+  containers left behind? → A: The run records the ID of each container it starts, as it starts
+  it; the warning names the recorded IDs it could not remove (FR-005; TLA+ gap G3, `TracksOwn`)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -60,6 +72,7 @@ again; the counts match.
    **Then** no test container remains after the run ends
 4. **Given** a run is in progress, **When** the maintainer interrupts it (e.g. Ctrl-C),
    **Then** no test container of that run remains after the run exits
+   (including a container whose creation was in progress at the interrupt)
 5. **Given** an earlier run was killed before it could clean up, **When** the next run ends,
    **Then** the killed run's containers are gone
 6. **Given** two runs are in progress at the same time (as the mutation tool runs them),
@@ -122,9 +135,11 @@ by assertion; remove the fault and see the tests pass.
 
 - A run is killed with no chance to clean up (e.g. SIGKILL from a timeout): its containers are
   removed when a later run ends (US1.5), never while that later run's own tests use theirs
-- Two runs share the machine: cleanup removes only containers whose run has ended (US1.6)
+- Two runs share the machine: cleanup removes only containers whose run has no in-progress
+  mark; a run that has started but not yet created a container is already marked (US1.6, FR-004)
 - The container engine is unreachable when a run ends: the run prints a warning naming the
-  containers left behind, keeps its test results, and the next run removes them (FR-005)
+  containers left behind from its own record of container IDs, not from the engine, keeps its
+  test results, and the next run removes them (FR-005)
 - A test that starts its own database (e.g. to stop it mid-test) still removes it, whatever the
   test's result
 - A run started through the justfile behaves the same: the harness cleans up, and the justfile
@@ -146,14 +161,17 @@ its test harness.
 - **FR-001** (Event-driven): **When** a test run ends, System SHALL have removed every database
   container that run started, whether its tests passed, failed, or panicked (US1.1–US1.3)
 - **FR-002** (Event-driven): **When** a maintainer interrupts a test run, System SHALL remove
-  that run's database containers before the run exits (US1.4)
+  that run's database containers before the run exits, after waiting for every container
+  creation in progress at the interrupt to finish (US1.4)
 - **FR-003** (Event-driven): **When** a test run ends, System SHALL remove the database
   containers of earlier runs that have ended without cleaning up (US1.5)
 - **FR-004** (State-driven): **While** another test run is in progress, System SHALL NOT remove
-  or stop that run's database containers (US1.6)
+  or stop that run's database containers (US1.6); a run is in progress while it carries its
+  in-progress mark (see Key Entities: Test run)
 - **FR-005** (Unwanted behavior): **If** the container engine refuses or fails a cleanup, **then**
-  System SHALL print a visible warning naming the containers it could not remove, and SHALL
-  leave the test results and the run's exit code unchanged
+  System SHALL print a visible warning naming, by the IDs the run recorded as it started them,
+  the containers it could not remove, and SHALL leave the test results and the run's exit code
+  unchanged
 - **FR-006** (Ubiquitous): System SHALL clean up test containers through the test harness
   alone, so a run started directly and a run started through the justfile give the same
   result; the justfile SHALL NOT remove test containers itself
@@ -179,9 +197,12 @@ its test harness.
 ### Key Entities
 
 - **Test run**: one invocation of the test runner over one or more test packages; it starts and
-  owns database containers
+  owns database containers. It carries an in-progress mark from before it starts its first
+  database container until its process exits by any means, including a kill (SIGKILL); a run
+  with no mark has ended
 - **Test container**: a database container a test run starts, labeled as a test container of
-  its package (`tasklists.test=api` or `tasklists.test=repository`) and attributable to its run
+  its package (`tasklists.test=api` or `tasklists.test=repository`) and attributable to its run;
+  the run records its ID when it starts it
 - **Missed fault**: a change to product code that the 2026-12-07 mutation run reported as not
   detected or detected only by a timeout; four are in scope (US3)
 
@@ -215,4 +236,5 @@ its test harness.
 - A run killed with no chance to run code (SIGKILL) cannot clean up itself; FR-003 covers it on
   the next run
 - A mutation gate in CI is out of scope (possible later, limited to changed code)
-- No TLA+ model change: the feature changes tests, not system behavior
+- The cleanup design of US1 (FR-001 to FR-006) is modeled in `formal/TestContainerCleanup.tla`;
+  after a change to these FRs, update the model and rerun `just tlc`
