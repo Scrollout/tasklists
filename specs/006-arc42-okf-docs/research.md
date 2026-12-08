@@ -169,6 +169,8 @@ bundle`, exit 1 with `--strict`.
     (validator and Vitest file); the CI line for the graph artifact.
 - **Evidence**: constitution "Tooling parity": one `just lint` in gate 1, the same checks in
   pre-commit. A change to `justfile` or `.github/` runs every gate (`ci-paths.yml`).
+- **Measurement** (T062, 2026-12-08): `just docs-check` warm, 3 runs on 261 bundle Markdown
+  files, WSL2, 8 CPUs: 8.88 s, 8.79 s, 8.95 s. Plan target: under 30 s. Result: met.
 
 ## R10. Authoring rules (FR-003–FR-008, FR-012–FR-014, FR-016)
 

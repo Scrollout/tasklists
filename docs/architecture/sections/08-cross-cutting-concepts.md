@@ -3,7 +3,7 @@ type: arc42 Section
 title: 08 Cross-cutting Concepts
 description: The rules that apply across building blocks, each with the source that sets it.
 tags: ["08"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:47:48Z" }
 sources:
   - id: constitution-v
     resource: ../../../.specify/memory/constitution.md#v-formally-verified-domain
@@ -53,7 +53,7 @@ Each rule below applies to more than one building block. See the [building block
 # Concurrency
 
 - Updates use optimistic concurrency: `ETag` on reads, `If-Match` on writes.[^constitution-vi]
-- A stale version gets `412 Precondition Failed`. A missing `If-Match` gets `428 Precondition Required`.[^constitution-vi]
+- A stale version and a missing `If-Match` each get the status code that [Principle VI](../principles/vi-contract-first-api.md) defines.[^constitution-vi]
 
 # Idempotency
 

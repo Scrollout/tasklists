@@ -407,12 +407,37 @@ Q4.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T062 Measure `just docs-check` warm (3 runs); record the times in `research.md` R9 against
+- [x] T062 Measure `just docs-check` warm (3 runs); record the times in `research.md` R9 against
       the plan target (under 30 s)
-- [ ] T063 Run `just lint`; it passes
+- [x] T063 Run `just lint`; it passes
 - [ ] T064 Maintainer review: quickstart Q3 (SC-002: 30 claims; SC-007: no copied values),
       Q7 (SC-003: a new contributor), and the language of 10 concepts against ASD-STE100 and US
       spelling (FR-007); record the results in this task
+      - 2026-12-08 agent review (claude-code/claude-opus-5-5); maintainer confirmation pending.
+        Result: NOT PASSED. T064 stays open.
+      - Q3 claims: 29/30 supported (2 per section, plus concepts). Failure:
+        `docs/architecture/sections/01-introduction-and-goals.md:55` cites spec 005 for "a
+        machine-checked proof of the domain rules"; spec 005 covers the static-path rules of `api`
+        (the domain proofs are spec 002).
+      - Q3 copied values (SC-007): FAIL. Defined elsewhere, copied here:
+        `412`/`428` (`sections/08-cross-cutting-concepts.md:56`,
+        `cross-cutting/optimistic-concurrency.md:21`; defined in constitution line 136);
+        `scram-sha-256` (`deployment/db-service.md:26`; defined in `compose.yaml` line 89);
+        "about 200 concepts" (`decisions/006-r3.md:15`; the bundle has 261 files). Not
+        copied: budgets, versions, paths. The `201` code (`sections/06-runtime-view.md:54,66`)
+        is borderline.
+      - Q7 (SC-003): structure PASS. Each of the 5 Q6 answers is 2 index levels from the root
+        (e.g. `building-blocks/repository.md`, `decisions/001-r9.md`, `quality/image-size.md`,
+        `principles/x-build-time-compilation.md`, `features/005-verus-pilot.md`). The 5-minute
+        time per answer is not measurable by an agent: a new contributor MUST run it.
+        Unclear: `decisions/index.md` lists 94 entries in one flat list.
+      - Language (FR-007), 10 concepts: US spelling PASS (0 British spellings in the bundle).
+        ASD-STE100 PARTIAL: sentences over 25 words in `decisions/001-r9.md:4,18`,
+        `runtime/add-a-task.md:39`, `deployment/db-service.md:28`; 86 such sentences in 24
+        files bundle-wide; passive voice in `decisions/001-r9.md:4` (frontmatter description).
+      - Fixes 2026-12-08 (maintainer decision: fix the Q3 findings; long sentences → T074):
+        section 01 cites spec 002; `412`/`428` and `scram-sha-256` replaced with links;
+        the concept estimate removed from `decisions/006-r3.md`; `201` kept (borderline).
 - [ ] T065 After the maintainer pushes the branch (their explicit word only): read gate 1 of the
       pull-request run; confirm `just docs-check` and `just docs-planted` ran and the
       `architecture-graph` artifact exists; record the run id in this task
@@ -497,3 +522,6 @@ Task: "T044 decisions/"    Task: "T045 quality/"      Task: "T046 risks/"   Task
       0 warnings, conformant. Each changed claim re-read against its source (constitution IV, XI, VIII,
       stack table, Standards; `scripts/check-layers.sh`; 001 T142 and Key Entities; `ui/src/lib/api/client.ts`;
       `crates/api/src/extract.rs`; spec 006 FR-004; `SECURITY.md`; `openapi/openapi.yaml`; research R10)
+- [ ] T074 Shorten each sentence over 25 words in `docs/architecture/` (86 sentences in 24 files on
+      2026-12-08, T064) to ASD-STE100 length, through `okf-generate`; keep each claim and its
+      footnote; run `just docs-check` per FR-007 (partial)

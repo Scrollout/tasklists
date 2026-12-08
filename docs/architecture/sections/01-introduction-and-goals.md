@@ -3,14 +3,14 @@ type: arc42 Section
 title: 01 Introduction and Goals
 description: Purpose, scope, quality goals, and stakeholders of Tasklists.
 tags: ["01"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:47:48Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
     title: Feature 001 specification
-  - id: spec-005
-    resource: ../../../specs/005-verus-pilot/spec.md
-    title: Feature 005 specification
+  - id: spec-002
+    resource: ../../../specs/002-proved-domain/spec.md
+    title: Feature 002 specification
   - id: constitution-ii
     resource: ../../../.specify/memory/constitution.md#ii-traceable-requirements
     title: Constitution, Principle II
@@ -52,7 +52,7 @@ The budget values are in [the budget table](../../../.specify/memory/constitutio
 | Role       | Expectation                                                                                                         | Source      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------- | ----------- |
 | User       | Create lists, add tasks, and see them again after reload, without accounts.[^spec-001]                              | Feature 001 |
-| Maintainer | Reviews and merges changes. Relies on a machine-checked proof of the domain rules, not on sampled tests.[^spec-005] | Feature 005 |
+| Maintainer | Reviews and merges changes. Relies on a machine-checked proof of the domain rules, not on sampled tests.[^spec-002] | Feature 002 |
 
 No source in the repository describes other stakeholders, such as operators or an owner organization.
 
@@ -69,7 +69,7 @@ Each feature has its own concept:
 
 [^spec-001]: Feature 001 specification
 
-[^spec-005]: Feature 005 specification
+[^spec-002]: Feature 002 specification
 
 [^constitution-ii]: Constitution, Principle II
 
