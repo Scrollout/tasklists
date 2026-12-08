@@ -165,7 +165,7 @@ principle, and feature concept.
 
 > All tests in `ui/tests/docs/architecture-docs.test.ts`; write them in sequence (one file).
 
-- [ ] T026 [US2] Tests `us2_01_bundle_conforms_to_okf_v0_3` (US2 #1, FR-009: the report file
+- [x] T026 [US2] Tests `us2_01_bundle_conforms_to_okf_v0_3` (US2 #1, FR-009: the report file
       `target/docs-check/validate.txt` that the validator step writes says "The bundle is
       conformant." with 0 warnings), `us2_02_root_has_version_title_scope_license_and_index`
       (US2 #2, FR-010, FR-011: root frontmatter has `data-model.md` Bundle.okf_version `"0.3"`,
@@ -175,13 +175,13 @@ principle, and feature concept.
       (US2 #3, FR-012: each type of the `data-model.md` "Concept types" table has at least one
       concept; each concept has the fields of T003; each description is one line that ends with
       its only period)
-- [ ] T027 [US2] Tests `us2_04_unconfirmed_concept_is_unverified` and
+- [x] T027 [US2] Tests `us2_04_unconfirmed_concept_is_unverified` and
       `us2_05_confirmed_concept_is_human_reviewed` (US2 #4, #5, FR-013): a helper computes the
       trust tier by OKF §5.3 (only events with `at` ≥ `generated.at` count; a `human:` actor →
       human-reviewed; other actors only → machine-confirmed; none → unverified); fixture
       `unverified.md` → unverified, `reviewed.md` → human-reviewed, and the same file with its
       current event removed → unverified; each `verified` actor in the bundle starts with `human:`
-- [ ] T028 [US2] Tests `us2_06_okf_skills_are_the_pinned_copies` (US2 #6, FR-015:
+- [x] T028 [US2] Tests `us2_06_okf_skills_are_the_pinned_copies` (US2 #6, FR-015:
       `.claude/skills/okf-generate/` and `.claude/skills/okf-consume/` hold exactly the files of
       OKF commit `527e81a` `skills/okf-*`, listed in the test, research R4; and
       `.claude/skills/OKF-LICENSE.md` exists) and
@@ -189,7 +189,7 @@ principle, and feature concept.
       bundle and the fixture, each concept with `status: deprecated` has `superseded_by` that
       resolves to a concept and is also a body link; each `sources[].resource` that is a concept
       is also a body link, research R7)
-- [ ] T029 [US2] Tests `us2_08_building_blocks_follow_arc42_levels` (US2 #8, FR-002, FR-002a,
+- [x] T029 [US2] Tests `us2_08_building_blocks_follow_arc42_levels` (US2 #8, FR-002, FR-002a,
       FR-016: each concept file sits in its type's directory with the file-name rule; level-2
       blocks only under `building-blocks/domain/`, `api/`, `repository/`; each element links to
       its section, and each section links to each element of its type),
@@ -199,66 +199,79 @@ principle, and feature concept.
       #10, FR-016a: one `Constitution Principle` per `### <roman>.` heading of
       `.specify/memory/constitution.md` and one `Feature` per `specs/NNN-*` folder, each linking
       its source file)
-- [ ] T030 [US2] Run the Vitest file; confirm each test of T026–T029 fails (the fixture of T031 and
+- [x] T030 [US2] Run the Vitest file; confirm each test of T026–T029 fails (the fixture of T031 and
       the bundle concepts do not exist yet); record the output in this task
+      Result 2026-12-08: 9 of 10 failed (us2_01 no validator report; us2_03 no Building Block;
+      us2_04, us2_05, us2_07 no fixture; us2_06 no skill files; us2_08 no level-2 blocks; us2_09
+      no `decisions/001-r1.md`; us2_10 no `principles/i-tracer-first-delivery.md`). us2_02 passed:
+      the US1 root and `sections/index.md` (T011, T012) already have this form
 
 ### Implementation for User Story 2
 
-- [ ] T031 [P] [US2] Write the fixture bundle `ui/tests/docs/fixtures/lifecycle/`: a root
+- [x] T031 [P] [US2] Write the fixture bundle `ui/tests/docs/fixtures/lifecycle/`: a root
       `index.md` (OKF root keys) and 3 concepts: `unverified.md` (no `verified`),
       `reviewed.md` (one `verified` event by `human:fixture` at or after `generated.at`, plus one
       older `human:` event), `retired.md` (`status: deprecated`, `superseded_by` to
       `reviewed.md`, and a body link to it). The fixture parts of T027 and T029 pass
-- [ ] T032 [US2] Copy `skills/okf-generate/` and `skills/okf-consume/` from a clone of
+- [x] T032 [US2] Copy `skills/okf-generate/` and `skills/okf-consume/` from a clone of
       `open-knowledge-format/open-knowledge-format` at commit
       `527e81aff55992be21507e97004286789126f88c` (check `git rev-parse HEAD`) unchanged to
       `.claude/skills/okf-generate/` and `.claude/skills/okf-consume/`; copy `LICENSE.md` to
       `.claude/skills/OKF-LICENSE.md` (research R4). `us2_06` passes
-- [ ] T033 [US2] Add to `justfile` the pins `okf_commit`, `okf_python_image`, `okf_pyyaml`
+- [x] T033 [US2] Add to `justfile` the pins `okf_commit`, `okf_python_image`, `okf_pyyaml`
       ([contracts/docs-check.md](contracts/docs-check.md#justfile-pins-one-place-principle-ix)),
       the recipe `docs-validate` (`.claude/skills/okf-generate/scripts/validate.py --strict` on
       `docs_bundle` in `okf_python_image`, PyYAML installed with `--require-hashes` into a folder
       inside the container, research R5; output also written to `target/docs-check/validate.txt`
       with the exit code kept), and make it step 1 of `docs-check`; `docs-check` deletes
       `target/docs-check/` before step 1, so no old report remains
-- [ ] T034 [US2] Run `just docs-check` on the US1 bundle; fix each validator finding in
+- [x] T034 [US2] Run `just docs-check` on the US1 bundle; fix each validator finding in
       `docs/architecture/`
-- [ ] T035 [P] [US2] Write `docs/architecture/principles/` (index and one concept per
+      Result 2026-12-08: `just docs-validate` on the US1 bundle: 15 files, 0 errors, 0 warnings,
+      conformant; no fix needed. A copy without `type` in one section gives W120 and exit 1
+- [x] T035 [P] [US2] Write `docs/architecture/principles/` (index and one concept per
       principle I–XI; one paragraph each, link to the constitution heading; FR-016a)
-- [ ] T036 [P] [US2] Write `docs/architecture/features/` (index and one concept per
+- [x] T036 [P] [US2] Write `docs/architecture/features/` (index and one concept per
       `specs/001-*` to `specs/006-*`; one paragraph each, link to its `spec.md`; FR-016a)
-- [ ] T037 [P] [US2] Write `docs/architecture/building-blocks/` level 1 (index; `api`, `domain`,
+- [x] T037 [P] [US2] Write `docs/architecture/building-blocks/` level 1 (index; `api`, `domain`,
       `features`, `repository`, `testkit`, `verus-trusted`, `ui`, `database`, `image`;
       dependencies from the Cargo manifests; FR-002a)
-- [ ] T038 [P] [US2] Write `docs/architecture/building-blocks/domain/` level 2 (index; one
+- [x] T038 [P] [US2] Write `docs/architecture/building-blocks/domain/` level 2 (index; one
       concept per module of `crates/domain/src/`)
-- [ ] T039 [P] [US2] Write `docs/architecture/building-blocks/api/` level 2 (index; one concept
+- [x] T039 [P] [US2] Write `docs/architecture/building-blocks/api/` level 2 (index; one concept
       per module of `crates/api/src/`, `routes/` as one module)
-- [ ] T040 [P] [US2] Write `docs/architecture/building-blocks/repository/` level 2 (index; one
+- [x] T040 [P] [US2] Write `docs/architecture/building-blocks/repository/` level 2 (index; one
       concept per module of `crates/repository/src/`)
-- [ ] T041 [P] [US2] Write `docs/architecture/runtime/` (index; one scenario per user-story path
+- [x] T041 [P] [US2] Write `docs/architecture/runtime/` (index; one scenario per user-story path
       of `specs/001-tasklists-tracer/spec.md` and `specs/003-ui-property-tests/spec.md`, plus the
       idempotency sweep of `crates/repository/src/sweeper.rs`; each links the blocks it passes)
-- [ ] T042 [P] [US2] Write `docs/architecture/deployment/` (index; nodes from `compose.yaml`,
+- [x] T042 [P] [US2] Write `docs/architecture/deployment/` (index; nodes from `compose.yaml`,
       `Dockerfile`, `.github/workflows/ci.yml`)
-- [ ] T043 [P] [US2] Write `docs/architecture/cross-cutting/` (index; one concept per rule that
+- [x] T043 [P] [US2] Write `docs/architecture/cross-cutting/` (index; one concept per rule that
       section 08's source row names)
-- [ ] T044 [P] [US2] Write `docs/architecture/decisions/` (index; `<feature>-r<N>.md` for each
+- [x] T044 [P] [US2] Write `docs/architecture/decisions/` (index; `<feature>-r<N>.md` for each
       research entry of 001–006, `stack-<concern>.md` for each constitution stack row; each links
       its record, its principles, and its feature; FR-006)
-- [ ] T045 [P] [US2] Write `docs/architecture/quality/` (index; one scenario per budget row and
+- [x] T045 [P] [US2] Write `docs/architecture/quality/` (index; one scenario per budget row and
       per quality standard; link the definition, never copy the value; FR-004)
-- [ ] T046 [P] [US2] Write `docs/architecture/risks/` (index; trusted-list rules, open 001
+- [x] T046 [P] [US2] Write `docs/architecture/risks/` (index; trusted-list rules, open 001
       task T142, the viewer's CDN scripts without `integrity` per research R7)
-- [ ] T047 [P] [US2] Write `docs/architecture/glossary/` (index; one term per definition at the
+- [x] T047 [P] [US2] Write `docs/architecture/glossary/` (index; one term per definition at the
       top of each `specs/00N-*/spec.md` and constitution term; each links its definition)
-- [ ] T048 [US2] Update the 12 section concepts in `docs/architecture/sections/` to link each
+- [x] T048 [US2] Update the 12 section concepts in `docs/architecture/sections/` to link each
       element of their type, and the root `docs/architecture/index.md` to list each directory. If
       a concept moved during US2: leave a concept at the old path with `data-model.md`
       Concept.status `deprecated` and `data-model.md` Concept.superseded_by plus a body link
       (FR-014). Add a `docs/architecture/log.md` entry. The directory list includes `sections/` (analysis O2)
-- [ ] T049 [US2] Run `just docs-check`; validator and T002–T008, T026–T029 pass. Do quickstart
+- [x] T049 [US2] Run `just docs-check`; validator and T002–T008, T026–T029 pass. Do quickstart
       Q1 and Q6 (SC-004); record the results
+      Result 2026-12-08: `just docs-check`: `validate.py --strict` 260 files, 0 errors, 0 warnings,
+      conformant; Vitest 17 of 17 passed (US1 7, US2 10); 244 concepts. Q1: pass. Q6 (agent with only
+      the bundle and `okf-consume`, 2 index levels): Q1, Q3, Q5 matched the repository with concepts,
+      sources, tier "unverified", no staleness; Q2 and Q4 not answered, because `decisions/001-r9.md`
+      left out the generated client and `principles/x-build-time-compilation.md` left out the
+      no-commit rule. Both concepts now state them (sources: research 001 R9, constitution X), and the
+      `decisions/` and `principles/` index lines name them. Q6 not repeated with a new agent
 
 **Checkpoint**: US1 and US2 work: an agent answers from the bundle with sources and trust tier.
 

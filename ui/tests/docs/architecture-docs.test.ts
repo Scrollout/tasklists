@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -390,5 +391,458 @@ describe('User Story 1: read the architecture in arc42 order', () => {
         expect(pattern.test(prose), `${doc.rel} uses "${word}"`).toBe(false);
       }
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// User Story 2: agents read and update the documentation as an OKF bundle.
+
+const fixtureRoot = resolve(new URL('fixtures/lifecycle/', import.meta.url).pathname);
+const validateReport = join(repo, 'target/docs-check/validate.txt');
+const conformantLine = 'The bundle is conformant.';
+const okfVersion = '0.3';
+const bundleLicense = 'LicenseRef-Proprietary';
+const conceptTypesHeader = 'Type';
+const typeColumn = 0;
+const directoryColumn = 1;
+const humanScheme = 'human:';
+const deprecated = 'deprecated';
+const specsDir = 'specs';
+const researchFile = 'research.md';
+const specFile = 'spec.md';
+const stackHeader = 'Concern';
+const stackColumn = 0;
+const principleHeading = /^### ([IVXLC]+)\. (.+?)(?: \(.*\))?$/gm;
+const researchHeading = /^## R(\d+)\b/gm;
+const featureFolder = /^(\d{3})-[a-z0-9-]+$/;
+const moduleDeclaration = /^\s*(?:pub(?:\([a-z]+\))? )?mod ([a-z_][a-z0-9_]*);/gm;
+const crateRoot = 'lib.rs';
+const buildingBlocksDir = 'building-blocks';
+// A level-1 file is <directory>/<name>.md: two path parts.
+const level1Depth = 2;
+const level2Crates = ['domain', 'api', 'repository'];
+const skillsDir = '.claude/skills';
+const okfLicenseCopy = '.claude/skills/OKF-LICENSE.md';
+const okfLicenseSha256 = '8c6db340475136df3c1201d458fa5755698eace76e510471ecc9d857d6083dac';
+
+/** Files of `skills/okf-*` at OKF commit 527e81a, with their SHA-256 (research R4). */
+const okfSkillFiles: Record<string, string> = {
+  'okf-consume/SKILL.md': '52c247fb545ce0a5441afd6cd45d72410c7a71a0bd12372c9d2c2c23351eba7e',
+  'okf-consume/references/trust.md':
+    'a98fdcd29f6255c497fa17f353e743fda8baea08b7b4a6538da27b32c815c12f',
+  'okf-consume/scripts/scan.py': '18b3d9914faa0248ad6d3dff255cd9c27959c819228ed099b5ffb41be7057e6d',
+  'okf-generate/SKILL.md': 'ac0b0105b71b300c2c2a75d36846b0aeeb14630d5c4a2db98cec3563ee98d0af',
+  'okf-generate/references/attested-computations.md':
+    'f5b850051dd162605f07efed162adcbd1e203a65105e16a65e94011d10d3a238',
+  'okf-generate/references/frontmatter.md':
+    '09cf7e1c93faa98d4acb99101758b0f5c75a629706810be15e682e68dab187b1',
+  'okf-generate/references/migration.md':
+    '3892182f93cfbf0457b3234ee09ed07c06fb2defc6360a1a4b1c84a913b09179',
+  'okf-generate/references/templates.md':
+    '55ef992ec10fad7760131c7c6cdd5f9aa4d8c7d1eaea25b6f639f98807ca8f04',
+  'okf-generate/scripts/validate.py':
+    '7f92df7d6a2118a5b7e5c388aa97de48f6ad31b942abc9e2fc7d344830661f49',
+};
+
+/** Lowercase name part of a file: words joined by `-` (level-2 blocks keep the Rust `_`). */
+const slugPart = '[a-z0-9]+(?:-[a-z0-9]+)*';
+
+/** The file-name rule of each type of the `data-model.md` "Concept types" table. */
+const fileNameRules: Record<string, RegExp> = {
+  'arc42 Section': new RegExp(`^sections/\\d{2}-${slugPart}\\.md$`),
+  'Building Block': new RegExp(
+    `^building-blocks/(?:${slugPart}|(?:${level2Crates.join('|')})/[a-z][a-z0-9_]*)\\.md$`,
+  ),
+  'Runtime Scenario': new RegExp(`^runtime/${slugPart}\\.md$`),
+  'Deployment Node': new RegExp(`^deployment/${slugPart}\\.md$`),
+  'Cross-cutting Concept': new RegExp(`^cross-cutting/${slugPart}\\.md$`),
+  'Architecture Decision': new RegExp(`^decisions/(?:\\d{3}-r\\d+|stack-${slugPart})\\.md$`),
+  'Quality Scenario': new RegExp(`^quality/${slugPart}\\.md$`),
+  Risk: new RegExp(`^risks/${slugPart}\\.md$`),
+  'Glossary Term': new RegExp(`^glossary/${slugPart}\\.md$`),
+  'Constitution Principle': new RegExp(`^principles/[ivxlc]+-${slugPart}\\.md$`),
+  Feature: new RegExp(`^features/\\d{3}-${slugPart}\\.md$`),
+};
+
+/** The arc42 section that holds each element type (FR-002). */
+const sectionOfType: Record<string, string> = {
+  'Building Block': '05-building-block-view.md',
+  'Runtime Scenario': '06-runtime-view.md',
+  'Deployment Node': '07-deployment-view.md',
+  'Cross-cutting Concept': '08-cross-cutting-concepts.md',
+  'Architecture Decision': '09-architecture-decisions.md',
+  'Quality Scenario': '10-quality-requirements.md',
+  Risk: '11-risks-and-technical-debts.md',
+  'Glossary Term': '12-glossary.md',
+};
+
+type TrustTier = 'unverified' | 'machine-confirmed' | 'human-reviewed';
+
+function sha256(path: string): string {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = join(dir, entry.name);
+      return entry.isDirectory() ? filesUnder(path) : [path];
+    })
+    .sort();
+}
+
+function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function timestamp(value: unknown): number | null {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value !== 'string') return null;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? null : time;
+}
+
+/** The trust tier by OKF §5.3: only events at or after `generated.at` count. */
+function trustTier(frontmatter: Frontmatter | null): TrustTier {
+  const generated = frontmatter?.generated;
+  const generatedAt = isRecord(generated) ? timestamp(generated.at) : null;
+  const events = Array.isArray(frontmatter?.verified) ? frontmatter.verified.filter(isRecord) : [];
+  const current = events.filter((event) => {
+    if (generatedAt === null) return true;
+    const at = timestamp(event.at);
+    return at !== null && at >= generatedAt;
+  });
+  if (current.length === 0) return 'unverified';
+  return current.some((event) => stringField(event, 'by').startsWith(humanScheme))
+    ? 'human-reviewed'
+    : 'machine-confirmed';
+}
+
+/** Absolute paths of the concepts a doc links to in its body. */
+function conceptLinks(doc: Doc, root: string): Set<string> {
+  return new Set(
+    bodyLinks(doc.body)
+      .map((target) => resolveTarget(target, doc.path, root))
+      .filter((target) => target.kind === 'concept')
+      .map((target) => target.path),
+  );
+}
+
+/** Types and directories of the `data-model.md` "Concept types" table. */
+function conceptTypes(): Map<string, string> {
+  const rows = tableRows(read(join(repo, dataModelPath)), conceptTypesHeader);
+  return new Map(
+    rows.map((row) => [
+      (row[typeColumn] ?? '').replace(/`/g, ''),
+      (row[directoryColumn] ?? '').replace(/[`/]/g, ''),
+    ]),
+  );
+}
+
+function docAt(docs: Doc[], rel: string): Doc | undefined {
+  return docs.find((doc) => doc.rel === rel);
+}
+
+function specFolders(): string[] {
+  return readdirSync(join(repo, specsDir), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && featureFolder.test(entry.name))
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/** Expect a concept of `type` at `rel` whose links or sources include `record`. */
+function expectLinkedConcept(docs: Doc[], rel: string, type: string, record: string): void {
+  const doc = docAt(docs, rel);
+  expect(doc, `${rel} does not exist (it records ${record})`).toBeDefined();
+  if (doc === undefined) return;
+  expect(stringField(doc.frontmatter, 'type'), `${rel}: type`).toBe(type);
+  const linked = bodyLinks(doc.body)
+    .map((target) => resolveTarget(target, doc.path, bundleRoot))
+    .filter((target) => target.kind === 'repository')
+    .map((target) => relative(repo, target.path).split(sep).join('/'));
+  expect(linked, `${rel} links ${record}`).toContain(record);
+}
+
+describe('User Story 2: agents read and update the documentation as an OKF bundle', () => {
+  it('us2_01_bundle_conforms_to_okf_v0_3', () => {
+    expect(existsSync(validateReport), 'run `just docs-check`: no validator report').toBe(true);
+    const report = read(validateReport);
+    expect(report).toContain(conformantLine);
+    expect(report).toMatch(/\b0 errors, 0 warnings\b/);
+  });
+
+  it('us2_02_root_has_version_title_scope_license_and_index', () => {
+    const docs = readBundle(bundleRoot);
+    const root = rootIndex(docs);
+    expect(root.frontmatter?.okf_version).toBe(okfVersion);
+    expect(stringField(root.frontmatter, 'title')).not.toBe('');
+    expect(stringField(root.frontmatter, 'description')).toMatch(/\. Use it for .+\.$/);
+    expect(root.frontmatter?.license).toBe(bundleLicense);
+    const dirs = new Set(docs.map((doc) => dirname(doc.path)));
+    for (const dir of dirs) {
+      const rel = relative(bundleRoot, dir).split(sep).join('/') || '.';
+      const index = docs.find((doc) => doc.path === join(dir, 'index.md'));
+      expect(index, `${rel}/index.md`).toBeDefined();
+      if (index === undefined) continue;
+      if (dir !== bundleRoot) expect(index.frontmatter, `${rel}/index.md: frontmatter`).toBeNull();
+      const lines = index.body.split('\n');
+      const expected = new Set<string>();
+      for (const doc of docs.filter((item) => dirname(item.path) === dir && isConcept(item))) {
+        const file = basename(doc.path);
+        expected.add(doc.path);
+        const entry = `* [${stringField(doc.frontmatter, 'title')}](${file}) - ${stringField(doc.frontmatter, 'description')}`;
+        expect(lines, `${rel}/index.md: entry for ${file}`).toContain(entry);
+      }
+      const subdirs = readdirSync(dir, { withFileTypes: true }).filter((entry) =>
+        entry.isDirectory(),
+      );
+      for (const sub of subdirs) {
+        expected.add(join(dir, sub.name, 'index.md'));
+        const prefix = `* [${sub.name}](${sub.name}/index.md) - `;
+        const entry = lines.find((line) => line.startsWith(prefix));
+        expect(entry, `${rel}/index.md: entry for ${sub.name}/`).toBeDefined();
+        expect(entry?.slice(prefix.length).trim(), `${rel}/index.md: ${sub.name}/`).not.toBe('');
+      }
+      const linked = new Set(
+        bodyLinks(index.body).map((target) => resolveTarget(target, index.path, bundleRoot).path),
+      );
+      expect([...linked].sort(), `${rel}/index.md lists exactly its files`).toEqual(
+        [...expected].sort(),
+      );
+    }
+  });
+
+  it('us2_03_each_concept_has_type_title_description_sources_generated', () => {
+    const docs = readBundle(bundleRoot).filter(isConcept);
+    const types = conceptTypes();
+    expect(types.size).toBeGreaterThan(0);
+    for (const type of types.keys()) {
+      expect(
+        docs.some((doc) => stringField(doc.frontmatter, 'type') === type),
+        `no concept of type ${type}`,
+      ).toBe(true);
+    }
+    for (const doc of docs) {
+      for (const key of ['type', 'title', 'description']) {
+        expect(stringField(doc.frontmatter, key), `${doc.rel}: ${key}`).not.toBe('');
+      }
+      const generated = doc.frontmatter?.generated;
+      expect(
+        isRecord(generated) && stringField(generated, 'by') !== '',
+        `${doc.rel}: generated.by`,
+      ).toBe(true);
+      expect(
+        isRecord(generated) && timestamp(generated.at) !== null,
+        `${doc.rel}: generated.at`,
+      ).toBe(true);
+      const list = sources(doc);
+      expect(list.length, `${doc.rel}: sources`).toBeGreaterThan(0);
+      for (const source of list) {
+        for (const key of ['id', 'resource', 'title']) {
+          expect(stringField(source, key), `${doc.rel}: sources[].${key}`).not.toBe('');
+        }
+      }
+      // One sentence: one line, and its only period (outside code spans) ends it.
+      const description = stringField(doc.frontmatter, 'description').replace(/`[^`]*`/g, '');
+      expect(description, `${doc.rel}: description is one line`).not.toMatch(/\n/);
+      expect(description.endsWith('.'), `${doc.rel}: description ends with a period`).toBe(true);
+      expect(description.split('.').length - 1, `${doc.rel}: description has one period`).toBe(1);
+    }
+  });
+
+  it('us2_04_unconfirmed_concept_is_unverified', () => {
+    const fixture = readBundle(fixtureRoot);
+    const unverified = docAt(fixture, 'unverified.md');
+    const reviewed = docAt(fixture, 'reviewed.md');
+    if (unverified === undefined || reviewed === undefined)
+      throw new Error('fixture is incomplete');
+    expect(trustTier(unverified.frontmatter)).toBe('unverified');
+    // The same reviewed concept without its current event: only history remains.
+    const generatedAt = timestamp(
+      isRecord(reviewed.frontmatter?.generated) ? reviewed.frontmatter.generated.at : null,
+    );
+    const events = Array.isArray(reviewed.frontmatter?.verified)
+      ? reviewed.frontmatter.verified.filter(isRecord)
+      : [];
+    const history = events.filter((event) => {
+      const at = timestamp(event.at);
+      return generatedAt !== null && at !== null && at < generatedAt;
+    });
+    expect(history.length, 'reviewed.md keeps an older event').toBeGreaterThan(0);
+    expect(history.length, 'reviewed.md has a current event').toBeLessThan(events.length);
+    expect(trustTier({ ...reviewed.frontmatter, verified: history })).toBe('unverified');
+  });
+
+  it('us2_05_confirmed_concept_is_human_reviewed', () => {
+    const reviewed = docAt(readBundle(fixtureRoot), 'reviewed.md');
+    if (reviewed === undefined) throw new Error('fixture reviewed.md does not exist');
+    expect(trustTier(reviewed.frontmatter)).toBe('human-reviewed');
+    for (const doc of readBundle(bundleRoot).filter(isConcept)) {
+      const events = Array.isArray(doc.frontmatter?.verified)
+        ? doc.frontmatter.verified.filter(isRecord)
+        : [];
+      for (const event of events) {
+        expect(stringField(event, 'by'), `${doc.rel}: verified actor`).toMatch(/^human:\S+$/);
+      }
+    }
+  });
+
+  it('us2_06_okf_skills_are_the_pinned_copies', () => {
+    const root = join(repo, skillsDir);
+    const copied = ['okf-consume', 'okf-generate'].flatMap((skill) => {
+      const dir = join(root, skill);
+      return existsSync(dir) ? filesUnder(dir) : [];
+    });
+    expect(copied.map((path) => relative(root, path).split(sep).join('/'))).toEqual(
+      Object.keys(okfSkillFiles).sort(),
+    );
+    for (const [file, hash] of Object.entries(okfSkillFiles)) {
+      expect(sha256(join(root, file)), `${skillsDir}/${file} differs from OKF 527e81a`).toBe(hash);
+    }
+    const license = join(repo, okfLicenseCopy);
+    expect(existsSync(license), okfLicenseCopy).toBe(true);
+    if (existsSync(license)) expect(sha256(license), okfLicenseCopy).toBe(okfLicenseSha256);
+  });
+
+  it('us2_07_retired_concept_is_deprecated_and_links_its_replacement', () => {
+    for (const root of [bundleRoot, fixtureRoot]) {
+      const docs = readBundle(root).filter(isConcept);
+      const retired = docs.filter((doc) => doc.frontmatter?.status === deprecated);
+      if (root === fixtureRoot)
+        expect(retired.length, 'fixture has a deprecated concept').toBeGreaterThan(0);
+      for (const doc of retired) {
+        const field = stringField(doc.frontmatter, 'superseded_by');
+        expect(field, `${doc.rel}: superseded_by`).not.toBe('');
+        const target = resolveTarget(field, doc.path, root);
+        expect(target.kind, `${doc.rel}: superseded_by is a concept`).toBe('concept');
+        expect(existsSync(target.path), `${doc.rel}: ${field} exists`).toBe(true);
+        expect(conceptLinks(doc, root).has(target.path), `${doc.rel}: body links ${field}`).toBe(
+          true,
+        );
+      }
+      for (const doc of docs) {
+        for (const source of sources(doc)) {
+          const target = resolveTarget(stringField(source, 'resource'), doc.path, root);
+          if (target.kind !== 'concept') continue;
+          expect(
+            conceptLinks(doc, root).has(target.path),
+            `${doc.rel}: body links source ${stringField(source, 'resource')}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('us2_08_building_blocks_follow_arc42_levels', () => {
+    const docs = readBundle(bundleRoot);
+    const concepts = docs.filter(isConcept);
+    const types = conceptTypes();
+    expect(Object.keys(fileNameRules).sort(), 'file-name rules cover the data-model types').toEqual(
+      [...types.keys()].sort(),
+    );
+    for (const doc of concepts) {
+      const type = stringField(doc.frontmatter, 'type');
+      expect(types.has(type), `${doc.rel}: type "${type}" is not in data-model.md`).toBe(true);
+      expect(doc.rel.split('/')[0], `${doc.rel}: directory of ${type}`).toBe(types.get(type));
+      expect(
+        fileNameRules[type]?.test(doc.rel) ?? false,
+        `${doc.rel}: file name rule of ${type}`,
+      ).toBe(true);
+    }
+    // Level 2: one concept per module that `lib.rs` declares, each part of its level-1 block.
+    for (const crate of level2Crates) {
+      const lib = read(join(repo, 'crates', crate, 'src', crateRoot));
+      const modules = [...lib.matchAll(moduleDeclaration)].flatMap((m) =>
+        m[1] === undefined ? [] : [m[1]],
+      );
+      const present = concepts
+        .filter((doc) => doc.rel.startsWith(`${buildingBlocksDir}/${crate}/`))
+        .map((doc) => basename(doc.rel, '.md'));
+      expect(present.sort(), `level-2 blocks of ${crate}`).toEqual(modules.sort());
+      for (const module of modules) {
+        const doc = docAt(docs, `${buildingBlocksDir}/${crate}/${module}.md`);
+        if (doc === undefined) continue;
+        expect(
+          conceptLinks(doc, bundleRoot).has(join(bundleRoot, buildingBlocksDir, `${crate}.md`)),
+          `${doc.rel} links its level-1 block ${crate}.md`,
+        ).toBe(true);
+      }
+    }
+    const nested = concepts.filter((doc) => doc.rel.split('/').length > level1Depth);
+    for (const doc of nested) {
+      expect(
+        level2Crates.map((crate) => `${buildingBlocksDir}/${crate}`),
+        `${doc.rel}: level 2 only under domain, api, repository`,
+      ).toContain(dirname(doc.rel));
+    }
+    // Each element links to its section; each section links to each element of its type.
+    for (const [type, file] of Object.entries(sectionOfType)) {
+      const sectionPath = join(bundleRoot, sectionsDir, file);
+      const section = docs.find((doc) => doc.path === sectionPath);
+      if (section === undefined) throw new Error(`${file} does not exist`);
+      const held = conceptLinks(section, bundleRoot);
+      for (const doc of concepts.filter((item) => stringField(item.frontmatter, 'type') === type)) {
+        expect(conceptLinks(doc, bundleRoot).has(sectionPath), `${doc.rel} links ${file}`).toBe(
+          true,
+        );
+        expect(held.has(doc.path), `${file} links ${doc.rel}`).toBe(true);
+      }
+    }
+  });
+
+  it('us2_09_each_decision_links_its_record', () => {
+    const docs = readBundle(bundleRoot);
+    for (const folder of specFolders()) {
+      const record = `${specsDir}/${folder}/${researchFile}`;
+      if (!existsSync(join(repo, record))) continue;
+      const number = featureFolder.exec(folder)?.[1] ?? '';
+      for (const match of read(join(repo, record)).matchAll(researchHeading)) {
+        expectLinkedConcept(
+          docs,
+          `decisions/${number}-r${match[1] ?? ''}.md`,
+          'Architecture Decision',
+          record,
+        );
+      }
+    }
+    const stack = tableRows(read(join(repo, constitutionPath)), stackHeader);
+    expect(stack.length).toBeGreaterThan(0);
+    for (const row of stack) {
+      const concern = slug(row[stackColumn] ?? '');
+      expectLinkedConcept(
+        docs,
+        `decisions/stack-${concern}.md`,
+        'Architecture Decision',
+        constitutionPath,
+      );
+    }
+  });
+
+  it('us2_10_each_principle_and_feature_has_a_concept', () => {
+    const docs = readBundle(bundleRoot);
+    const principles = [...read(join(repo, constitutionPath)).matchAll(principleHeading)];
+    expect(principles.length).toBeGreaterThan(0);
+    for (const [, numeral = '', name = ''] of principles) {
+      const file = `principles/${numeral.toLowerCase()}-${slug(name)}.md`;
+      expectLinkedConcept(docs, file, 'Constitution Principle', constitutionPath);
+    }
+    const folders = specFolders();
+    expect(folders.length).toBeGreaterThan(0);
+    for (const folder of folders) {
+      expectLinkedConcept(
+        docs,
+        `features/${folder}.md`,
+        'Feature',
+        `${specsDir}/${folder}/${specFile}`,
+      );
+    }
+    const featureDocs = docs.filter((doc) => stringField(doc.frontmatter, 'type') === 'Feature');
+    expect(
+      featureDocs.map((doc) => basename(doc.rel, '.md')).sort(),
+      'no Feature without a spec folder',
+    ).toEqual(folders);
   });
 });

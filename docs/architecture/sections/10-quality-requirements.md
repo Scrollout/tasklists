@@ -62,6 +62,25 @@ source in the repository describes one merged list of all quality scenarios.
 Related sections: [introduction and goals](01-introduction-and-goals.md),
 [cross-cutting concepts](08-cross-cutting-concepts.md).
 
+# Quality scenario concepts
+
+Each quality scenario has its own concept:
+
+- [Accessibility](../quality/accessibility-wcag.md) - The UI meets the WCAG level that the Standards name, and the end-to-end tests run axe-core with zero violations.
+- [API idle memory](../quality/idle-memory.md) - The API process stays within the idle memory budget of Principle VII after a fresh start.
+- [API latency](../quality/api-latency.md) - The API answers a mixed read and write load within the latency budget of Principle VII on one virtual CPU.
+- [API memory under load](../quality/load-memory.md) - The API process stays within the memory budget of Principle VII under the k6 load test.
+- [API start to ready](../quality/start-ready.md) - The API becomes ready within the start budget of Principle VII after its process starts.
+- [Database memory limit](../quality/database-memory.md) - The PostgreSQL container runs within the memory limit that Principle VII sets.
+- [Dependency freshness](../quality/dependency-freshness.md) - Vulnerable dependencies get fixed within the time frames that `SECURITY.md` sets by severity.
+- [Image size](../quality/image-size.md) - The API container image stays within the size budget that Principle VII sets.
+- [Line coverage](../quality/line-coverage.md) - Line coverage of domain, features, and the workspace stays at or above the thresholds of Principle III.
+- [Mutation score](../quality/mutation-score.md) - The mutation score of domain stays at or above the threshold of Principle III.
+- [No performance regression](../quality/performance-regression.md) - A regression against the main baseline fails CI even when the value stays within its budget.
+- [Security level and headers](../quality/security-asvs.md) - The system meets the OWASP ASVS level, limits the request body size, and sets the security headers that the Standards name.
+- [UI initial JavaScript size](../quality/ui-javascript-size.md) - The initial JavaScript of the UI stays within the gzip size budget of Principle VII.
+- [UI Lighthouse performance score](../quality/lighthouse-score.md) - The UI reaches the Lighthouse performance score that Principle VII sets.
+
 [^constitution-vii]: Constitution, Principle VII (budget table)
 
 [^constitution]: Constitution, Principles III and V and Standards

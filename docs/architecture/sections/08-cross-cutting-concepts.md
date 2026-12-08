@@ -110,6 +110,25 @@ Each rule below applies to more than one building block. See the [building block
 - Domain rules carry Verus `requires` and `ensures` statements. Each statement must be shown to reject at least one planted bug before its task is done.[^constitution-xi]
 - What the proofs assume and do not prove is listed in `proofs/`.[^proofs]
 
+# Cross-cutting concept files
+
+Each cross-cutting concept has its own concept file:
+
+- [Accessibility](../cross-cutting/accessibility.md) - The UI meets a WCAG level, and Playwright E2E tests check it with axe-core.
+- [Code Proofs](../cross-cutting/code-proofs.md) - Verus proves the domain rules, each proof rejects a planted bug, and a list names what the proofs do not cover.
+- [Error Responses](../cross-cutting/error-responses.md) - Every API error is an RFC 9457 Problem Details document with a stable type URI.
+- [Formal Models](../cross-cutting/formal-models.md) - TLA+ models of the domain are checked with TLC, and each invariant traces to a requirement.
+- [Health Checks and Shutdown](../cross-cutting/health-checks.md) - The API reports liveness and readiness and shuts down gracefully on SIGTERM.
+- [Idempotency](../cross-cutting/idempotency.md) - Repeated writes have the effect of one write, and create requests carry an Idempotency-Key.
+- [Identifiers](../cross-cutting/identifiers.md) - The domain generates IDs through an injected generator, with UUIDv7 by default and UUIDv4 for access secrets.
+- [Metrics](../cross-cutting/metrics.md) - The API exposes Prometheus metrics for request rate, errors, latency, and resident memory.
+- [Optimistic Concurrency](../cross-cutting/optimistic-concurrency.md) - Reads return an ETag and writes need an If-Match header, so a stale write is rejected.
+- [Security](../cross-cutting/security.md) - The project meets an OWASP ASVS level, limits request bodies, sets security headers, and keeps secrets out of the repository.
+- [Single Source of Truth](../cross-cutting/single-source-of-truth.md) - Each value, name, query, and text is defined in exactly one place.
+- [Structured Logs](../cross-cutting/structured-logs.md) - The API writes structured JSON logs to stdout and tags each request with a request ID.
+- [Time](../cross-cutting/time.md) - Timestamps are stored in UTC and rendered in the locale of the user.
+- [UI Text](../cross-cutting/ui-text.md) - UI text lives in a message catalog, and a pseudo-locale run finds untranslated text.
+
 [^constitution-v]: Constitution, Principle V
 
 [^spec-006]: Spec 006, FR-004

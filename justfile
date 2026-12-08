@@ -63,6 +63,11 @@ docker_ro := "docker run --rm -v \"$PWD\":/work:ro -w /work -e GIT_CONFIG_COUNT=
 
 # Architecture documentation bundle (spec 006, contracts/docs-check.md).
 docs_bundle := "docs/architecture"
+# OKF v0.3: one commit for the copied skills (.claude/skills/okf-*), the validator, and the viewer.
+okf_commit := "527e81aff55992be21507e97004286789126f88c"
+# The OKF tools are tool-mandated Python: they run only in this container (research R5, R12).
+okf_python_image := "python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5"
+okf_pyyaml := "pyyaml==6.0.4 --hash=sha256:a56491babf0d976625807953bd192dd9de973fccb3270e77b1a795b152a26175"
 
 default: lint test
 
@@ -126,9 +131,27 @@ lint:
 repo-checks:
     cd ui && npx vitest run --config vitest.repo.config.ts --passWithNoTests
 
-# Architecture documentation (spec 006, contracts/docs-check.md): project checks of the bundle.
+# Architecture documentation (spec 006, contracts/docs-check.md): OKF conformance, then the project
+# checks of the bundle. No report of an earlier run remains.
 docs-check:
+    rm -rf target/docs-check
+    just docs-validate
     cd ui && npx vitest run --config vitest.docs.config.ts
+
+# OKF validator of the copied okf-generate skill, warnings as failures. Exit: 0 conformant,
+# 1 findings, 2 could not run. The report also goes to target/docs-check/validate.txt (us2_01).
+docs-validate:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    mkdir -p target/docs-check
+    {{docker_ro}} -e OKF_PYYAML="{{okf_pyyaml}}" {{okf_python_image}} sh -c ' \
+        printf "%s\n" "$OKF_PYYAML" > /tmp/requirements.txt \
+        && pip install --quiet --disable-pip-version-check --root-user-action=ignore --no-cache-dir \
+            --only-binary :all: --require-hashes --target /opt/pyyaml -r /tmp/requirements.txt >&2 \
+        || exit 2; \
+        PYTHONPATH=/opt/pyyaml exec python3 .claude/skills/okf-generate/scripts/validate.py --strict "$1"' \
+        sh "{{docs_bundle}}" | tee target/docs-check/validate.txt
+    exit "${PIPESTATUS[0]}"
 
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:

@@ -49,6 +49,22 @@ constraints that follow from it are in [Architecture Constraints](02-architectur
 - [Cross-cutting Concepts](08-cross-cutting-concepts.md) covers errors, concurrency, and
   idempotency in detail.
 
+# Principle concepts
+
+Each constitution principle has its own concept:
+
+- [I. Tracer-First Delivery](../principles/i-tracer-first-delivery.md) - Delivery starts with one thin end-to-end slice that later features extend.
+- [II. Traceable Requirements](../principles/ii-traceable-requirements.md) - Requirements, edge cases, and tests trace to each other.
+- [III. Test-First](../principles/iii-test-first.md) - Tests come first, each layer has its own test level, and tests are deterministic.
+- [IV. Layered Architecture](../principles/iv-layered-architecture.md) - Five layers with inward dependencies, enforced at compile time.
+- [IX. Single Source of Truth](../principles/ix-single-source-of-truth.md) - One source per value, enforced by tooling.
+- [V. Formally Verified Domain](../principles/v-formally-verified-domain.md) - TLA+ models check domain state and concurrency in the design.
+- [VI. Contract-First API](../principles/vi-contract-first-api.md) - The OpenAPI document is written first and is the source of truth for the API.
+- [VII. Resource Efficiency](../principles/vii-resource-efficiency.md) - Measured budgets and regression gates keep the system lean.
+- [VIII. Container-Native Operations](../principles/viii-container-native-operations.md) - Every component runs as a minimal, locked-down container.
+- [X. Build-Time Compilation](../principles/x-build-time-compilation.md) - All compilation and code generation happen during the image build, and generated code is not committed.
+- [XI. Proved Domain Code](../principles/xi-proved-domain-code.md) - Rules in domain code carry Verus proofs, and unproved facts sit on a trusted list.
+
 [^constitution]: Constitution (Principles I, IV, V, VI, IX, X, XI and the stack table)
 
 [^plan-001]: Plan 001, Summary
