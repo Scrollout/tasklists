@@ -47,7 +47,7 @@ commit, push, or merge without the maintainer's word.
 
 **Purpose**: the reader that every check uses.
 
-- [ ] T001 Create `ui/vitest.docs.config.ts` (node environment, include `tests/docs/**/*.test.ts`)
+- [x] T001 Create `ui/vitest.docs.config.ts` (node environment, include `tests/docs/**/*.test.ts`)
       and `ui/tests/docs/architecture-docs.test.ts` with helpers only: list the `.md` files under
       a bundle root; split frontmatter (first line `---`, next `---`) and parse it with the `yaml`
       package; extract body links that are `[text](target)` and not images, outside code fences
@@ -80,64 +80,68 @@ section part of Q3.
 > Write these tests FIRST, ensure they FAIL before implementation. All in
 > `ui/tests/docs/architecture-docs.test.ts`.
 
-- [ ] T002 [US1] Test `us1_01_root_lists_12_sections_in_arc42_order` (US1 #1, FR-001): the body
+- [x] T002 [US1] Test `us1_01_root_lists_12_sections_in_arc42_order` (US1 #1, FR-001): the body
       of `docs/architecture/index.md` links `sections/01-…` to `sections/12-…` in order, with the
       file names of [contracts/bundle-layout.md](contracts/bundle-layout.md#tree), each with a
       one-line summary
-- [ ] T003 [US1] Test `us1_02_each_statement_names_an_existing_source` (US1 #2, FR-003, FR-012,
+- [x] T003 [US1] Test `us1_02_each_statement_names_an_existing_source` (US1 #2, FR-003, FR-012,
       FR-019): each concept has `data-model.md` Concept.type, Concept.title, Concept.description,
       Concept.sources (one or more, each with `id`, `resource`, `title`), Concept.generated (`by`,
       `at`); each source `resource` and each body link that resolves outside the bundle names an
       existing repository file; each footnote label equals a `sources[].id`
-- [ ] T004 [US1] Test `us1_03_values_are_linked_not_copied` (US1 #3, FR-004): no concept contains
+- [x] T004 [US1] Test `us1_03_values_are_linked_not_copied` (US1 #3, FR-004): no concept contains
       the quoted value of a `justfile` line `<name> := "<value>"` whose value has a digit, and no
       concept contains a budget cell of the constitution Principle VII table (e.g. `≤ 25 MB`).
       The test reads both files, so it follows them when they change
-- [ ] T005 [US1] Test `us1_04_a_section_without_a_source_says_what_is_missing` (US1 #4, FR-005):
+- [x] T005 [US1] Test `us1_04_a_section_without_a_source_says_what_is_missing` (US1 #4, FR-005):
       each section concept cites at least one source of its row in `data-model.md` "Section
       sources", or contains "No source in the repository describes"
-- [ ] T006 [US1] Test `us1_05_views_use_tables_and_lists_no_diagrams` (US1 #5, FR-001a): no
+- [x] T006 [US1] Test `us1_05_views_use_tables_and_lists_no_diagrams` (US1 #5, FR-001a): no
       `mermaid` or `plantuml` fence and no image in any concept
-- [ ] T007 [US1] Test `us1_06_root_credits_arc42` (US1 #6, FR-008): the root body links
+- [x] T007 [US1] Test `us1_06_root_credits_arc42` (US1 #6, FR-008): the root body links
       `https://github.com/arc42/arc42-template` and names CC BY-SA 4.0
-- [ ] T008 [US1] Test `us1_07_prose_has_no_filler_words` (US1 #7, FR-007): read the quoted words
+- [x] T008 [US1] Test `us1_07_prose_has_no_filler_words` (US1 #7, FR-007): read the quoted words
       of the `AGENTS.md` Voice line "Do not hedge or add filler"; no concept contains one of them
       as a whole word outside code spans and code fences
-- [ ] T009 [US1] Run `cd ui && npx vitest run --config vitest.docs.config.ts`; confirm T002–T008
-      fail because `docs/architecture/` is missing; record the output in this task
+- [x] T009 [US1] Run `cd ui && npx vitest run --config vitest.docs.config.ts`; confirm T002–T008
+      fail because `docs/architecture/` is missing; record the output in this task.
+      Result 2026-12-08: 7 of 7 failed with "bundle root docs/architecture does not exist"
 
 ### Implementation for User Story 1
 
-- [ ] T010 [US1] Add to `justfile`: the variable `docs_bundle := "docs/architecture"` and the
+- [x] T010 [US1] Add to `justfile`: the variable `docs_bundle := "docs/architecture"` and the
       recipe `docs-check` with its Vitest step (`cd ui && npx vitest run --config
 vitest.docs.config.ts`; step 3 of [contracts/docs-check.md](contracts/docs-check.md#recipes));
       call `just docs-check` from `lint`
-- [ ] T011 [US1] Write `docs/architecture/index.md`: frontmatter `data-model.md`
+- [x] T011 [US1] Write `docs/architecture/index.md`: frontmatter `data-model.md`
       Bundle.okf_version, Bundle.title, Bundle.description (one line that ends with its only
       period), Bundle.license; the arc42 credit (`b062033`, CC BY-SA 4.0, structure only, research
       R10); the list of the 12 sections with one-line summaries. Write `docs/architecture/log.md`
       (OKF §9, first entry)
-- [ ] T012 [US1] Write `docs/architecture/sections/index.md` (OKF §8, no frontmatter; one entry
+- [x] T012 [US1] Write `docs/architecture/sections/index.md` (OKF §8, no frontmatter; one entry
       per section with its description)
-- [ ] T013 [P] [US1] Write `docs/architecture/sections/01-introduction-and-goals.md` from its row
+- [x] T013 [P] [US1] Write `docs/architecture/sections/01-introduction-and-goals.md` from its row
       in `data-model.md` "Section sources" (purpose and scope, quality goals, stakeholders)
-- [ ] T014 [P] [US1] Write `docs/architecture/sections/02-architecture-constraints.md` from its
+- [x] T014 [P] [US1] Write `docs/architecture/sections/02-architecture-constraints.md` from its
       row (constraints as a table: constraint, source)
-- [ ] T015 [P] [US1] Write `docs/architecture/sections/03-context-and-scope.md` from its row
+- [x] T015 [P] [US1] Write `docs/architecture/sections/03-context-and-scope.md` from its row
       (business and technical context tables: neighbor, direction, data; FR-001a)
-- [ ] T016 [P] [US1] Write `docs/architecture/sections/04-solution-strategy.md` from its row
-- [ ] T017 [P] [US1] Write `docs/architecture/sections/05-building-block-view.md` from its row
+- [x] T016 [P] [US1] Write `docs/architecture/sections/04-solution-strategy.md` from its row
+- [x] T017 [P] [US1] Write `docs/architecture/sections/05-building-block-view.md` from its row
       (level-1 overview table; links to block concepts come in T048)
-- [ ] T018 [P] [US1] Write `docs/architecture/sections/06-runtime-view.md` from its row
-- [ ] T019 [P] [US1] Write `docs/architecture/sections/07-deployment-view.md` from its row
-- [ ] T020 [P] [US1] Write `docs/architecture/sections/08-cross-cutting-concepts.md` from its row
-- [ ] T021 [P] [US1] Write `docs/architecture/sections/09-architecture-decisions.md` from its row
-- [ ] T022 [P] [US1] Write `docs/architecture/sections/10-quality-requirements.md` from its row
+- [x] T018 [P] [US1] Write `docs/architecture/sections/06-runtime-view.md` from its row
+- [x] T019 [P] [US1] Write `docs/architecture/sections/07-deployment-view.md` from its row
+- [x] T020 [P] [US1] Write `docs/architecture/sections/08-cross-cutting-concepts.md` from its row
+- [x] T021 [P] [US1] Write `docs/architecture/sections/09-architecture-decisions.md` from its row
+- [x] T022 [P] [US1] Write `docs/architecture/sections/10-quality-requirements.md` from its row
       (link each budget to its definition in the constitution, never copy it; FR-004)
-- [ ] T023 [P] [US1] Write `docs/architecture/sections/11-risks-and-technical-debts.md` from its
+- [x] T023 [P] [US1] Write `docs/architecture/sections/11-risks-and-technical-debts.md` from its
       row
-- [ ] T024 [P] [US1] Write `docs/architecture/sections/12-glossary.md` from its row
-- [ ] T025 [US1] Run `just docs-check`; T002–T008 pass. Do quickstart Q2; record the result
+- [x] T024 [P] [US1] Write `docs/architecture/sections/12-glossary.md` from its row
+- [x] T025 [US1] Run `just docs-check`; T002–T008 pass. Do quickstart Q2; record the result.
+      Result 2026-12-08: `just docs-check` 7 of 7 passed. Q2: the root index lists sections 01–12
+      with the arc42 names, in order, each with a one-line summary; sections 01, 07, 10, 11 state
+      what no source describes (FR-005)
 
 **Checkpoint**: US1 works on its own: a reader goes root → section → source; gate 1 checks it.
 

@@ -1,0 +1,130 @@
+---
+type: arc42 Section
+title: Cross-cutting Concepts
+description: The rules that apply across building blocks, each with the source that sets it.
+tags: ["08"]
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+sources:
+  - id: constitution-v
+    resource: ../../../.specify/memory/constitution.md#v-formally-verified-domain
+    title: Constitution, Principle V
+  - id: constitution-vi
+    resource: ../../../.specify/memory/constitution.md#vi-contract-first-api
+    title: Constitution, Principle VI
+  - id: constitution-viii
+    resource: ../../../.specify/memory/constitution.md#viii-container-native-operations
+    title: Constitution, Principle VIII
+  - id: constitution-ix
+    resource: ../../../.specify/memory/constitution.md#ix-single-source-of-truth
+    title: Constitution, Principle IX
+  - id: constitution-xi
+    resource: ../../../.specify/memory/constitution.md#xi-proved-domain-code
+    title: Constitution, Principle XI
+  - id: constitution-standards
+    resource: ../../../.specify/memory/constitution.md#technology-stack--engineering-standards
+    title: Constitution, Technology Stack and Engineering Standards
+  - id: problem-types
+    resource: ../../../crates/api/src/problem_types.rs
+    title: crates/api/src/problem_types.rs
+  - id: telemetry
+    resource: ../../../crates/api/src/telemetry.rs
+    title: crates/api/src/telemetry.rs
+  - id: messages
+    resource: ../../../ui/messages/en.json
+    title: ui/messages/en.json
+  - id: formal
+    resource: ../../../formal
+    title: formal/
+  - id: proofs
+    resource: ../../../proofs
+    title: proofs/
+---
+
+Each rule below applies to more than one building block. See the [building block view](05-building-block-view.md) for the blocks.
+
+## Errors
+
+- The API returns errors as RFC 9457 Problem Details (`application/problem+json`) with stable `type` URIs.[^constitution-vi]
+- One constants module in `api` defines every problem `type` URI. The OpenAPI document describes them.[^constitution-ix] [^problem-types]
+
+## Concurrency
+
+- Updates use optimistic concurrency: `ETag` on reads, `If-Match` on writes.[^constitution-vi]
+- A stale version gets `412 Precondition Failed`. A missing `If-Match` gets `428 Precondition Required`.[^constitution-vi]
+
+## Idempotency
+
+- `PUT` and `DELETE` are idempotent. `POST` create accepts an `Idempotency-Key` header.[^constitution-vi]
+
+## Logs
+
+- Logs are structured JSON on stdout and carry a request ID for each request.[^constitution-viii] [^telemetry]
+
+## Metrics
+
+- The API exposes Prometheus metrics: request rate, errors, latency, and resident memory.[^constitution-viii] [^telemetry]
+
+## Health
+
+- The API exposes `/health/live` and `/health/ready`. Readiness checks the database.[^constitution-viii]
+- The API shuts down gracefully on `SIGTERM` and drains in-flight requests.[^constitution-viii]
+- The nodes that run these endpoints: [deployment view](07-deployment-view.md).
+
+## Single source of truth
+
+- Each value, name, query, and text lives in exactly one place.[^constitution-ix]
+- Business limits are named domain constants. The OpenAPI document states the same value, and a test asserts that they match.[^constitution-ix]
+- Runtime configuration loads once at startup into one typed `Config` struct. Defaults live only there.[^constitution-ix]
+- UI text lives in a message catalog.[^constitution-ix] [^messages]
+- Documentation links to a value instead of copying it.[^constitution-ix]
+
+## Security
+
+- The project meets OWASP ASVS 5.0 Level 1, limits request body size, and sets security headers.[^constitution-standards]
+- Secrets never appear in the repository. `gitleaks` runs in `just lint` and in the pre-commit hook.[^constitution-ix]
+- Containers run non-root, with a read-only root filesystem and no capabilities.[^constitution-viii]
+
+## Accessibility
+
+- The UI meets WCAG 2.2 AA. Playwright E2E tests run `axe-core` with zero violations.[^constitution-standards]
+
+## Time
+
+- Timestamps are stored in UTC (`timestamptz`) and rendered in the locale of the user.[^constitution-standards]
+
+## IDs
+
+- The domain generates IDs through an injected generator. The default is UUIDv7.[^constitution-standards]
+- An ID that acts as an access secret uses UUIDv4 from the OS random source.[^constitution-standards]
+
+## Formal models
+
+- TLA+ models live in `formal/`. Each module has a TLC config of the same base name.[^constitution-v] [^formal]
+- There is one model for each domain. Each invariant traces to a requirement and to a property-based test.[^constitution-v]
+
+## Proofs
+
+- Domain rules carry Verus `requires` and `ensures` statements. Each statement rejects at least one planted bug.[^constitution-xi]
+- What the proofs assume and do not prove is listed in `proofs/`.[^proofs]
+
+[^constitution-v]: Constitution, Principle V
+
+[^constitution-vi]: Constitution, Principle VI
+
+[^constitution-viii]: Constitution, Principle VIII
+
+[^constitution-ix]: Constitution, Principle IX
+
+[^constitution-xi]: Constitution, Principle XI
+
+[^constitution-standards]: Constitution, Technology Stack and Engineering Standards
+
+[^problem-types]: crates/api/src/problem_types.rs
+
+[^telemetry]: crates/api/src/telemetry.rs
+
+[^messages]: ui/messages/en.json
+
+[^formal]: formal/
+
+[^proofs]: proofs/

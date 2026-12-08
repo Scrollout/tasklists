@@ -1,0 +1,69 @@
+---
+type: arc42 Section
+title: Introduction and Goals
+description: Purpose, scope, quality goals, and stakeholders of Tasklists.
+tags: ["01"]
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+sources:
+  - id: spec-001
+    resource: ../../../specs/001-tasklists-tracer/spec.md
+    title: Feature 001 specification
+  - id: spec-005
+    resource: ../../../specs/005-verus-pilot/spec.md
+    title: Feature 005 specification
+  - id: constitution-ii
+    resource: ../../../.specify/memory/constitution.md#ii-traceable-requirements
+    title: Constitution, Principle II
+  - id: constitution-iii
+    resource: ../../../.specify/memory/constitution.md#iii-test-first-non-negotiable
+    title: Constitution, Principle III
+  - id: constitution-vii
+    resource: ../../../.specify/memory/constitution.md#vii-resource-efficiency
+    title: Constitution, Principle VII
+  - id: constitution-standards
+    resource: ../../../.specify/memory/constitution.md#technology-stack--engineering-standards
+    title: Constitution, Technology Stack and Engineering Standards
+---
+
+## Purpose and scope
+
+Tasklists is a demo system for task lists.[^spec-001]
+A user creates a task list, adds a task to it, and sees the task after a page reload.[^spec-001]
+A user can mark a task as done or open.[^spec-001]
+A user can return to the lists that this browser created or opened.[^spec-001]
+Users share a list by its address. Only people with the link can open a list.[^spec-001]
+
+Out of scope: editing, reordering, deleting, user accounts, and sign-in.[^spec-001]
+
+## Quality goals
+
+| Goal                   | Meaning                                                                         | Source        | Scenarios                                          |
+| ---------------------- | ------------------------------------------------------------------------------- | ------------- | -------------------------------------------------- |
+| Traceable requirements | Each requirement and each fault on the first path has a test.[^constitution-ii] | Principle II  | [Quality requirements](10-quality-requirements.md) |
+| Test-first delivery    | Tests fail before the code that makes them pass.[^constitution-iii]             | Principle III | [Quality requirements](10-quality-requirements.md) |
+| Resource efficiency    | Measured budgets are release gates in CI.[^constitution-vii]                    | Principle VII | [Quality requirements](10-quality-requirements.md) |
+| Security               | The system meets OWASP ASVS Level 1.[^constitution-standards]                   | Standards     | [Quality requirements](10-quality-requirements.md) |
+| Accessibility          | The UI meets WCAG 2.2 AA.[^constitution-standards]                              | Standards     | [Quality requirements](10-quality-requirements.md) |
+
+The budget values are in [the budget table](../../../.specify/memory/constitution.md#vii-resource-efficiency).
+
+## Stakeholders
+
+| Role       | Expectation                                                                                                         | Source      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- | ----------- |
+| User       | Create lists, add tasks, and see them again after reload, without accounts.[^spec-001]                              | Feature 001 |
+| Maintainer | Reviews and merges changes. Relies on a machine-checked proof of the domain rules, not on sampled tests.[^spec-005] | Feature 005 |
+
+No source in the repository describes other stakeholders, such as operators or an owner organization.
+
+[^spec-001]: Feature 001 specification
+
+[^spec-005]: Feature 005 specification
+
+[^constitution-ii]: Constitution, Principle II
+
+[^constitution-iii]: Constitution, Principle III
+
+[^constitution-vii]: Constitution, Principle VII
+
+[^constitution-standards]: Constitution, Technology Stack and Engineering Standards

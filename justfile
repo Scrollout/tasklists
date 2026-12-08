@@ -61,6 +61,9 @@ image_budget_bytes := "26214400"
 # Run in a container with the repository mounted read-only; git may read it as any user.
 docker_ro := "docker run --rm -v \"$PWD\":/work:ro -w /work -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=*"
 
+# Architecture documentation bundle (spec 006, contracts/docs-check.md).
+docs_bundle := "docs/architecture"
+
 default: lint test
 
 # Generated code (never committed): UI client, limits, messages. Rust needs none.
@@ -104,6 +107,7 @@ lint:
     docker compose --env-file .env.example config -q
     cd ui && npm run lint && npm run check && npm run knip
     just repo-checks
+    just docs-check
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     just rust-line-length
@@ -121,6 +125,10 @@ lint:
 # Repository-level checks (Vitest, node environment): scripts, CI decisions, proofs, trusted list.
 repo-checks:
     cd ui && npx vitest run --config vitest.repo.config.ts --passWithNoTests
+
+# Architecture documentation (spec 006, contracts/docs-check.md): project checks of the bundle.
+docs-check:
+    cd ui && npx vitest run --config vitest.docs.config.ts
 
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:
