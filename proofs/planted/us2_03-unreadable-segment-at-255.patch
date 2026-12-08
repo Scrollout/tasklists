@@ -1,0 +1,12 @@
+# PR-10 · unreadable · 005 FR-002: a segment of exactly 255 decoded bytes is unreadable
+--- a/crates/api/src/static_files.rs
++++ b/crates/api/src/static_files.rs
+@@ -88,7 +88,7 @@
+         proof! {
+             assert(is_segment(bytes@, start as int, end as int));
+         }
+-        if decoded.len() > MAX_SEGMENT_BYTES || contains_zero(&decoded) {
++        if decoded.len() >= MAX_SEGMENT_BYTES || contains_zero(&decoded) {
+             return true;
+         }
+         if end == bytes.len() {

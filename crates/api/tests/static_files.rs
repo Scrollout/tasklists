@@ -162,6 +162,34 @@ async fn paths_the_file_system_rejects_fall_back_like_any_unknown_path() {
     assert_eq!(response.status(), 404);
 }
 
+/// Longest file name Linux accepts (`NAME_MAX`), in bytes.
+const NAME_MAX_BYTES: usize = 255;
+const LONGEST_NAME_BODY: &str = "a file with the longest name";
+
+/// US3.2, FR-009: a name of exactly `NAME_MAX_BYTES` is readable, so the file is served, not
+/// the SPA fallback. A percent-encoded byte counts as one decoded byte (edge case).
+#[tokio::test]
+async fn us3_02_a_255_byte_file_name_is_served() {
+    let (server, dir) = server().await;
+    let name = "a".repeat(NAME_MAX_BYTES);
+    fs::write(dir.path().join(&name), LONGEST_NAME_BODY).unwrap();
+    let encoded = format!("{}%61", &name[..NAME_MAX_BYTES - 1]);
+    for path in [&name, &encoded] {
+        let response = client()
+            .get(server.url(&format!("/{path}")))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 200, "{} bytes", path.len());
+        assert_eq!(
+            response.text().await.unwrap(),
+            LONGEST_NAME_BODY,
+            "{} bytes",
+            path.len()
+        );
+    }
+}
+
 #[tokio::test]
 async fn static_responses_vary_on_accept_encoding() {
     let (server, _dir) = server().await;

@@ -46,7 +46,8 @@ fi
 
 result=$(mktemp)
 trap 'rm -f "$result"' EXIT
-(cd "$ui" && npx vitest run "tests/$test_file" --reporter=json --outputFile="$result") > /dev/null 2>&1
+# UI_PLANTED_CHECK=1: a property may skip shrinking here, since only the failure counts (UP-12).
+(cd "$ui" && UI_PLANTED_CHECK=1 npx vitest run "tests/$test_file" --reporter=json --outputFile="$result") > /dev/null 2>&1
 
 # Read the Vitest JSON report: exit 1, 0, or 2 as above.
 node --input-type=module - "$result" <<'EOF'

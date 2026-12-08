@@ -31,6 +31,11 @@ thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "json", "env-filter", "std"] }
 uuid = { version = "1", default-features = false, features = ["std", "v4", "v7"] }
+# Proof code (constitution XI): pulled in only by `cargo verus focus -F verus`; absent from builds.
+vstd = { version = "=0.0.0-2026-11-29-0413", optional = true }
+
+[features]
+verus = ["dep:vstd", "domain/verus"]
 
 [dev-dependencies]
 assert_cmd = "2"
@@ -40,8 +45,12 @@ serde_yaml = "0.9"
 tempfile = "3"
 testcontainers = "0.27"
 testcontainers-modules = { version = "0.15", features = ["postgres"] }
-testkit = { path = "../testkit" }
+testkit = { path = "../testkit", features = ["containers"] }
+time = { version = "0.3", default-features = false, features = ["parsing"] }
 tokio = { version = "1", features = ["io-util", "macros", "process", "rt-multi-thread", "sync", "test-util"] }
 
 [lints]
 workspace = true
+
+[package.metadata.verus]
+verify = true

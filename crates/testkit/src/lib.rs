@@ -3,7 +3,7 @@
 //!
 //! Use only from `tests/` directories (integration tests), so types match across the
 //! dev-dependency cycle with `domain`. Not a layer: never a normal dependency.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 // A failed builder fails only the test that used it.
 #![allow(clippy::expect_used, clippy::missing_panics_doc)]
 
@@ -20,6 +20,9 @@ use domain::{
 use proptest::prelude::*;
 use time::{Duration, OffsetDateTime};
 use uuid::Builder;
+
+#[cfg(feature = "containers")]
+pub mod containers;
 
 // ---------------------------------------------------------------------------------------------
 // Time

@@ -96,9 +96,18 @@ Vertical feature slices keep each use case readable in one place.
 
 ### V. Formally Verified Domain
 
-- The TLA+ model of the domain lives in `formal/` at the repository root, each module with a
-  TLC config of the same base name. A feature that changes domain state, state transitions, or
-  concurrency rules MUST update it during planning, and its plan names what changed
+- TLA+ models live in `formal/` at the repository root, each module with a TLC config of the
+  same base name. A feature that changes domain state, state transitions, or concurrency rules
+  MUST update the affected models during planning, and its plan names what changed
+- There MUST be one model per domain, not per requirement (e.g. the test-container cleanup
+  domain → `TestContainerCleanup`), and one integration model per workflow that crosses domains
+- Each model MUST map each requirement it encodes to the operators that encode it
+  (e.g. a header table: spec id → operator)
+- After a behavioral spec change (e.g. a clarification), the affected models MUST be updated
+  and TLC re-run before the next phase starts; an editorial-only change (wording, no behavior)
+  needs no re-run
+- TLC MUST pass on the affected models before planning starts, and again on the plan's model
+  changes before implementation starts
 - Each model MUST state its safety invariants explicitly
   (e.g. task belongs to exactly one list; task positions in a list are unique and contiguous;
   a stale version never overwrites a newer one)
@@ -248,9 +257,10 @@ startup means fast, predictable starts, smaller images, and no toolchain in prod
 
 ### XI. Proved Domain Code
 
-- If a requirement's rule lives in domain code or in a pure decision function in `features`
-  (no I/O, not `async`): the function MUST carry a Verus `requires`/`ensures` statement of
-  that rule, with a comment naming the requirement (e.g. `// FR-023`)
+- If a requirement's rule lives in domain code, in a pure decision function in `features`
+  (no I/O, not `async`), or in a pure function in `api` (no I/O, not `async`) that the
+  feature's plan names for proof: the function MUST carry a Verus `requires`/`ensures`
+  statement of that rule, with a comment naming the requirement (e.g. `// FR-023`)
 - Each statement MUST be shown to reject at least one planted bug (e.g. `<` changed to `<=`)
   before its task is done
 - If a rule depends on something Verus cannot prove (e.g. PostgreSQL behavior, I/O,
@@ -293,9 +303,13 @@ stated rule fails the build instead of reaching users.
 **Standards**:
 
 - Rust: `rustfmt`; Clippy with `-D warnings` and `clippy::pedantic`; `#![forbid(unsafe_code)]`
-  in every crate; `cargo-deny` for licenses and advisories. Only the Verus check (gate 10)
-  MAY cap lints to warnings, because Verus-generated code contains `unsafe`; no build that
-  ships MAY cap lints
+  in every crate except `testkit`; `cargo-deny` for licenses and advisories. Only the Verus
+  check (gate 10) MAY cap lints to warnings, because Verus-generated code contains `unsafe`; no
+  build that ships MAY cap lints
+- `testkit` (test support only, never in a build that ships) MUST use `#![deny(unsafe_code)]`.
+  Only its `containers` feature MAY hold `unsafe`, in one function that registers an exit
+  handler with `libc::atexit`, because std has no safe API for it; that function MUST carry
+  `#[allow(unsafe_code)]` and a `// SAFETY:` comment
 - TypeScript: `strict: true`; ESLint + Prettier; `svelte-check` with zero errors
 - SQL: parameterized queries only; no string-built SQL; `sqlfluff` (PostgreSQL dialect) on
   `repository/migrations/`, `repository/queries/`, and `repository/seeds/` with zero violations
@@ -337,7 +351,7 @@ stated rule fails the build instead of reaching users.
   - Every FR, edge case, and P1 fault traces to a test
   - Layer and crate dependencies follow Principle IV
   - TLA+ model in `formal/` updated and named in the plan, or "No formal model change" with a reason
-  - Each domain rule is proved (Principle XI), or on the trusted list with its covering test
+  - Each rule under Principle XI is proved, or on the trusted list with its covering test
   - OpenAPI contract present and covers every new endpoint and error
   - Resource budgets unchanged, or a constitution amendment proposed
   - New SQL, limits, config, UI text, and error identifiers follow Principle IX
@@ -375,4 +389,4 @@ stated rule fails the build instead of reaching users.
 - Deviations within a single feature MUST be justified in the plan's Complexity Tracking table.
 - Runtime guidance for agents lives in `AGENTS.md`.
 
-**Version**: 3.8.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-06
+**Version**: 3.11.0 | **Ratified**: 2026-12-04 | **Last Amended**: 2026-12-07

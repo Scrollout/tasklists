@@ -5,6 +5,7 @@ import {
   existsSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -169,5 +170,138 @@ describe('Planted-bug runner (spec US1 #7, FR-017, FR-019)', () => {
       new RegExp(`planted ${restorePatch}: rejected \\(postcondition not satisfied\\)`),
     );
     expect(result.status).toBe(0);
+  });
+});
+
+// A patch that adds a file with two top-level functions; the header names the first one.
+const topLevelHeader = '# PR-9 · escape_value · 005 FR-001: probe bug';
+const topLevel = `${topLevelHeader}
+diff --git a/planted-probe.rs b/planted-probe.rs
+new file mode 100644
+--- /dev/null
++++ b/planted-probe.rs
+@@ -0,0 +1,11 @@
++/// The probe function.
++#[cfg_attr(verus_only, verus_verify)]
++fn escape_value(first: u8) -> u8 {
++    first
++}
++
++/// The next function.
++#[cfg_attr(verus_only, verus_verify)]
++fn hex_digit(byte: u8) -> u8 {
++    byte
++}
+`;
+/** Line of `first` in the body of `escape_value` in `planted-probe.rs`. */
+const INSIDE_ESCAPE_VALUE = 4;
+/** Line of `byte` in the body of `hex_digit`, the next function. */
+const INSIDE_HEX_DIGIT = 10;
+
+/** A Verus stand-in that reports one error at `planted-probe.rs:<line>`. */
+function verusStub(dir: string, line: number): string {
+  const stub = join(dir, 'verus-stub.sh');
+  writeFileSync(
+    stub,
+    [
+      '#!/usr/bin/env bash',
+      "echo 'error: postcondition not satisfied'",
+      `echo '   --> planted-probe.rs:${String(line)}:5'`,
+      "echo 'verification results:: 1 verified, 1 errors'",
+      '',
+    ].join('\n'),
+  );
+  chmodSync(stub, EXECUTABLE);
+  return stub;
+}
+
+describe('Planted-bug runner, top-level functions and packages (005 US3 #5)', () => {
+  const name = 'us1_03-probe-top-level.patch';
+
+  it('us3_05_error_in_a_top_level_function_rejects_its_planted_bug', () => {
+    const dir = plantedDir(name, topLevel);
+    const result = runGrouped(dir, verusStub(dir, INSIDE_ESCAPE_VALUE));
+    expect(result.stdout).toMatch(
+      new RegExp(`planted ${name}: rejected \\(postcondition not satisfied\\)`),
+    );
+    expect(result.status).toBe(0);
+  });
+
+  it('us3_05_error_outside_a_top_level_function_does_not_reject_it', () => {
+    const dir = plantedDir(name, topLevel);
+    const result = runGrouped(dir, verusStub(dir, INSIDE_HEX_DIGIT));
+    expect(result.stdout).toMatch(
+      new RegExp(`planted ${name}: ACCEPTED — the check of PR-9 \\(escape_value\\)`),
+    );
+    expect(result.status).not.toBe(0);
+  });
+
+  it('us3_05_missing_verus_packages_fails_with_its_name', () => {
+    const dir = plantedDir(name, topLevel);
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      PLANTED_DIR: dir,
+      VERUS_TARGET_DIR: 'target/verus',
+      VERUS_BIN_DIR: dir,
+      VERUS_RUST_TOOLCHAIN: 'none',
+    };
+    delete env.VERUS_PACKAGES;
+    delete env.VERUS_CMD;
+    delete env.PROOF_CMD;
+    const worktreesBefore = runnerWorktrees();
+    const result = spawnSync('bash', [script], { cwd: repo, env, encoding: 'utf8' });
+    expect(runnerWorktrees()).toEqual(worktreesBefore);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr + result.stdout).toContain(
+      'VERUS_PACKAGES is not set (the justfile passes verus_packages)',
+    );
+  });
+});
+
+/** A patch that adds `crates/<crate>/src/probe.rs` with one function `<crate>` (dashes as `_`). */
+const cratePatch = (
+  crate: string,
+) => `# PR-9 · ${crate.replaceAll('-', '_')} · 005 FR-001: probe bug in ${crate}
+diff --git a/crates/${crate}/src/probe.rs b/crates/${crate}/src/probe.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/${crate}/src/probe.rs
+@@ -0,0 +1,3 @@
++fn ${crate.replaceAll('-', '_')}() -> u8 {
++    0
++}
+`;
+
+describe('Planted-bug runner, one crate per Verus call (005 US3 #5)', () => {
+  it('us3_05_patches_of_two_crates_never_share_a_verus_call', () => {
+    // A Verus error in `domain` stops Cargo before it checks `api`, which depends on it: an `api`
+    // patch grouped with a `domain` patch reads as ACCEPTED (005 T022). Groups keep one crate.
+    const dir = mkdtempSync(join(tmpdir(), 'planted-'));
+    dirs.push(dir);
+    const crates = ['planted-probe-a', 'planted-probe-b'];
+    for (const crate of crates) {
+      writeFileSync(join(dir, `us1_00-${crate}.patch`), cratePatch(crate));
+    }
+    const calls = join(dir, 'calls.log');
+    const stub = join(dir, 'verus-stub.sh');
+    writeFileSync(
+      stub,
+      [
+        '#!/usr/bin/env bash',
+        `echo call >> '${calls}'`,
+        'for file in crates/*/src/probe.rs; do',
+        "  echo 'error: postcondition not satisfied'",
+        '  echo "   --> $file:2:5"',
+        'done',
+        "echo 'verification results:: 0 verified, 1 errors'",
+        '',
+      ].join('\n'),
+    );
+    chmodSync(stub, EXECUTABLE);
+    const result = runGrouped(dir, stub);
+    expect(result.stdout).toMatch(/planted us1_00-planted-probe-a\.patch: rejected/);
+    expect(result.stdout).toMatch(/planted us1_00-planted-probe-b\.patch: rejected/);
+    expect(result.status).toBe(0);
+    expect(readFileSync(calls, 'utf8').trim().split('\n')).toHaveLength(crates.length);
   });
 });

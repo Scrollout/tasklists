@@ -10,25 +10,26 @@ use std::time::Duration;
 use domain::ports::{ResponseEncoder, StoredResponse, WriteRequest};
 use domain::{IdempotencyKey, Task, TaskList, Timestamp};
 use repository::{Database, DbSettings};
-use testcontainers::core::{ContainerPort, IntoContainerPort};
-use testcontainers::runners::AsyncRunner;
-use testcontainers::{ContainerAsync, ImageExt};
+use testcontainers::ContainerAsync;
+use testcontainers::core::ContainerPort;
 use testcontainers_modules::postgres::Postgres;
+use testkit::containers::{POSTGRES_PORT, start_postgres};
 use testkit::{FixedClock, SequentialIds, a_fingerprint};
 use tokio::io::AsyncBufReadExt;
 use tokio::runtime::Runtime;
 
-/// PostgreSQL image under test (constitution stack: PostgreSQL 18).
-const POSTGRES_TAG: &str = "18-alpine";
-/// Label on every test container, so `just test-repo` can remove leftovers.
-pub const CONTAINER_LABEL: (&str, &str) = ("tasklists.test", "repository");
-const POSTGRES_PORT: u16 = 5432;
+/// Package label on every test container (`tasklists.test=repository`).
+const PACKAGE: &str = "repository";
 /// Connections per test pool: enough for the widest concurrent batch.
 const POOL_MAX: u32 = 32;
 /// Pool wait before `StorageUnavailable`; mirrors the `DB_ACQUIRE_TIMEOUT_MS` default.
 pub const ACQUIRE_TIMEOUT: Duration = Duration::from_millis(2000);
 /// Mirrors the `DB_STATEMENT_TIMEOUT_MS` default.
 const STATEMENT_TIMEOUT: Duration = Duration::from_millis(2000);
+/// Connection and statement wait of the shared pool (FR-007, research R7): under parallel load
+/// (e.g. cargo-mutants runs two nextest runs at once) a connection can take longer than
+/// `ACQUIRE_TIMEOUT`; the test then waits instead of failing.
+pub const TEST_DB_WAIT: Duration = Duration::from_secs(30);
 /// Longest wait for a restarted database to accept connections.
 const RESTART_TIMEOUT: Duration = Duration::from_secs(60);
 /// PostgreSQL's log line once it accepts connections.
@@ -64,18 +65,24 @@ fn url(port: u16) -> String {
 }
 
 async fn start_container(host_port: Option<u16>) -> ContainerAsync<Postgres> {
-    let request = Postgres::default()
-        .with_tag(POSTGRES_TAG)
-        .with_label(CONTAINER_LABEL.0, CONTAINER_LABEL.1);
-    let request = match host_port {
-        Some(port) => request.with_mapped_port(port, POSTGRES_PORT.tcp()),
-        None => request,
-    };
-    request.start().await.unwrap()
+    start_postgres(PACKAGE, host_port).await
 }
 
-async fn migrated(url: String) -> Database {
-    let db = Database::connect(&settings(url, ACQUIRE_TIMEOUT)).unwrap();
+/// Settings of the shared pool: waits up to `TEST_DB_WAIT` for a connection and a statement.
+fn shared_settings(url: String) -> DbSettings {
+    DbSettings {
+        statement_timeout: TEST_DB_WAIT,
+        ..settings(url, TEST_DB_WAIT)
+    }
+}
+
+/// Settings of an isolated pool: the product defaults, which the storage-failure tests wait on.
+pub fn isolated_settings(url: String) -> DbSettings {
+    settings(url, ACQUIRE_TIMEOUT)
+}
+
+async fn migrated(settings: DbSettings) -> Database {
+    let db = Database::connect(&settings).unwrap();
     db.migrate().await.unwrap();
     db
 }
@@ -91,7 +98,7 @@ async fn shared() -> &'static (ContainerAsync<Postgres>, Database, String) {
                 .get_host_port_ipv4(ContainerPort::Tcp(POSTGRES_PORT))
                 .await
                 .unwrap();
-            let db = migrated(url(port)).await;
+            let db = migrated(shared_settings(url(port))).await;
             (container, db, url(port))
         })
         .await
@@ -120,7 +127,7 @@ impl IsolatedDb {
     pub async fn start() -> Self {
         let port = free_port();
         let container = start_container(Some(port)).await;
-        let db = migrated(url(port)).await;
+        let db = migrated(isolated_settings(url(port))).await;
         Self {
             container,
             port,

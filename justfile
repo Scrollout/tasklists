@@ -33,6 +33,8 @@ verus_zip_sha256 := "1cb9ec46bb68674a46697f1abb50b2471eda7bd91604cc5fca616821678
 verus_rust_toolchain := "1.100.0"
 # The one Verus build directory (every Verus recipe and script uses this name).
 verus_target_dir := "target/verus"
+# The crates Verus checks (gate 10); verify-proofs and the planted-bug runner read this one list.
+verus_packages := "domain api"
 verus_cache_dir := env("VERUS_CACHE_DIR", ".cache/verus/" + verus_version)
 
 # Image under test. CI gates 7-9 set API_IMAGE to the registry reference pinned by digest (the image
@@ -205,7 +207,6 @@ sqlx-prepare:
 test:
     #!/usr/bin/env bash
     set -euo pipefail
-    trap 'docker ps -aq --filter label=tasklists.test=api | xargs -r docker rm -f >/dev/null' EXIT
     cargo llvm-cov clean --workspace
     cargo llvm-cov nextest --no-report -p domain -p features
     echo "line coverage: domain (minimum {{coverage_core_min}}%)"
@@ -231,25 +232,84 @@ test:
 test-ui-planted:
     PLANTED_DIR=ui/tests/planted PROOF_CMD=scripts/ui-planted-check.sh scripts/check-planted-bugs.sh
 
-# CI gate 5: repository integration tests against PostgreSQL 18 (one container per binary).
+# CI gate 5: repository integration tests against PostgreSQL 18, and the testkit container-cleanup
+# tests (spec 004). Test processes remove their own containers; no trap here (FR-006).
 test-repo:
     #!/usr/bin/env bash
     set -euo pipefail
-    trap 'docker ps -aq --filter label=tasklists.test=repository | xargs -r docker rm -f >/dev/null' EXIT
     cargo test -p repository
+    cargo test -p testkit --features containers
+
+# Spec 004 quickstart Q3 (SC-002, SC-004): cargo-mutants over api and repository, one shard (`k/n`,
+# 0-based, round-robin) per call. Too long for one machine (about 3 h): .github/workflows/mutants.yml
+# runs the shards in parallel. Copies and their builds go to target/mutants-tmp, not to /tmp (13 GB,
+# research R14). A mutant that makes a test hang (research R16): the nextest profile `mutants` ends
+# the test after 120 s, so the mutant counts as caught. .cargo/mutants.toml skips the Verus-proved
+# functions. Exit 2 (missed) and 3 (timeout) still write outcomes;
+# `just mutants-api-repo-check` decides. No test container may remain after the run.
+mutants-api-repo shard="0/1":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shard="{{shard}}"
+    [[ "$shard" =~ ^[0-9]+/[0-9]+$ ]] || { echo "shard must be k/n, e.g. 0/8" >&2; exit 2; }
+    out="target/mutants-api-repo/${shard%/*}"
+    rm -rf "$out"
+    mkdir -p "$out" target/mutants-tmp
+    TMPDIR="$PWD/target/mutants-tmp" NEXTEST_PROFILE=mutants \
+        cargo mutants -p api -p repository --test-tool nextest \
+        --jobs 1 --shard "$shard" --sharding round-robin --output "$out" --gitignore true \
+        || { rc=$?; [[ $rc -eq 2 || $rc -eq 3 ]]; }
+    left=$(docker ps -aq --filter label=tasklists.test | wc -l)
+    echo "test containers left after the run: $left"
+    [[ "$left" -eq 0 ]]
+
+# Joins the shards in target/mutants-api-repo/ (scripts/check-mutants-api-repo.sh).
+mutants-api-repo-check shards="1":
+    scripts/check-mutants-api-repo.sh target/mutants-api-repo {{shards}}
 
 # CI gate 4: TLC on every formal/*.tla that has a .cfg of the same name (zero violations, deadlock checking on).
+# TLC runs on a copy in target/tlc/models/ (formal/ is not mounted). Output per model:
+# target/tlc/<name>.log. On a violation the run stops and -generateSpecTE writes
+# target/tlc/models/SpecTE.tla and SpecTE.cfg: the error trace as a spec that TLC re-runs.
+# The folder is world-writable because the container runs as uid 65532.
+# A .cfg whose first line reads "\* expect: no error, N distinct states" must give exactly N
+# (a regression check, as tlaplus/Examples records state counts). Then every
+# formal/<Model>_<variant>.cfg must make TLC report the property its expect line names.
 tlc: tla-tools
     #!/usr/bin/env bash
     set -euo pipefail
     shopt -s nullglob
     models=(formal/*.tla)
     [[ ${#models[@]} -gt 0 ]] || { echo "no model in formal/" >&2; exit 1; }
+    rm -rf target/tlc
+    mkdir -p target/tlc/models
+    chmod 777 target/tlc/models
+    cp formal/*.tla formal/*.cfg target/tlc/models/
     for tla in "${models[@]}"; do
         name=$(basename "$tla" .tla)
         [[ -f "formal/$name.cfg" ]] || { echo "formal/$name.cfg is missing" >&2; exit 1; }
         echo "TLC: $name"
-        docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -config "/formal/$name.cfg" "/formal/$name.tla"
+        docker compose --profile tlc run --rm tlc -workers auto -metadir /tmp/states -generateSpecTE \
+            -config "/out/models/$name.cfg" "/out/models/$name.tla" 2>&1 | tee "target/tlc/$name.log"
+        expected=$(sed -nE 's/^\\\* expect: no error, ([0-9]+) distinct states$/\1/p' "formal/$name.cfg")
+        if [[ -n $expected ]] && ! grep -qE "^[0-9]+ states generated, $expected distinct states found, 0 states left on queue\.$" "target/tlc/$name.log"; then
+            echo "TLC: $name: expected $expected distinct states (formal/$name.cfg); see target/tlc/$name.log" >&2
+            exit 1
+        fi
+    done
+    # Models that must fail, as tlaplus/Examples records expected failures: formal/<Model>_<variant>.cfg
+    # with a first line "\* expect: <Property> violated". One worker, so the first violation is stable.
+    for cfg in formal/*_*.cfg; do
+        name=$(basename "$cfg" .cfg)
+        model=${name%%_*}
+        property=$(sed -nE 's/^\\\* expect: ([A-Za-z0-9_]+) violated$/\1/p' "$cfg")
+        [[ -f "formal/$model.tla" && -n $property ]] || { echo "$cfg: needs formal/$model.tla and an expect line" >&2; exit 1; }
+        echo "TLC (must fail): $name"
+        docker compose --profile tlc run --rm tlc -workers 1 -metadir /tmp/states \
+            -config "/out/models/$name.cfg" "/out/models/$model.tla" > "target/tlc/$name.log" 2>&1 || true
+        grep -qE "^Error: (Invariant|Action property) $property is violated\.$" "target/tlc/$name.log" \
+            || { echo "TLC: $name did not violate $property; see target/tlc/$name.log" >&2; exit 1; }
+        echo "  $property violated, as expected"
     done
 
 [private]
@@ -309,7 +369,6 @@ sonar:
     # Rust (community-rust plugin): Clippy with the repo lint config, reported, not denied, so
     # every finding reaches SonarQube; line coverage from all crate tests except testkit.
     cargo clippy --workspace --all-targets --message-format=json > target/sonar/clippy.json
-    trap 'docker ps -aq --filter label=tasklists.test | xargs -r docker rm -f >/dev/null' EXIT
     cargo llvm-cov --workspace --exclude testkit --lcov --output-path target/sonar/rust.lcov
     # Rootless Docker maps container root to the current user, so the scanner can write its
     # work and cache folders under target/sonar.
@@ -380,21 +439,23 @@ perf: env-file
 verus-tools:
     scripts/verus-tools.sh {{verus_version}} {{verus_zip_sha256}} {{verus_rust_toolchain}}
 
-# Proof check (constitution XI): Verus proves the rules annotated in crates/domain. Only this recipe
-# caps lints (Verus's own expansion contains `unsafe`, which the workspace forbids; research R2).
+# Proof check (constitution XI): Verus proves the rules annotated in the crates of verus_packages.
+# Only this recipe caps lints (Verus's own expansion contains `unsafe`, which the workspace forbids; research R2).
 verify-proofs: verus-tools
     #!/usr/bin/env bash
     set -euo pipefail
     export PATH="$PWD/{{verus_cache_dir}}/verus-x86-linux:$PATH" RUSTUP_TOOLCHAIN={{verus_rust_toolchain}}
     export RUSTFLAGS=--cap-lints=warn CARGO_TARGET_DIR={{verus_target_dir}}
-    cargo verus focus -F verus -p domain
+    packages=()
+    for package in {{verus_packages}}; do packages+=(-p "$package"); done
+    cargo verus focus -F verus "${packages[@]}"
 
 # Every planted bug in proofs/planted/ must be rejected by the proof check (FR-008, FR-017, FR-019).
 verify-planted: verus-tools
     #!/usr/bin/env bash
     set -euo pipefail
     export VERUS_BIN_DIR="$PWD/{{verus_cache_dir}}/verus-x86-linux" VERUS_RUST_TOOLCHAIN={{verus_rust_toolchain}}
-    export VERUS_TARGET_DIR={{verus_target_dir}}
+    export VERUS_TARGET_DIR={{verus_target_dir}} VERUS_PACKAGES="{{verus_packages}}"
     scripts/check-planted-bugs.sh
 
 # CI gate 10: code proofs and planted bugs (constitution XI). The same command runs locally and in CI.

@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 const repo = new URL('../../../', import.meta.url).pathname;
 const listPath = join(repo, 'proofs/trusted-list.md');
-const modelPath = join(repo, 'specs/002-proved-domain/data-model.md');
+/** Rule catalogs (PR-<n>) of the features whose proofs the list covers. */
+const modelPaths = [
+  join(repo, 'specs/002-proved-domain/data-model.md'),
+  join(repo, 'specs/005-verus-pilot/data-model.md'),
+];
 const reasons = [
   'database behavior',
   'i/o and sql',
@@ -14,7 +18,9 @@ const reasons = [
   'trusted code',
   'tool trust',
 ];
-const requiredFrs = ['FR-010', 'FR-018', 'FR-023'];
+const requiredFrs = ['001 FR-010', '001 FR-018', '001 FR-023', '005 FR-001', '005 FR-002'];
+const requirementHeader = 'Requirement';
+const requirementColumn = 2;
 const entryColumns = 5;
 const completenessColumns = 3;
 const headerRows = 2;
@@ -31,9 +37,23 @@ function tableRows(text: string, firstHeader: string): Row[] {
     new RegExp(`^\\| ${escapeRegExp(firstHeader)}\\s*\\|`).test(line),
   );
   if (start < 0) return [];
-  const rows: Row[] = [];
   // Skip the header and the separator row.
-  for (const line of lines.slice(start + headerRows)) {
+  return tableAt(lines, start, headerRows);
+}
+
+/** The header cells of the first table whose header row starts with `firstHeader`. */
+function tableHeader(text: string, firstHeader: string): Row {
+  const lines = text.split('\n');
+  const start = lines.findIndex((line) =>
+    new RegExp(`^\\| ${escapeRegExp(firstHeader)}\\s*\\|`).test(line),
+  );
+  return start < 0 ? [] : (tableAt(lines, start, 0)[0] ?? []);
+}
+
+/** The cells of each table row from line `start + skip` to the first line that is not a row. */
+function tableAt(lines: string[], start: number, skip: number): Row[] {
+  const rows: Row[] = [];
+  for (const line of lines.slice(start + skip)) {
     if (!line.startsWith('|')) break;
     rows.push(
       line
@@ -87,11 +107,15 @@ function escapeRegExp(text: string): string {
 
 const list = read(listPath);
 const entries = tableRows(list, 'ID').filter((row) => row[0].startsWith('TL-'));
-const completeness = tableRows(list, '001 FR');
+const completeness = tableRows(list, requirementHeader);
 
 describe('trusted list', () => {
   it('us3_01_each_entry_states_assumption_reason_and_tests', () => {
     expect(entries.length, 'proofs/trusted-list.md has no entries').toBeGreaterThan(0);
+    // Entries trace to more than one spec, so each value names its feature (e.g. `005 FR-002`).
+    expect(tableHeader(list, 'ID')[requirementColumn], 'entries table column 3').toBe(
+      requirementHeader,
+    );
     for (const row of entries) {
       expect(row, `${row[0]} column count`).toHaveLength(entryColumns);
       expect(row[0], 'ID form').toMatch(/^TL-\d+$/);
@@ -125,9 +149,11 @@ describe('trusted list', () => {
 
   it('us3_03_every_rule_part_is_proved_or_listed', () => {
     const rules = new Set(
-      tableRows(read(modelPath), 'ID')
-        .map((row) => row[0])
-        .filter((id) => id.startsWith('PR-')),
+      modelPaths.flatMap((path) =>
+        tableRows(read(path), 'ID')
+          .map((row) => row[0])
+          .filter((id) => id.startsWith('PR-')),
+      ),
     );
     const listed = new Set(entries.map((row) => row[0]));
     const failures: string[] = [];

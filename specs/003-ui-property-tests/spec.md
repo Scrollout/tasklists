@@ -21,6 +21,28 @@ per constitution v3.8.0 Principle III"
   one picks the message? → A: The HTTP status; the body's status is ignored, since RFC 9457
   §3.1.3 makes it advisory and requires it to equal the HTTP status (FR-004)
 
+### Session 2026-12-07
+
+- Q: When responses about the same task reach the list page out of order, should the page show
+  the task from the response that arrived last, or the newest version of that task? → A: The
+  newest version; a response carrying an older version than the one shown is ignored (FR-007,
+  US3.3, US4.4, Edge Cases)
+- Q: If a status change was stored but its response was lost, and the user clicks "try again",
+  should the retry return the stored task as a success, or may it show "changed by another
+  user"? → A: A success with the stored task; a retried status change is the same submission,
+  extending 001 FR-015's rule to status changes as the API already does (US4.5, Edge Cases)
+- Q: Which tasks must the list page show: every task in storage, or every task System has
+  returned to this page? → A: Every task System returned to the page, from the latest load and
+  later responses, each once, in stored order; tasks another user adds or changes appear after
+  the page's next request (FR-007, US3.3)
+- Q: How many status changes can be in flight at once on the list page? → A: At most one per
+  task; changes to different tasks, and task additions (one per form), may be in flight at the
+  same time and arrive in any order (US3.3, US4.3)
+- Q: When stored "Your lists" data has invalid entries, repeated lists, and more than 50 entries,
+  in what order is it cleaned up, and which copy of a repeated list is kept? → A: In stored order
+  (most recent first): drop invalid entries, keep the first entry of each list, stop at 50 kept
+  entries (US2.2, FR-006, Edge Cases)
+
 In this spec, **System** means the Tasklists application together with its tests and CI checks.
 **001 FR-xxx** names a requirement of feature `001-tasklists-tracer`.
 A **generated-input test** states a rule for every input of a kind and tries many generated
@@ -107,8 +129,8 @@ the test fails and names the shortest stored value that shows it.
    System raises no error and either shows at most 50 lists, each once, each with a valid
    address and a non-empty title, or hides "Your lists" (001 FR-026, FR-029)
 2. **Given** stored entries that mix valid and invalid ones, **When** the home page opens,
-   **Then** System shows the first 50 valid entries, each once, most recent first, and drops
-   the invalid ones
+   **Then** System reads them in stored order (most recent first), drops invalid entries, keeps
+   only the first entry of each list, and stops at 50 kept entries
 3. **Given** any remembered lists and any list, **When** the user creates or opens that list,
    **Then** it comes first, appears once, at most 50 lists remain, and the others keep their
    order (001 FR-025, FR-026)
@@ -122,7 +144,7 @@ the test fails and names the shortest stored value that shows it.
 
 The maintainer relies on tests that deliver responses in every generated order: the list page
 shows the list the user asked for last, and each task appears once, in stored order, with the
-last status System returned to the page.
+status of the newest version System returned to the page.
 
 **Why this priority**: The list page drops stale loads, and tasks change while other saves are
 in flight. Today's tests deliver responses in one order only, so a fault that needs a late
@@ -139,11 +161,13 @@ check → the test fails and names the shortest order of responses that shows th
 2. **Given** several loads of list pages whose responses succeed, find no list, or fail, **When**
    they arrive in any order, **Then** the page shows the outcome of the load requested last
    (001 FR-009, FR-012, FR-014)
-3. **Given** a list page with tasks, **When** status changes and task additions are sent and
-   their responses arrive in any order, **Then** every stored task shows exactly once, in stored
-   order, with the last status System returned to the page; a change by another user shows only
-   after the page's next request for that task (001 FR-005, FR-010, FR-016, FR-017, FR-018,
-   FR-020)
+3. **Given** a list page with tasks, **When** status changes (one per task at a time, US4.3) and
+   task additions are sent and their responses arrive in any order, **Then** every task System
+   returned to the page, in the latest load or a later response, shows exactly once, in stored
+   order, with the status of the newest version System returned; a response carrying an older
+   version than the one shown is ignored; a task another user adds or changes shows only after
+   the page's next request
+   (001 FR-005, FR-010, FR-016, FR-017, FR-018, FR-020)
 
 ---
 
@@ -168,13 +192,16 @@ new submission after a failure → the test fails and names the shortest sequenc
    (001 FR-015)
 2. **Given** a save in flight, **When** the user types new text and the save succeeds, **Then**
    the new text stays in the field (001 FR-005)
-3. **Given** any sequence, **When** the user submits a form, **Then** at most one save of that
-   form is in flight at a time
+3. **Given** any sequence, **When** the user submits a form or changes a task's status, **Then**
+   at most one save of that form, and at most one status change of that task, is in flight at a
+   time; changes to different tasks and saves of different forms may overlap
 4. **Given** any sequence of status clicks, retries, and responses, **When** each step ends,
-   **Then** the task shows its last stored status, never a status System has not confirmed
-   (001 FR-017, FR-019, FR-020)
+   **Then** the task shows the status of the newest version System returned for it, never a
+   status System has not confirmed (001 FR-017, FR-019, FR-020)
 5. **Given** a failed status change, **When** the user tries again, **Then** System sends the
-   same change as the same submission (001 FR-019)
+   same change as the same submission; if the first attempt was stored and only its response was
+   lost, the retry returns the stored task as a success, never "changed by another user"
+   (001 FR-015, FR-019)
 6. **Given** a "task not found" response, **When** the status change fails, **Then** no retry is
    offered and the message says to reload
 7. **Given** a "changed by another user" response with the task's current state, **When** the
@@ -185,6 +212,8 @@ new submission after a failure → the test fails and names the shortest sequenc
 
 ### Edge Cases
 
+- A response about a task arrives after a newer one (e.g. a list reload races a status change)
+  → the page keeps the newer version; versions only rise (002 Key Entities) (FR-007)
 - A proxy returns an HTML error page or an empty body → no problem type is found; the message
   follows the HTTP status (FR-001)
 - The body's status disagrees with the HTTP status (e.g. `200` inside a `502`) → System follows
@@ -196,6 +225,8 @@ new submission after a failure → the test fails and names the shortest sequenc
 - A "too many requests" response carries a wait of `0`, a negative, or a fraction → 1 second is
   shown (FR-003)
 - Stored remembered lists hold more than 50 valid entries → the first 50 are kept (FR-006)
+- Stored remembered lists repeat a list → only its first (most recent) entry is kept, and the
+  repeat does not count toward the 50 (FR-006)
 - A run draws a new seed each time → forbidden; every run uses a fixed seed (FR-009)
 - A generated-input test finds a real defect → the defect is fixed and the shortest failing
   input stays as an example test (FR-011)
@@ -203,6 +234,8 @@ new submission after a failure → the test fails and names the shortest sequenc
   planted bug passes, and gates 2–3 fail (FR-014)
 - A code change moves the lines a planted bug edits → the bug no longer applies, and gates 2–3
   fail and name it until the bug is updated (FR-014)
+- A status change is stored but its response is lost, and the user tries again → the retry is
+  the same submission and returns the stored task, not "changed by another user" (US4.5)
 - A generated-input test reaches the network or real browser storage → forbidden; responses and
   storage are simulated (FR-012)
 
@@ -232,9 +265,11 @@ new submission after a failure → the test fails and names the shortest sequenc
   lists, each once, each valid, most recent first, and that a refused storage never stops
   creating lists, adding tasks, or changing task status (001 FR-025, FR-026, FR-029)
 - **FR-007** (Ubiquitous): System SHALL test, with responses delivered in every generated order,
-  that the list page shows the outcome of the load requested last, and that every stored task
-  shows exactly once, in stored order, with the last status System returned to the page
-  (001 FR-005, FR-009, FR-010, FR-012, FR-014, FR-016, FR-017, FR-018, FR-020)
+  that the list page shows the outcome of the load requested last, and that every task System
+  returned to the page, in the latest load or a later response, shows exactly once, in stored
+  order, with the status of the newest version System returned, ignoring a response that carries
+  an older version than the one shown (001 FR-005, FR-009, FR-010, FR-012, FR-014, FR-016,
+  FR-017, FR-018, FR-020)
 - **FR-008** (Ubiquitous): System SHALL test each UI form that saves, and each task's status
   control, against a model of its rules over generated sequences of user actions and responses,
   checking the model after every step (001 FR-005, FR-015, FR-017 to FR-020)

@@ -1,0 +1,393 @@
+{
+  "run_id": "c9c4e9b8",
+  "workflow_id": "speckit",
+  "installed_workflow_id": "speckit",
+  "installed_registry_root": null,
+  "status": "completed",
+  "current_step_index": 5,
+  "current_step_id": "implement",
+  "step_results": {
+    "specify": {
+      "type": "command",
+      "integration": "claude",
+      "model": null,
+      "options": {},
+      "input": {
+        "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+      },
+      "output": {
+        "command": "speckit.specify",
+        "integration": "claude",
+        "model": null,
+        "reasoning_effort": null,
+        "context_size": null,
+        "options": {},
+        "input": {
+          "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+        },
+        "integration_args": [],
+        "integration_options": {},
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "dispatched": true
+      },
+      "status": "completed",
+      "error": null,
+      "integration_args": [],
+      "integration_options": {}
+    },
+    "review-spec": {
+      "type": "gate",
+      "integration": null,
+      "model": null,
+      "options": [
+        "approve",
+        "reject"
+      ],
+      "input": {},
+      "output": {
+        "message": "Review the generated spec before planning.",
+        "options": [
+          "approve",
+          "reject"
+        ],
+        "on_reject": "abort",
+        "show_file": null,
+        "choice": "approve"
+      },
+      "status": "completed",
+      "error": null
+    },
+    "plan": {
+      "type": "command",
+      "integration": "claude",
+      "model": null,
+      "options": {},
+      "input": {
+        "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+      },
+      "output": {
+        "command": "speckit.plan",
+        "integration": "claude",
+        "model": null,
+        "reasoning_effort": null,
+        "context_size": null,
+        "options": {},
+        "input": {
+          "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+        },
+        "integration_args": [],
+        "integration_options": {},
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "dispatched": true
+      },
+      "status": "completed",
+      "error": null,
+      "integration_args": [],
+      "integration_options": {}
+    },
+    "review-plan": {
+      "type": "gate",
+      "integration": null,
+      "model": null,
+      "options": [
+        "approve",
+        "reject"
+      ],
+      "input": {},
+      "output": {
+        "message": "Review the plan before generating tasks.",
+        "options": [
+          "approve",
+          "reject"
+        ],
+        "on_reject": "abort",
+        "show_file": null,
+        "choice": "approve"
+      },
+      "status": "completed",
+      "error": null
+    },
+    "tasks": {
+      "type": "command",
+      "integration": "claude",
+      "model": null,
+      "options": {},
+      "input": {
+        "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+      },
+      "output": {
+        "command": "speckit.tasks",
+        "integration": "claude",
+        "model": null,
+        "reasoning_effort": null,
+        "context_size": null,
+        "options": {},
+        "input": {
+          "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+        },
+        "integration_args": [],
+        "integration_options": {},
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "dispatched": true
+      },
+      "status": "completed",
+      "error": null,
+      "integration_args": [],
+      "integration_options": {}
+    },
+    "implement": {
+      "type": "command",
+      "integration": "claude",
+      "model": null,
+      "options": {},
+      "input": {
+        "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+      },
+      "output": {
+        "command": "speckit.implement",
+        "integration": "claude",
+        "model": null,
+        "reasoning_effort": null,
+        "context_size": null,
+        "options": {},
+        "input": {
+          "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+        },
+        "integration_args": [],
+        "integration_options": {},
+        "exit_code": 0,
+        "stdout": "",
+        "stderr": "",
+        "dispatched": true
+      },
+      "status": "completed",
+      "error": null,
+      "integration_args": [],
+      "integration_options": {}
+    }
+  },
+  "workflow_dir": "/home/marius/my-project/.claude/worktrees/005-verus-pilot/.specify/workflows/speckit",
+  "created_at": "2026-12-07T18:05:16.364685+00:00",
+  "updated_at": "2026-12-07T19:25:09.753177+00:00",
+  "error": null,
+  "inputs": {
+    "spec": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge.",
+    "integration": "claude"
+  },
+  "execution": {
+    "version": 2,
+    "sequence": {
+      "source": "- id: specify\n  command: speckit.specify\n  integration: '{{ inputs.integration }}'\n  input:\n    args: '{{ inputs.spec }}'\n- id: review-spec\n  type: gate\n  message: Review the generated spec before planning.\n  options:\n  - approve\n  - reject\n  on_reject: abort\n- id: plan\n  command: speckit.plan\n  integration: '{{ inputs.integration }}'\n  input:\n    args: '{{ inputs.spec }}'\n- id: review-plan\n  type: gate\n  message: Review the plan before generating tasks.\n  options:\n  - approve\n  - reject\n  on_reject: abort\n- id: tasks\n  command: speckit.tasks\n  integration: '{{ inputs.integration }}'\n  input:\n    args: '{{ inputs.spec }}'\n- id: implement\n  command: speckit.implement\n  integration: '{{ inputs.integration }}'\n  input:\n    args: '{{ inputs.spec }}'\n",
+      "nodes": [
+        {
+          "phase": "done",
+          "active": false,
+          "result": {
+            "type": "command",
+            "integration": "claude",
+            "model": null,
+            "options": {},
+            "input": {
+              "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+            },
+            "output": {
+              "command": "speckit.specify",
+              "integration": "claude",
+              "model": null,
+              "reasoning_effort": null,
+              "context_size": null,
+              "options": {},
+              "input": {
+                "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+              },
+              "integration_args": [],
+              "integration_options": {},
+              "exit_code": 0,
+              "stdout": "",
+              "stderr": "",
+              "dispatched": true
+            },
+            "status": "completed",
+            "error": null,
+            "integration_args": [],
+            "integration_options": {}
+          },
+          "outcome": "completed",
+          "error": null
+        },
+        {
+          "phase": "done",
+          "active": false,
+          "result": {
+            "type": "gate",
+            "integration": null,
+            "model": null,
+            "options": [
+              "approve",
+              "reject"
+            ],
+            "input": {},
+            "output": {
+              "message": "Review the generated spec before planning.",
+              "options": [
+                "approve",
+                "reject"
+              ],
+              "on_reject": "abort",
+              "show_file": null,
+              "choice": "approve"
+            },
+            "status": "completed",
+            "error": null
+          },
+          "outcome": "completed",
+          "error": null
+        },
+        {
+          "phase": "done",
+          "active": false,
+          "result": {
+            "type": "command",
+            "integration": "claude",
+            "model": null,
+            "options": {},
+            "input": {
+              "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+            },
+            "output": {
+              "command": "speckit.plan",
+              "integration": "claude",
+              "model": null,
+              "reasoning_effort": null,
+              "context_size": null,
+              "options": {},
+              "input": {
+                "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+              },
+              "integration_args": [],
+              "integration_options": {},
+              "exit_code": 0,
+              "stdout": "",
+              "stderr": "",
+              "dispatched": true
+            },
+            "status": "completed",
+            "error": null,
+            "integration_args": [],
+            "integration_options": {}
+          },
+          "outcome": "completed",
+          "error": null
+        },
+        {
+          "phase": "done",
+          "active": false,
+          "result": {
+            "type": "gate",
+            "integration": null,
+            "model": null,
+            "options": [
+              "approve",
+              "reject"
+            ],
+            "input": {},
+            "output": {
+              "message": "Review the plan before generating tasks.",
+              "options": [
+                "approve",
+                "reject"
+              ],
+              "on_reject": "abort",
+              "show_file": null,
+              "choice": "approve"
+            },
+            "status": "completed",
+            "error": null
+          },
+          "outcome": "completed",
+          "error": null
+        },
+        {
+          "phase": "done",
+          "active": false,
+          "result": {
+            "type": "command",
+            "integration": "claude",
+            "model": null,
+            "options": {},
+            "input": {
+              "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+            },
+            "output": {
+              "command": "speckit.tasks",
+              "integration": "claude",
+              "model": null,
+              "reasoning_effort": null,
+              "context_size": null,
+              "options": {},
+              "input": {
+                "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+              },
+              "integration_args": [],
+              "integration_options": {},
+              "exit_code": 0,
+              "stdout": "",
+              "stderr": "",
+              "dispatched": true
+            },
+            "status": "completed",
+            "error": null,
+            "integration_args": [],
+            "integration_options": {}
+          },
+          "outcome": "completed",
+          "error": null
+        },
+        {
+          "phase": "done",
+          "active": false,
+          "result": {
+            "type": "command",
+            "integration": "claude",
+            "model": null,
+            "options": {},
+            "input": {
+              "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+            },
+            "output": {
+              "command": "speckit.implement",
+              "integration": "claude",
+              "model": null,
+              "reasoning_effort": null,
+              "context_size": null,
+              "options": {},
+              "input": {
+                "args": "Verus pilot for pure api code: prove the rules of `unreadable` and `percent_decode` in `crates/api/src/static_files.rs` with Verus, under constitution v3.11.0 Principle XI (pure `api` functions that the plan names for proof). Derive the rules from the code, its doc comments, and its tests; state what the code does, not what it should do. Reuse the Verus setup of `crates/domain` and `specs/002-proved-domain/` (verus feature, verus-trusted, planted bugs, trusted list, gate 10). Proof annotations must not change behavior; the existing tests in `crates/api/tests/static_files.rs` guard any rewrite. Verus does not support async (https://verus-lang.github.io/verus/guide/features.html), so only these pure functions are in scope. Evidence only: every decision cites research, a reliable source, or repo evidence. Keep build output on disk, never under /tmp (RAM-backed). Do not commit, push, or merge."
+              },
+              "integration_args": [],
+              "integration_options": {},
+              "exit_code": 0,
+              "stdout": "",
+              "stderr": "",
+              "dispatched": true
+            },
+            "status": "completed",
+            "error": null,
+            "integration_args": [],
+            "integration_options": {}
+          },
+          "outcome": "completed",
+          "error": null
+        }
+      ]
+    },
+    "offset": 0,
+    "initial": {}
+  }
+}

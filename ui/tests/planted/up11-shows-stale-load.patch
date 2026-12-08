@@ -1,13 +1,13 @@
 # UP-11 · ListPage.scheduler.test.ts · 003 FR-007: the list page shows a stale load
 diff --git a/ui/src/routes/lists/[listId]/+page.svelte b/ui/src/routes/lists/[listId]/+page.svelte
-index 2a66700..1651725 100644
+index 3f46637..433c1cb 100644
 --- a/ui/src/routes/lists/[listId]/+page.svelte
 +++ b/ui/src/routes/lists/[listId]/+page.svelte
-@@ -28,7 +28,6 @@
-     const thisLoad = ++latestLoad;
+@@ -38,7 +38,6 @@
      view = { kind: 'loading' };
+     shownListId = null;
      const result = await getList(listId);
 -    if (thisLoad !== latestLoad) return;
+     const returned = returnedWhileLoading;
+     returnedWhileLoading = new SvelteMap();
      if (result.kind === 'ok') {
-       // Opening a list remembers it in this browser (FR-025).
-       rememberList(result.data, new Date());

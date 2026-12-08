@@ -23,7 +23,7 @@ Each property is one `fc.assert` with the fixed seed (research R2), named after 
 | UP-9 | Model: any sequence of `Remember(list)` and `Load` matches the remembered-lists model | US2 #3, FR-006 | `your-lists.property.test.ts` |
 | UP-10 | Storage that throws on its *n*-th call, for any *n* → `loadYourLists` and `rememberList` never throw | US2 #4, FR-006 | `your-lists.property.test.ts` |
 | UP-11 | List page: loads of 2–4 list IDs with any outcomes, replies in any order → page shows the outcome of the last load | US3 #1–2, FR-007 | `ListPage.scheduler.test.ts` |
-| UP-12 | List page: status changes and additions, replies in any order → each stored task once, by `position`, with the last status the server sent to the page | US3 #3, FR-007 | `ListPage.scheduler.test.ts` |
+| UP-12 | List page of two lists: status changes, additions (the page's and another user's), reloads, and opening the other list; every later request arrives and is answered in any order → only tasks of the list opened last; each task of the latest load or of a write response once, by `position`, with the status of its newest version | US3 #1, #3, FR-007 | `ListPage.scheduler.test.ts` |
 | UP-13 | Model: any sequence on `TitleForm` matches the form model | US4 #1–3, FR-008 | `TitleForm.model.test.ts` |
 | UP-14 | Model: any sequence on `TaskItem` matches the task-status model | US4 #4–7, FR-008 | `TaskItem.model.test.ts` |
 
@@ -123,9 +123,10 @@ One planted bug for each property test file (FR-014); at least 4 are required in
 | PB-1 | `up1-list-full-empty-message.patch` | `writeFailureMessage` returns `''` for `list-full` | UP-1 |
 | PB-2 | `up7-keeps-repeated-list.patch` | `parse` drops the `seen.has(entry.id)` check | UP-7, UP-8 (UP-9 cannot: `rememberList` never stores a repeated ID) |
 | PB-3 | `up11-shows-stale-load.patch` | the list page drops `if (thisLoad !== latestLoad) return;` | UP-11 |
-| PB-4 | `up12-duplicates-changed-task.patch` | `replaceTask` appends the changed task instead of replacing it | UP-12 |
+| PB-4 | `up12-duplicates-changed-task.patch` | `showTask` appends the changed task instead of replacing it | UP-12 |
 | PB-5 | `up13-new-key-after-failure.patch` | `Submission.keyFor` returns a new key on every call | UP-13 |
 | PB-6 | `up14-retry-after-not-found.patch` | `TaskItem` offers a retry after `task-not-found` | UP-14 |
+| PB-7 | `up12-ignores-version.patch` | `showTask` replaces a known task without comparing versions | UP-12 |
 
 Header format: [contracts/ui-planted-bugs.md](contracts/ui-planted-bugs.md).
 

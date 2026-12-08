@@ -1,0 +1,16 @@
+{"event": "step_started", "step_id": "specify", "type": "command", "timestamp": "2026-12-07T18:05:16.374537+00:00"}
+{"event": "step_completed", "step_id": "specify", "status": "completed", "timestamp": "2026-12-07T18:08:02.005076+00:00"}
+{"event": "step_started", "step_id": "review-spec", "type": "gate", "timestamp": "2026-12-07T18:08:02.005726+00:00"}
+{"event": "step_completed", "step_id": "review-spec", "status": "paused", "timestamp": "2026-12-07T18:08:02.006387+00:00"}
+{"event": "workflow_finished", "status": "paused", "timestamp": "2026-12-07T18:08:02.008220+00:00"}
+{"event": "step_started", "step_id": "review-spec", "type": "gate", "timestamp": "2026-12-07T18:14:35.761537+00:00"}
+{"event": "step_completed", "step_id": "review-spec", "status": "completed", "timestamp": "2026-12-07T18:14:38.544849+00:00"}
+{"event": "step_started", "step_id": "plan", "type": "command", "timestamp": "2026-12-07T18:14:38.554792+00:00"}
+{"event": "step_completed", "step_id": "plan", "status": "completed", "timestamp": "2026-12-07T18:39:46.006210+00:00"}
+{"event": "step_started", "step_id": "review-plan", "type": "gate", "timestamp": "2026-12-07T18:39:46.006906+00:00"}
+{"event": "step_completed", "step_id": "review-plan", "status": "completed", "timestamp": "2026-12-07T18:40:06.368884+00:00"}
+{"event": "step_started", "step_id": "tasks", "type": "command", "timestamp": "2026-12-07T18:40:06.379003+00:00"}
+{"event": "step_completed", "step_id": "tasks", "status": "completed", "timestamp": "2026-12-07T18:42:20.605152+00:00"}
+{"event": "step_started", "step_id": "implement", "type": "command", "timestamp": "2026-12-07T18:42:20.605989+00:00"}
+{"event": "step_completed", "step_id": "implement", "status": "completed", "timestamp": "2026-12-07T19:25:09.726448+00:00"}
+{"event": "workflow_finished", "status": "completed", "timestamp": "2026-12-07T19:25:09.754656+00:00"}

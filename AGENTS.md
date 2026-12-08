@@ -22,6 +22,7 @@ Applies to chat replies, specs, plans, docs, commit messages, and PR description
 - Use bold only for key points or lead-ins
 - Do not hedge or add filler: no "perhaps", "might want to", "basically", "just"
 - Do not narrate in first person: write "Branch created", not "I created the branch"
+- Use ASD-STE100 (Simplified Technical English)
 - Use MUST / SHOULD / MAY only in technical specifications (constitution, specs) as defined in RFC 2119 (updated by RFC 8174); not in chat
 - Do not copy template scaffolding (FR-/SC- IDs, *(mandatory)*, [NEEDS CLARIFICATION]) into chat replies or commit messages; keep it inside spec artifacts
 - Write in US English and use American spelling (e.g., "analyze", not "analyse")
@@ -34,9 +35,12 @@ Example:
 
 Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the same `just` recipe as a local run.
 
+- Gate 5 (`test-repo`) runs `just test-repo`: the repository tests and the testkit cleanup tests (`--features containers`)
 - Gate 6 (`image`) builds the API image once and pushes it to `ghcr.io/<owner>/<repo>:sha-<git sha>`
 - Gates 7–9 pull `...@sha256:<digest>` and never rebuild: they set `API_IMAGE` (read by `compose.yaml` and the justfile)
-- Gate 10 (`verify`) runs `just verify`: Verus proofs of `crates/domain` and the planted bugs in `proofs/planted/` (see `proofs/README.md`)
+- Gate 4 (`tlc`) runs `just tlc`: every `formal/<Model>.tla` with its `.cfg` must pass (and match an `\* expect: no error, N distinct states` line if present); every `formal/<Model>_<variant>.cfg` must violate the property its `\* expect:` line names
+- Gate 10 (`verify`) runs `just verify`: Verus proofs of `crates/domain` and `crates/api` (the crates of `verus_packages`) and the planted bugs in `proofs/planted/` (see `proofs/README.md`)
+- Workflow `mutants.yml` (not a gate): cargo-mutants over `api` and `repository` in 8 shards (`just mutants-api-repo k/8`, then `just mutants-api-repo-check 8`); it runs when a pull request gets the label `mutants`
 - Gates 2–3 (`just test`) end with `just test-ui-planted`: it applies each `ui/tests/planted/*.patch` and expects its UI property test to fail (`scripts/check-planted-bugs.sh` with `scripts/ui-planted-check.sh`)
 - If a property test fails: replay it locally with the reported `seed` and `path` plus `endOnFailure: true` in that `fc.assert` call; never commit a replay
 - If a code change stops a planted patch from applying: regenerate the patch (`git diff` of the bug, header line kept)
@@ -79,7 +83,7 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | ShellCheck | `scripts/*.sh`, bash recipes in the justfile | `.shellcheckrc` |
 | actionlint, zizmor | `.github/workflows/` | none (zizmor runs offline, auditor persona) |
 | Workflow invariants | `.github/workflows/`: project rules actionlint misses (e.g. every `scripts/*.sh` a step runs is its own word and exists) | `ui/tests/repo/workflow-invariants.test.ts` |
-| Verus (not in `just lint`) | `crates/domain`: proofs of the domain rules (gate 10, `just verify`) | pins in `justfile` (`verus_*`), `proofs/` |
+| Verus (not in `just lint`) | `crates/domain`: proofs of the domain rules; `crates/api`: proofs of the static-path rules (gate 10, `just verify`) | pins in `justfile` (`verus_*`), `proofs/` |
 | Trivy | npm lockfile in `ui/`: HIGH/CRITICAL vulnerabilities, license allow list | `trivy.yaml` |
 | typescript-eslint (type-checked) | `ui/` | `ui/eslint.config.js` |
 | Line length (Rust) | tracked `*.rs` lines longer than `max_width` | `rustfmt.toml` |
@@ -91,7 +95,7 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 
 To change the API contract: edit `openapi/openapi.yaml`, copy it to the spec folder; `just lint` checks they match.
 
-To upgrade Verus: change `verus_version`, `verus_zip_sha256`, and `verus_rust_toolchain` in the `justfile` together, and the `vstd` version in `crates/domain/Cargo.toml` to match. Dependabot does not track them. Run `just verify` after.
+To upgrade Verus: change `verus_version`, `verus_zip_sha256`, and `verus_rust_toolchain` in the `justfile` together, and the `vstd` version in `crates/domain/Cargo.toml` and `crates/api/Cargo.toml` to match. Dependabot does not track them. Run `just verify` after.
 
 Run one with `just <name>` (e.g. `just shellcheck`, `just trivy-ui`). If a license list changes: edit `deny.toml` and `trivy.yaml` together.
 

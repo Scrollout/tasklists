@@ -1,0 +1,12 @@
+# PR-10 · unreadable · 005 FR-002: a path of exactly 4096 bytes is readable
+--- a/crates/api/src/static_files.rs
++++ b/crates/api/src/static_files.rs
+@@ -65,7 +65,7 @@
+ )]
+ fn unreadable(path: &str) -> bool {
+     let bytes = path.as_bytes();
+-    if bytes.len() >= MAX_PATH_BYTES {
++    if bytes.len() > MAX_PATH_BYTES {
+         return true;
+     }
+     // Each pass reads the segment that starts at `start`; a loop keeps stack use constant for any

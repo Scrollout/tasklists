@@ -2,8 +2,6 @@
 //! `IDEMPOTENCY_SWEEP_INTERVAL_SECONDS`, delete keys created before `now − TTL`, in batches.
 //! The cutoff comes from the injected clock and is passed as a parameter (no `now()` in SQL).
 
-use std::sync::Arc;
-
 use domain::ports::Clock;
 use domain::{StorageUnavailable, Timestamp};
 use time::Duration;
@@ -69,14 +67,17 @@ pub async fn sweep_expired(
     }
 }
 
-/// Runs [`sweep_expired`] every `settings.interval`, forever. Failures are retried next time.
-pub async fn run(db: Database, clock: Arc<dyn Clock>, settings: SweepSettings) {
-    let mut ticks = tokio::time::interval(settings.interval);
+/// Runs `sweep` every `interval`, forever; the first run starts at once. The caller passes
+/// [`sweep_expired`]; a test passes a job it observes under paused time (research R8).
+pub async fn run<F, Fut>(interval: std::time::Duration, mut sweep: F)
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = ()>,
+{
+    let mut ticks = tokio::time::interval(interval);
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         ticks.tick().await;
-        // A failed sweep leaves keys for the next tick; nothing else depends on it.
-        // `sweep_batch` already logged the cause.
-        let _ = sweep_expired(&db, clock.as_ref(), settings.ttl, settings.batch_size).await;
+        sweep().await;
     }
 }

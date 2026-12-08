@@ -1,0 +1,12 @@
+# PR-9 · percent_decode · 005 FR-001: after an escape, move 2 bytes, not 3
+--- a/crates/api/src/static_files.rs
++++ b/crates/api/src/static_files.rs
+@@ -180,7 +180,7 @@
+         match (segment[index], escape) {
+             (b'%', Some(byte)) => {
+                 decoded.push(byte);
+-                index += 3;
++                index += 2;
+             }
+             (byte, _) => {
+                 decoded.push(byte);

@@ -4,7 +4,10 @@ mod common;
 
 use std::sync::Arc;
 
-use common::{Ids, JsonEncoder, count_tasks_by_list, positions, run, shared_db, task_count_column};
+use common::{
+    ACQUIRE_TIMEOUT, Ids, JsonEncoder, TEST_DB_WAIT, count_tasks_by_list, isolated_settings,
+    positions, run, shared_db, shared_db_url, task_count_column,
+};
 use domain::ports::{
     AddTaskOutcome, CreateListOutcome, NewTask, TaskIdGenerator, TaskListRepository,
 };
@@ -178,4 +181,25 @@ proptest! {
             assert_eq!(task_count_column(&db, list).await, stored);
         });
     }
+}
+
+/// The statement timeout of the current session.
+const SHOW_STATEMENT_TIMEOUT: &str = include_str!("queries/show_statement_timeout.sql");
+
+/// US2.2, FR-007 (research R7): the shared pool waits up to `TEST_DB_WAIT` for a connection and
+/// a statement; isolated pools keep the product's `ACQUIRE_TIMEOUT`, which the storage-failure
+/// tests wait on. Reads the configured bounds; never waits for them.
+#[test]
+fn us2_02_shared_pool_waits_test_db_wait() {
+    run(async {
+        let db = shared_db().await;
+        assert_eq!(db.pool().options().get_acquire_timeout(), TEST_DB_WAIT);
+        let statement_timeout: String = sqlx::query_scalar(SHOW_STATEMENT_TIMEOUT)
+            .fetch_one(db.pool())
+            .await
+            .unwrap();
+        assert_eq!(statement_timeout, format!("{}s", TEST_DB_WAIT.as_secs()));
+        let isolated = isolated_settings(shared_db_url().await);
+        assert_eq!(isolated.acquire_timeout, ACQUIRE_TIMEOUT);
+    });
 }

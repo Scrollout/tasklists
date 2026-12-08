@@ -1,0 +1,14 @@
+# UP-12 · ListPage.scheduler.test.ts · 003 FR-007: showTask replaces a task without comparing versions
+diff --git a/ui/src/routes/lists/[listId]/+page.svelte b/ui/src/routes/lists/[listId]/+page.svelte
+index 3f46637..113eca3 100644
+--- a/ui/src/routes/lists/[listId]/+page.svelte
++++ b/ui/src/routes/lists/[listId]/+page.svelte
+@@ -89,7 +89,7 @@
+     const shown = tasks.find((task) => task.id === returned.id);
+     if (shown === undefined) {
+       if (returned.listId === shownListId) tasks = [...tasks, returned];
+-    } else if (returned.version > shown.version) {
++    } else {
+       tasks = tasks.map((task) => (task.id === returned.id ? returned : task));
+     }
+   }
