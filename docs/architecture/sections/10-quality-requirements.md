@@ -76,7 +76,7 @@ Each quality scenario has its own concept:
 - [Image size](../quality/image-size.md) - The API container image stays within the size budget that Principle VII sets.
 - [Line coverage](../quality/line-coverage.md) - Line coverage of domain, features, and the workspace stays at or above the thresholds of Principle III.
 - [Mutation score](../quality/mutation-score.md) - The mutation score of domain stays at or above the threshold of Principle III.
-- [No performance regression](../quality/performance-regression.md) - A regression against the main baseline fails CI even when the value stays within its budget.
+- [No performance regression](../quality/performance-regression.md) - A regression of a metric that `just perf` measures, against the main baseline, fails CI even when the value stays within its budget.
 - [Security level and headers](../quality/security-asvs.md) - The system meets the OWASP ASVS level, limits the request body size, and sets the security headers that the Standards name.
 - [UI initial JavaScript size](../quality/ui-javascript-size.md) - The initial JavaScript of the UI stays within the gzip size budget of Principle VII.
 - [UI Lighthouse performance score](../quality/lighthouse-score.md) - The UI reaches the Lighthouse performance score that Principle VII sets.

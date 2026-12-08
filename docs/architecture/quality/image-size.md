@@ -3,7 +3,7 @@ type: Quality Scenario
 title: Image size
 description: The API container image stays within the size budget that Principle VII sets.
 tags: ["10", performance]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:33:08Z" }
 sources:
   - id: constitution-vii
     resource: ../../../.specify/memory/constitution.md#vii-resource-efficiency
@@ -11,9 +11,6 @@ sources:
   - id: justfile
     resource: ../../../justfile
     title: justfile
-  - id: ci-doc
-    resource: ../../../AGENTS.md
-    title: AGENTS.md, CI
 ---
 
 # Image size
@@ -25,8 +22,10 @@ This scenario is part of the [quality requirements](../sections/10-quality-requi
 # Check
 
 The recipe `just image-check` reads the image size and fails if it is over the `image_budget_bytes`
-variable of the [justfile](../../../justfile).[^justfile] The `perf` gate also compares the size
-with the `main` baseline ([no performance regression](performance-regression.md)).[^ci-doc]
+variable of the [justfile](../../../justfile).[^justfile] The `just perf` summary does not hold
+the size, so the `perf` gate does not compare it with the `main` baseline
+([no performance regression](performance-regression.md),
+[risk](../risks/image-size-not-compared.md)).[^justfile]
 
 # Measured on
 
@@ -39,5 +38,3 @@ with the `main` baseline ([no performance regression](performance-regression.md)
 [^constitution-vii]: Constitution, Principle VII
 
 [^justfile]: justfile
-
-[^ci-doc]: AGENTS.md, CI

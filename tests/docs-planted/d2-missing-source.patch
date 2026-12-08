@@ -1,0 +1,14 @@
+# D2 · docs · US4 #2, FR-019: a source names a repository path that does not exist
+diff --git a/docs/architecture/deployment/seed-service.md b/docs/architecture/deployment/seed-service.md
+index e87423e..1169988 100644
+--- a/docs/architecture/deployment/seed-service.md
++++ b/docs/architecture/deployment/seed-service.md
+@@ -6,7 +6,7 @@ tags: ["07"]
+ generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+ sources:
+   - id: compose
+-    resource: ../../../compose.yaml
++    resource: ../../../compose-missing.yaml
+     title: Compose file
+ ---
+ 

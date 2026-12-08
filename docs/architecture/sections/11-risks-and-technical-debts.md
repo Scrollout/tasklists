@@ -3,7 +3,7 @@ type: arc42 Section
 title: 11 Risks and Technical Debts
 description: Known risks and technical debts of Tasklists with their effect and the file that records each one.
 tags: ["11"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:33:08Z" }
 sources:
   - id: trusted-list
     resource: ../../../proofs/trusted-list.md
@@ -14,6 +14,12 @@ sources:
   - id: security
     resource: ../../../SECURITY.md
     title: SECURITY.md
+  - id: constitution-vii
+    resource: ../../../.specify/memory/constitution.md#vii-resource-efficiency
+    title: Constitution, Principle VII
+  - id: justfile
+    resource: ../../../justfile
+    title: justfile, recipes image-check and perf-measure
   - id: research-006
     resource: ../../../specs/006-arc42-okf-docs/research.md
     title: Spec 006, research R7 (graph view)
@@ -24,13 +30,14 @@ source of truth. Check them for the current state.
 
 # Risks and debts
 
-| Risk or debt                                                         | Effect                                                                                                                                                                                                                | Source                                                                                                                        |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Rules not proved                                                     | The Verus proofs assume what the trusted list names: database locking, SQL and row mapping, the HTTP layer, the UI, library facts, and tool trust. A fault there is found by the covering tests only, not by a proof. | [Trusted list](../../../proofs/trusted-list.md)[^trusted-list]                                                                |
-| TLS termination open (T142)                                          | TLS termination in front of the API is not done. Open task T142 covers it and is deferred to deployment.                                                                                                              | [Open task T142](../../../specs/001-tasklists-tracer/tasks.md)[^tasks-001]                                                    |
-| CI budget baseline not confirmed end to end (T152)                   | The task waits for a repository remote. The budget comparison was verified locally only.                                                                                                                              | [Open task T152](../../../specs/001-tasklists-tracer/tasks.md)[^tasks-001]                                                    |
-| Some dependency findings not gated (T173)                            | `just lint` gates only some Trivy severities. The other findings need a review by hand, as [How the frames are checked](../../../SECURITY.md#how-the-frames-are-checked) states.                                      | [Open task T173](../../../specs/001-tasklists-tracer/tasks.md) and [SECURITY.md](../../../SECURITY.md)[^tasks-001][^security] |
-| Graph viewer loads scripts from a CDN without `integrity` attributes | A reader needs network access and trusts the CDN. The page is generated and not committed.                                                                                                                            | [Research R7](../../../specs/006-arc42-okf-docs/research.md)[^research-006]                                                   |
+| Risk or debt                                                         | Effect                                                                                                                                                                                                                | Source                                                                                                                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rules not proved                                                     | The Verus proofs assume what the trusted list names: database locking, SQL and row mapping, the HTTP layer, the UI, library facts, and tool trust. A fault there is found by the covering tests only, not by a proof. | [Trusted list](../../../proofs/trusted-list.md)[^trusted-list]                                                                                        |
+| TLS termination open (T142)                                          | TLS termination in front of the API is not done. Open task T142 covers it and is deferred to deployment.                                                                                                              | [Open task T142](../../../specs/001-tasklists-tracer/tasks.md)[^tasks-001]                                                                            |
+| CI budget baseline not confirmed end to end (T152)                   | The task waits for a repository remote. The budget comparison was verified locally only.                                                                                                                              | [Open task T152](../../../specs/001-tasklists-tracer/tasks.md)[^tasks-001]                                                                            |
+| Some dependency findings not gated (T173)                            | `just lint` gates only some Trivy severities. The other findings need a review by hand, as [How the frames are checked](../../../SECURITY.md#how-the-frames-are-checked) states.                                      | [Open task T173](../../../specs/001-tasklists-tracer/tasks.md) and [SECURITY.md](../../../SECURITY.md)[^tasks-001][^security]                         |
+| Graph viewer loads scripts from a CDN without `integrity` attributes | A reader needs network access and trusts the CDN. The page is generated and not committed.                                                                                                                            | [Research R7](../../../specs/006-arc42-okf-docs/research.md)[^research-006]                                                                           |
+| Image size not compared with `main`                                  | Principle VII asks CI to fail on a regression against `main`, but the `perf` summary does not hold the image size. A size regression within budget passes CI.                                                         | [Principle VII](../../../.specify/memory/constitution.md#vii-resource-efficiency) and the [justfile](../../../justfile)[^constitution-vii][^justfile] |
 
 # Other open items
 
@@ -49,6 +56,7 @@ Each risk has its own concept:
 
 - [CI budget baseline not confirmed (T152)](../risks/ci-baseline-unconfirmed.md) - The CI budget baseline was verified locally only, and open task T152 waits for a repository remote.
 - [Graph viewer loads CDN scripts without integrity](../risks/graph-viewer-cdn.md) - The graph viewer page loads two scripts from a CDN without integrity attributes, and research R7 records the risk.
+- [Image size not compared with main](../risks/image-size-not-compared.md) - The perf gate does not compare the API image size with the main baseline, so a size regression within budget passes CI.
 - [Rules not proved: database behavior](../risks/trusted-database-behavior.md) - The proofs assume that PostgreSQL row locks order concurrent status changes and adds, and the trusted list records this as not proved.
 - [Rules not proved: HTTP layer](../risks/trusted-http-layer.md) - The proofs assume that the HTTP layer maps domain results to status codes and guards static paths as the trusted list states.
 - [Rules not proved: I/O and SQL](../risks/trusted-io-and-sql.md) - The proofs assume that SQL row mapping, read order, and file system path rejection behave as the trusted list states.
@@ -63,5 +71,9 @@ Each risk has its own concept:
 [^tasks-001]: Spec 001, tasks (Phase 10)
 
 [^security]: SECURITY.md
+
+[^constitution-vii]: Constitution, Principle VII
+
+[^justfile]: justfile, recipes image-check and perf-measure
 
 [^research-006]: Spec 006, research R7 (graph view)

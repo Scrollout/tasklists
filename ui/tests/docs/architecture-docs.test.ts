@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -1016,5 +1017,39 @@ describe('User Story 3: explore the architecture as a knowledge graph', () => {
     }
     const tiers = readViz(lifecycleVizPath).nodes.map((node) => stringField(node, 'trust_tier'));
     expect([...new Set(tiers)].sort(), 'fixture tiers').toEqual(fixtureTiers);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// User Story 4: the documentation does not drift from the code.
+
+const vizRel = `${relative(repo, bundleRoot)}/${vizFile}`;
+const driftRule =
+  'If a change alters an element that a concept describes: update that concept in the same change';
+const okfGenerateDir = '.claude/skills/okf-generate';
+const keepTextRule = /an agent keeps the text and frontmatter keys that it did not write/i;
+
+function git(args: string[]): { status: number | null; stdout: string } {
+  const result = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout };
+}
+
+describe('User Story 4: the documentation does not drift from the code', () => {
+  it('us4_04_a_committed_graph_view_fails_the_check', () => {
+    const tracked = git(['ls-files', '--', relative(repo, bundleRoot)]).stdout.split('\n');
+    expect(
+      tracked.filter((path) => basename(path) === vizFile),
+      `${vizRel} is generated: remove it from git (git rm --cached ${vizRel})`,
+    ).toEqual([]);
+    expect(git(['check-ignore', '--quiet', vizRel]).status, `.gitignore must list ${vizRel}`).toBe(
+      0,
+    );
+  });
+
+  it('us4_05_agents_md_holds_the_drift_rule', () => {
+    const text = read(join(repo, agentsPath)).replace(/\s+/g, ' ');
+    expect(text.includes(driftRule), `${agentsPath}: drift rule`).toBe(true);
+    expect(text.includes(okfGenerateDir), `${agentsPath}: ${okfGenerateDir}`).toBe(true);
+    expect(keepTextRule.test(text), `${agentsPath}: keep-text rule`).toBe(true);
   });
 });

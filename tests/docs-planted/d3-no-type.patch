@@ -1,0 +1,11 @@
+# D3 · docs · US4 #3, FR-019: a concept loses its type
+diff --git a/docs/architecture/runtime/add-a-task.md b/docs/architecture/runtime/add-a-task.md
+index b5fea8c..70ca0c4 100644
+--- a/docs/architecture/runtime/add-a-task.md
++++ b/docs/architecture/runtime/add-a-task.md
+@@ -1,5 +1,4 @@
+ ---
+-type: Runtime Scenario
+ title: Add a task to a list
+ description: A user adds a task on a list page, the API stores it at the end of the list, and the page shows it.
+ tags: ["06", "001"]

@@ -116,6 +116,7 @@ lint:
     cd ui && npm run lint && npm run check && npm run knip
     just repo-checks
     just docs-check
+    just docs-planted
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     just rust-line-length
@@ -184,6 +185,11 @@ docs-graph:
         " "$1" "$2" && tar -cf - -C /out .' \
         sh "{{docs_bundle}}" ui/tests/docs/fixtures/lifecycle | tar -xf - -C target/docs-graph
     mv target/docs-graph/viz.html "{{docs_bundle}}/viz.html"
+
+# Every planted fault in tests/docs-planted/ must make the documentation check fail (spec 006
+# FR-019, SC-006). Same runner as gate 10; scripts/docs-planted-check.sh runs the docs-check steps.
+docs-planted:
+    PLANTED_DIR=tests/docs-planted PROOF_CMD=scripts/docs-planted-check.sh scripts/check-planted-bugs.sh
 
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:

@@ -271,7 +271,20 @@ principle, and feature concept.
       sources, tier "unverified", no staleness; Q2 and Q4 not answered, because `decisions/001-r9.md`
       left out the generated client and `principles/x-build-time-compilation.md` left out the
       no-commit rule. Both concepts now state them (sources: research 001 R9, constitution X), and the
-      `decisions/` and `principles/` index lines name them. Q6 not repeated with a new agent
+      `decisions/` and `principles/` index lines name them
+      Q6 repeated 2026-12-08 with a new agent (only `docs/architecture/` and `okf-consume`; 2 index
+      levels, 3 for Q1): 4 of 5 match the repository, each with concepts, sources, tier
+      "unverified", no staleness. Q1 `building-blocks/repository/pg_task_list_repository.md`; Q2
+      `decisions/001-r9.md`; Q4 `principles/x-build-time-compilation.md`; Q5
+      `features/005-verus-pilot.md`. Q3 partial: `quality/image-size.md` is correct, but
+      `quality/performance-regression.md` says each budget-table metric is compared with `main`,
+      so the agent said gate 9 compares the image size. `just perf` compares only the k6, UI, and
+      Lighthouse metrics; the image size is checked against its budget only (`justfile`
+      `image_budget_bytes`). Fixed: `quality/performance-regression.md` lists the compared metrics,
+      `quality/image-size.md` no longer claims a `main` comparison, new risk
+      `risks/image-size-not-compared.md` (section 11, log). `just docs-check`: 261 files conformant,
+      23 of 23 passed. Q6 repeated with a third new agent: 5 of 5 match the repository, each with
+      concepts, sources, tier "unverified", no staleness (SC-004 met)
 
 **Checkpoint**: US1 and US2 work: an agent answers from the bundle with sources and trust tier.
 
@@ -338,14 +351,16 @@ Q4.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T054 [P] [US4] Test `ui/tests/repo/docs-planted-check.test.ts` for
+- [x] T054 [P] [US4] Test `ui/tests/repo/docs-planted-check.test.ts` for
       `scripts/docs-planted-check.sh`, with the pattern of `ui/tests/repo/ui-planted-check.test.ts`:
       create a linked worktree per case, change it, run the script there, check the exit code,
       remove the worktree in `afterEach`, and name the run timeout as a constant. Cases: no change
       → 0 (missed); a concept loses `type` → 1 (caught); `.claude/skills/okf-generate/scripts/validate.py`
       deleted → 2 (could not run) ([contracts/docs-check.md](contracts/docs-check.md#scriptsdocs-planted-checksh)).
       Run it; confirm it fails (no script)
-- [ ] T055 [P] [US4] Tests in `ui/tests/docs/architecture-docs.test.ts`:
+      Result 2026-12-08: 3 of 3 failed (no script). Worktrees go to `target/docs-planted-test/`, not
+      `/tmp`; after T057, 3 of 3 passed in 23 s
+- [x] T055 [P] [US4] Tests in `ui/tests/docs/architecture-docs.test.ts`:
       `us4_04_a_committed_graph_view_fails_the_check` (US4 #4, FR-020: `git ls-files` lists no
       `viz.html` under `docs/architecture/`, and `git check-ignore` matches
       `docs/architecture/viz.html`; the failure message names the file) and
@@ -353,31 +368,38 @@ Q4.
       alters an element that a concept describes: update that concept in the same change",
       names `.claude/skills/okf-generate`, and states that an agent keeps the text and
       frontmatter keys it did not write). Run them; confirm both fail (`viz.html` is not yet ignored; `AGENTS.md` has no rule)
+      Result 2026-12-08: 2 of 2 failed for those reasons
 
 ### Implementation for User Story 4
 
-- [ ] T056 [US4] Add `docs/architecture/viz.html` to `.gitignore` (Principle X, FR-020). `us4_04` passes
-- [ ] T057 [US4] Write `scripts/docs-planted-check.sh` per the contract (copy `ui/node_modules`
+- [x] T056 [US4] Add `docs/architecture/viz.html` to `.gitignore` (Principle X, FR-020). `us4_04` passes
+- [x] T057 [US4] Write `scripts/docs-planted-check.sh` per the contract (copy `ui/node_modules`
       into a linked worktree once, as `scripts/ui-planted-check.sh` does; run the `docs-check`
       steps one by one: validator exit 1 → 1; validator exit 2, Docker, or fetch failure → 2; Vitest
       with `--reporter=json --outputFile=target/docs-check/vitest.json`: failed tests > 0 → 1, a
       failed run with 0 failed tests (load error) → 2; all pass → 0). T054 passes; `just shellcheck` passes
-- [ ] T058 [P] [US4] Write `tests/docs-planted/d1-broken-link.patch`,
+- [x] T058 [P] [US4] Write `tests/docs-planted/d1-broken-link.patch`,
       `d2-missing-source.patch`, `d3-no-type.patch` as `git diff` output against the bundle; each
       header line names its scenario: d1 `US4 #1, FR-019` (a concept links to a concept file that does
       not exist), d2 `US4 #2, FR-019` (a source names a repository path that does not exist), d3
       `US4 #3, FR-019` (a concept loses its `type`)
-- [ ] T059 [US4] Add the recipe `docs-planted` to `justfile`
+- [x] T059 [US4] Add the recipe `docs-planted` to `justfile`
       (`scripts/check-planted-bugs.sh` with `PLANTED_DIR=tests/docs-planted`,
       `PROOF_CMD=scripts/docs-planted-check.sh`) and call it from `lint` after `docs-check`. Run
       it: 3 of 3 rejected (quickstart Q5, SC-006)
-- [ ] T060 [P] [US4] Add to `lefthook.yml` a pre-commit command `docs-check` with glob
+      Result 2026-12-08: 3 of 3 rejected in 13 s: d1 by `validate.py` W115, d2 by `us1_02`, d3 by
+      `validate.py` W120. The script also copies the main worktree `.cache/okf/`, so a planted run
+      does not fetch OKF again
+- [x] T060 [P] [US4] Add to `lefthook.yml` a pre-commit command `docs-check` with glob
       `docs/architecture/**` that runs `just docs-check` (research R9)
-- [ ] T061 [US4] Update `AGENTS.md`: the FR-021 rule, the `okf-generate` path, and the keep-text
+- [x] T061 [US4] Update `AGENTS.md`: the FR-021 rule, the `okf-generate` path, and the keep-text
       rule (Workflow section); the paths of the two OKF skills; a row "OKF validator +
       architecture-docs test" in the static analyzer table; a CI line for the
       `architecture-graph` artifact and for `just docs-check` and `just docs-planted` in gate 1.
       T055 passes
+      Result 2026-12-08: `just docs-check` 23 of 23 passed; `just repo-checks` 60 of 60. Q8: one
+      line, naming `okf-generate`. `lefthook run pre-commit --command docs-check` on a bundle file
+      ran `just docs-check` and passed
 
 **Checkpoint**: all four stories work; faults and drift fail at merge time.
 
