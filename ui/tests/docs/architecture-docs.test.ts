@@ -29,9 +29,15 @@ const sectionFiles = [
   '12-glossary.md',
 ];
 const sectionsDir = 'sections';
+// Section files and titles start with the two-digit arc42 number, e.g. `01`.
+const sectionNumber = /^\d{2}/;
 const reservedNames = new Set(['index.md', 'log.md']);
 const arc42TemplateUrl = 'https://github.com/arc42/arc42-template';
-const arc42License = 'CC BY-SA 4.0';
+// The arc42 credit: an extension key of the root frontmatter (OKF §4.1, §8.1; FR-008).
+const creditKey = 'x-tasklists-structure';
+const arc42License = 'CC-BY-SA-4.0';
+// Index headings name the concept type, as in the OKF sample bundles (e.g. `# Metric`).
+const sectionsHeading = '# arc42 Section';
 const noSourcePhrase = 'No source in the repository describes';
 const fillerLinePrefix = '- Do not hedge or add filler';
 const sectionSourcesHeader = 'Section';
@@ -248,18 +254,33 @@ function rootIndex(docs: Doc[]): Doc {
 }
 
 describe('User Story 1: read the architecture in arc42 order', () => {
-  it('us1_01_root_lists_12_sections_in_arc42_order', () => {
+  it('us1_01_root_leads_to_12_sections_in_arc42_order', () => {
     const docs = readBundle(bundleRoot);
     const root = rootIndex(docs);
-    const linked = bodyLinks(root.body)
-      .map((target) => resolveTarget(target, root.path, bundleRoot).path)
-      .filter((path) => dirname(path) === join(bundleRoot, sectionsDir))
-      .map((path) => basename(path));
-    expect([...new Set(linked)]).toEqual(sectionFiles);
+    // The root lists only subdirectories, as the OKF sample bundles do.
+    const rootTargets = bodyLinks(root.body).map((target) =>
+      relative(bundleRoot, resolveTarget(target, root.path, bundleRoot).path),
+    );
+    expect(rootTargets).toContain(`${sectionsDir}/index.md`);
+    for (const target of rootTargets) expect(basename(target), target).toBe('index.md');
+    const index = docs.find((doc) => doc.rel === `${sectionsDir}/index.md`);
+    if (index === undefined) throw new Error(`${sectionsDir}/index.md does not exist`);
+    expect(index.body.trimStart().startsWith(sectionsHeading)).toBe(true);
+    const linked = bodyLinks(index.body).map((target) => basename(target));
+    expect(linked).toEqual(sectionFiles);
     for (const file of sectionFiles) {
-      expect(existsSync(join(bundleRoot, sectionsDir, file)), file).toBe(true);
-      const summary = new RegExp(`\\]\\(${escapeRegExp(`${sectionsDir}/${file}`)}\\)\\s*-\\s*\\S`);
-      expect(root.body, `one-line summary of ${file}`).toMatch(summary);
+      const concept = docs.find((doc) => doc.rel === `${sectionsDir}/${file}`);
+      if (concept === undefined) throw new Error(`${file} does not exist`);
+      // Entry form of the OKF reference generator (src/reference_agent/bundle/index.py):
+      // `* [<title>](<file>) - <description>`, sorted by title; the NN title prefix keeps arc42 order.
+      const title = stringField(concept.frontmatter, 'title');
+      const description = stringField(concept.frontmatter, 'description');
+      expect(title.match(sectionNumber)?.[0], `title of ${file}`).toBe(
+        file.match(sectionNumber)?.[0],
+      );
+      expect(index.body.split('\n'), `entry for ${file}`).toContain(
+        `* [${title}](${file}) - ${description}`,
+      );
     }
   });
 
@@ -351,8 +372,11 @@ describe('User Story 1: read the architecture in arc42 order', () => {
 
   it('us1_06_root_credits_arc42', () => {
     const root = rootIndex(readBundle(bundleRoot));
-    expect(bodyLinks(root.body)).toContain(arc42TemplateUrl);
-    expect(root.body).toContain(arc42License);
+    const credit = root.frontmatter?.[creditKey];
+    expect(isRecord(credit), creditKey).toBe(true);
+    if (!isRecord(credit)) return;
+    expect(stringField(credit, 'source')).toBe(arc42TemplateUrl);
+    expect(stringField(credit, 'license')).toBe(arc42License);
   });
 
   it('us1_07_prose_has_no_filler_words', () => {

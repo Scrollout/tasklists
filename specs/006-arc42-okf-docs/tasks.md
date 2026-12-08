@@ -80,10 +80,11 @@ section part of Q3.
 > Write these tests FIRST, ensure they FAIL before implementation. All in
 > `ui/tests/docs/architecture-docs.test.ts`.
 
-- [x] T002 [US1] Test `us1_01_root_lists_12_sections_in_arc42_order` (US1 #1, FR-001): the body
-      of `docs/architecture/index.md` links `sections/01-…` to `sections/12-…` in order, with the
-      file names of [contracts/bundle-layout.md](contracts/bundle-layout.md#tree), each with a
-      one-line summary
+- [x] T002 [US1] Test `us1_01_root_leads_to_12_sections_in_arc42_order` (US1 #1, FR-001): the
+      body of `docs/architecture/index.md` links only directory indexes, one of them
+      `sections/index.md`; that index has the heading `# arc42 Section` and links `01-…` to `12-…` in
+      order, with the file names of [contracts/bundle-layout.md](contracts/bundle-layout.md#tree),
+      each as a `*` entry with a one-line summary (form of the OKF sample bundles)
 - [x] T003 [US1] Test `us1_02_each_statement_names_an_existing_source` (US1 #2, FR-003, FR-012,
       FR-019): each concept has `data-model.md` Concept.type, Concept.title, Concept.description,
       Concept.sources (one or more, each with `id`, `resource`, `title`), Concept.generated (`by`,
@@ -98,8 +99,9 @@ section part of Q3.
       sources", or contains "No source in the repository describes"
 - [x] T006 [US1] Test `us1_05_views_use_tables_and_lists_no_diagrams` (US1 #5, FR-001a): no
       `mermaid` or `plantuml` fence and no image in any concept
-- [x] T007 [US1] Test `us1_06_root_credits_arc42` (US1 #6, FR-008): the root body links
-      `https://github.com/arc42/arc42-template` and names CC BY-SA 4.0
+- [x] T007 [US1] Test `us1_06_root_credits_arc42` (US1 #6, FR-008): the root frontmatter key
+      `x-tasklists-structure` has `source: https://github.com/arc42/arc42-template` and
+      `license: CC-BY-SA-4.0` (OKF §4.1 extension key)
 - [x] T008 [US1] Test `us1_07_prose_has_no_filler_words` (US1 #7, FR-007): read the quoted words
       of the `AGENTS.md` Voice line "Do not hedge or add filler"; no concept contains one of them
       as a whole word outside code spans and code fences
@@ -114,12 +116,14 @@ section part of Q3.
 vitest.docs.config.ts`; step 3 of [contracts/docs-check.md](contracts/docs-check.md#recipes));
       call `just docs-check` from `lint`
 - [x] T011 [US1] Write `docs/architecture/index.md`: frontmatter `data-model.md`
-      Bundle.okf_version, Bundle.title, Bundle.description (one line that ends with its only
-      period), Bundle.license; the arc42 credit (`b062033`, CC BY-SA 4.0, structure only, research
-      R10); the list of the 12 sections with one-line summaries. Write `docs/architecture/log.md`
+      Bundle.okf_version, Bundle.title, Bundle.description (scope, then "Use it for …"),
+      Bundle.license; the arc42 credit as the frontmatter key `x-tasklists-structure` (arc42
+      template, `CC-BY-SA-4.0`, structure only, research R10); a body with only `# Subdirectories`
+      and the `sections` entry (form of the OKF sample bundles). Write `docs/architecture/log.md`
       (OKF §9, first entry)
-- [x] T012 [US1] Write `docs/architecture/sections/index.md` (OKF §8, no frontmatter; one entry
-      per section with its description)
+- [x] T012 [US1] Write `docs/architecture/sections/index.md` (OKF §8, no frontmatter; heading
+      `# arc42 Section`; one `* [<title>](<file>) - <description>` entry per section, sorted by
+      title, as `src/reference_agent/bundle/index.py` writes it)
 - [x] T013 [P] [US1] Write `docs/architecture/sections/01-introduction-and-goals.md` from its row
       in `data-model.md` "Section sources" (purpose and scope, quality goals, stakeholders)
 - [x] T014 [P] [US1] Write `docs/architecture/sections/02-architecture-constraints.md` from its
@@ -142,6 +146,9 @@ vitest.docs.config.ts`; step 3 of [contracts/docs-check.md](contracts/docs-check
       Result 2026-12-08: `just docs-check` 7 of 7 passed. Q2: the root index lists sections 01–12
       with the arc42 names, in order, each with a one-line summary; sections 01, 07, 10, 11 state
       what no source describes (FR-005)
+      Result 2026-12-08 (official form): `just docs-check` 7 of 7 passed; the root lists only
+      `sections`; `sections/index.md` lists sections 01–12 in order; `validate.py --strict`: 0
+      findings
 
 **Checkpoint**: US1 works on its own: a reader goes root → section → source; gate 1 checks it.
 
@@ -249,7 +256,7 @@ principle, and feature concept.
       element of their type, and the root `docs/architecture/index.md` to list each directory. If
       a concept moved during US2: leave a concept at the old path with `data-model.md`
       Concept.status `deprecated` and `data-model.md` Concept.superseded_by plus a body link
-      (FR-014). Add a `docs/architecture/log.md` entry
+      (FR-014). Add a `docs/architecture/log.md` entry. The directory list includes `sections/` (analysis O2)
 - [ ] T049 [US2] Run `just docs-check`; validator and T002–T008, T026–T029 pass. Do quickstart
       Q1 and Q6 (SC-004); record the results
 
@@ -428,3 +435,20 @@ Task: "T044 decisions/"    Task: "T045 quality/"      Task: "T046 risks/"   Task
 - [P] tasks = different files, no dependencies
 - Concept tasks follow the rules above the phases; the validator and the Vitest file decide
 - Commit after each phase only on the maintainer's word
+
+---
+
+## Phase 8: Convergence
+
+- [x] T066 Correct the wrong claims in `docs/architecture/sections/05-building-block-view.md`: Principle IV names five layers, and the UI is one of them (constitution IV); `scripts/check-layers.sh` checks `testkit` only for the four backend layer crates, not every crate, per FR-003, US1/AC2 (contradicts)
+- [x] T067 Correct the wrong claims in `docs/architecture/sections/11-risks-and-technical-debts.md` (T142 is an open task in `specs/001-tasklists-tracer/tasks.md`, so a task exists; TLS termination is not done) and `docs/architecture/sections/12-glossary.md` (Remembered List keeps when the list was last created or opened, `specs/001-tasklists-tracer/spec.md` Key Entities) per FR-003, US1/AC2 (contradicts)
+- [x] T068 Cite a source that supports each claim, or remove the claim, in sections 05, 06, 08: "forward-only migrations" (cite the constitution stack rule, not the migrations folder); the UI sends an `Idempotency-Key` (cite `crates/api/src/extract.rs` and the UI code that sends it); "documentation links to a value" (Principle IX does not say this; cite spec 006 FR-004 or remove); "each statement rejects at least one planted bug" (Principle XI states a MUST rule; write it as a rule) per FR-003, US1/AC2 (partial)
+- [x] T069 Cite a source that supports each claim, or remove the claim, in sections 09, 10, 11: the statement that decision concepts are not in the bundle yet (no source; remove); the Security row check "open gaps in section 11" (no source); the single vulnerability-report channel listed as a risk (`SECURITY.md` does not call it a risk) per FR-003, US1/AC2 (partial)
+- [x] T070 Replace copied values with links to their definitions: the ASVS and WCAG versions and "zero `axe-core` violations" in sections 01, 08, 10 (constitution "Technology Stack & Engineering Standards"); "HIGH and CRITICAL only" and "monthly review" in section 11 (`SECURITY.md`) per FR-004, US1/AC3 (partial)
+- [x] T071 Replace the API paths (`/api/v1`, `/metrics`, `/health/live`, `/health/ready`) in sections 03 and 04 with links to their definitions (`openapi/openapi.yaml`, constitution Principles VI and VIII) per FR-004, US1/AC3 (partial)
+- [x] T072 In `docs/architecture/index.md`, link the arc42 credit to its record (spec 006 FR-008, research R10) instead of an uncited commit hash; keep the template link and the license name; write the credit and the log link as OKF §8 entries (analysis O1) per FR-003, FR-008 (partial)
+- [x] T073 Run `just docs-check`; re-check each claim that T066–T072 changed against its source; record the result in this task per SC-002, US1/AC2 (partial).
+      Result 2026-12-08: `just docs-check` 7 of 7 passed; `validate.py --strict`: 15 files, 0 errors,
+      0 warnings, conformant. Each changed claim re-read against its source (constitution IV, XI, VIII,
+      stack table, Standards; `scripts/check-layers.sh`; 001 T142 and Key Entities; `ui/src/lib/api/client.ts`;
+      `crates/api/src/extract.rs`; spec 006 FR-004; `SECURITY.md`; `openapi/openapi.yaml`; research R10)

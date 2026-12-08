@@ -24,9 +24,9 @@ the graph line prints the concept and edge counts; `architecture-docs.test.ts` p
 
 ## Q2. The 12 sections in arc42 order (US1.1, FR-001, SC-001)
 
-Open `docs/architecture/index.md` on GitHub or in an editor.
+Open `docs/architecture/index.md` on GitHub or in an editor, then its `sections` entry.
 
-Expected: sections 01–12 with the arc42 names, in order, each with a one-sentence summary. Each
+Expected: the root lists only subdirectories; `sections/index.md` lists sections 01–12 with the arc42 names, in order, each with a one-sentence summary. Each
 section has content or states what is missing (FR-005).
 
 ## Q3. Claims trace to sources (US1.2, FR-003, FR-004, SC-002, SC-007)

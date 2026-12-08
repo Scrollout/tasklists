@@ -80,8 +80,9 @@ statement.
 
 **Acceptance Scenarios**:
 
-1. **Given** the documentation root, **When** the reader opens it, **Then** it lists the 12
-   arc42 sections in arc42 order, each with its number, name, and a one-sentence summary.
+1. **Given** the documentation root, **When** the reader opens it, **Then** it links the sections
+   index, which lists the 12 arc42 sections in arc42 order, each with its number, name, and a
+   one-sentence summary.
 2. **Given** any statement in a section, **When** the reader follows its source, **Then** the
    source exists and supports the statement.
 3. **Given** a value that the repository defines in one place (e.g. a limit, a budget, a version
@@ -250,14 +251,15 @@ path that does not exist, a concept without `type` → the check fails for each 
   of the feature research records as a decision concept that links to its record.
 - **FR-007** (Ubiquitous): System SHALL write the documentation in ASD-STE100 US English.
 - **FR-008** (Ubiquitous): System SHALL credit arc42 as the source of the structure, with its
-  license, at the documentation root.
+  license, at the documentation root (an extension key of the root index frontmatter, OKF §4.1).
 
 **OKF packaging**
 
 - **FR-009** (Ubiquitous): System SHALL package the documentation as one bundle that conforms
   to OKF v0.3 (OKF §11.1).
 - **FR-010** (Ubiquitous): System SHALL give the bundle root an index with the OKF version,
-  title, one-sentence scope description, and license (OKF §8.1).
+  title, scope description, and license (OKF §8.1), in the form of the OKF sample bundles: the
+  description states the scope, then "Use it for …"; the body lists only the subdirectories.
 - **FR-011** (Ubiquitous): System SHALL give each directory of the bundle an index that lists
   its concepts and subdirectories, each with its one-sentence description (OKF §8).
 - **FR-012** (Ubiquitous): System SHALL give each concept a type, a title, a one-sentence

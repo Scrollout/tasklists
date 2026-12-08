@@ -1,6 +1,6 @@
 ---
 type: arc42 Section
-title: Glossary
+title: 12 Glossary
 description: Terms that the specs and the constitution define, each linked to its definition.
 tags: ["12"]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
@@ -37,7 +37,7 @@ the definition for the full text.
 | Layer                 | One of the five parts of the system: UI, API, Features, Domain, Repository. Dependencies point inward only.[^constitution]                    | [Constitution, Principle IV](../../../.specify/memory/constitution.md)   |
 | Task List             | A named collection of tasks with its own random, unguessable address.[^spec-001]                                                              | [Spec 001, Key Entities](../../../specs/001-tasklists-tracer/spec.md)    |
 | Task                  | One item in exactly one task list, with a title, a status, and a position.[^spec-001]                                                         | [Spec 001, Key Entities](../../../specs/001-tasklists-tracer/spec.md)    |
-| Remembered List       | One entry in the "Your lists" view of a browser: address, title, and last-opened time.[^spec-001]                                             | [Spec 001, Key Entities](../../../specs/001-tasklists-tracer/spec.md)    |
+| Remembered List       | One entry in the "Your lists" view of a browser: address, title, and when the list was last created or opened in that browser.[^spec-001]     | [Spec 001, Key Entities](../../../specs/001-tasklists-tracer/spec.md)    |
 | Task version          | A counter on a task. A new task starts at the first version. Each accepted status change adds one.[^spec-002]                                 | [Spec 002, Key Entities](../../../specs/002-proved-domain/spec.md)       |
 | Proved rule           | A precise statement of one domain rule, attached to the code that keeps it. It names its requirement and a planted bug it rejects.[^spec-002] | [Spec 002, Key Entities](../../../specs/002-proved-domain/spec.md)       |
 | Trusted-list entry    | One assumption the proofs rely on and do not prove. It states why and which test covers it.[^spec-002]                                        | [Spec 002, Key Entities](../../../specs/002-proved-domain/spec.md)       |

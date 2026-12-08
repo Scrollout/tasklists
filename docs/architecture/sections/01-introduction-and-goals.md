@@ -1,6 +1,6 @@
 ---
 type: arc42 Section
-title: Introduction and Goals
+title: 01 Introduction and Goals
 description: Purpose, scope, quality goals, and stakeholders of Tasklists.
 tags: ["01"]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
@@ -25,7 +25,7 @@ sources:
     title: Constitution, Technology Stack and Engineering Standards
 ---
 
-## Purpose and scope
+# Purpose and scope
 
 Tasklists is a demo system for task lists.[^spec-001]
 A user creates a task list, adds a task to it, and sees the task after a page reload.[^spec-001]
@@ -35,19 +35,19 @@ Users share a list by its address. Only people with the link can open a list.[^s
 
 Out of scope: editing, reordering, deleting, user accounts, and sign-in.[^spec-001]
 
-## Quality goals
+# Quality goals
 
-| Goal                   | Meaning                                                                         | Source        | Scenarios                                          |
-| ---------------------- | ------------------------------------------------------------------------------- | ------------- | -------------------------------------------------- |
-| Traceable requirements | Each requirement and each fault on the first path has a test.[^constitution-ii] | Principle II  | [Quality requirements](10-quality-requirements.md) |
-| Test-first delivery    | Tests fail before the code that makes them pass.[^constitution-iii]             | Principle III | [Quality requirements](10-quality-requirements.md) |
-| Resource efficiency    | Measured budgets are release gates in CI.[^constitution-vii]                    | Principle VII | [Quality requirements](10-quality-requirements.md) |
-| Security               | The system meets OWASP ASVS Level 1.[^constitution-standards]                   | Standards     | [Quality requirements](10-quality-requirements.md) |
-| Accessibility          | The UI meets WCAG 2.2 AA.[^constitution-standards]                              | Standards     | [Quality requirements](10-quality-requirements.md) |
+| Goal                   | Meaning                                                                                                                                                                     | Source        | Scenarios                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------- |
+| Traceable requirements | Each requirement and each fault on the first path has a test.[^constitution-ii]                                                                                             | Principle II  | [Quality requirements](10-quality-requirements.md) |
+| Test-first delivery    | Tests fail before the code that makes them pass.[^constitution-iii]                                                                                                         | Principle III | [Quality requirements](10-quality-requirements.md) |
+| Resource efficiency    | Measured budgets are release gates in CI.[^constitution-vii]                                                                                                                | Principle VII | [Quality requirements](10-quality-requirements.md) |
+| Security               | The system meets the OWASP ASVS level that the [Standards](../../../.specify/memory/constitution.md#technology-stack--engineering-standards) name.[^constitution-standards] | Standards     | [Quality requirements](10-quality-requirements.md) |
+| Accessibility          | The UI meets the WCAG level that the [Standards](../../../.specify/memory/constitution.md#technology-stack--engineering-standards) name.[^constitution-standards]           | Standards     | [Quality requirements](10-quality-requirements.md) |
 
 The budget values are in [the budget table](../../../.specify/memory/constitution.md#vii-resource-efficiency).
 
-## Stakeholders
+# Stakeholders
 
 | Role       | Expectation                                                                                                         | Source      |
 | ---------- | ------------------------------------------------------------------------------------------------------------------- | ----------- |

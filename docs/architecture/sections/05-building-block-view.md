@@ -1,6 +1,6 @@
 ---
 type: arc42 Section
-title: Building Block View
+title: 05 Building Block View
 description: The level 1 building blocks of Tasklists and the direction of their dependencies.
 tags: ["05"]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
@@ -8,6 +8,9 @@ sources:
   - id: constitution-iv
     resource: ../../../.specify/memory/constitution.md#iv-layered-architecture
     title: Constitution, Principle IV
+  - id: constitution-stack
+    resource: ../../../.specify/memory/constitution.md#technology-stack--engineering-standards
+    title: Constitution, Technology Stack and Engineering Standards
   - id: cargo-workspace
     resource: ../../../Cargo.toml
     title: Workspace manifest
@@ -30,10 +33,11 @@ sources:
 
 # Building Block View
 
-## Level 1
+# Level 1
 
-The workspace has six crates.[^cargo-workspace] Four are layers: `domain`, `features`,
-`repository`, and `api`.[^constitution-iv] Dependencies point inward only.[^constitution-iv]
+The workspace has six crates.[^cargo-workspace] Principle IV names five layers: UI, API,
+Features, Domain, and Repository.[^constitution-iv] Each backend layer is one crate: `domain`,
+`features`, `repository`, and `api`.[^constitution-iv] Dependencies point inward only.[^constitution-iv]
 `scripts/check-layers.sh` checks the rules.[^check-layers]
 
 | Building block  | Responsibility                                                                                                        | Depends on                                               | Source                                      |
@@ -45,12 +49,13 @@ The workspace has six crates.[^cargo-workspace] Four are layers: `domain`, `feat
 | `testkit`       | Test support only: builders, generators, test clock. Not a layer.                                                     | `domain`                                                 | `crates/testkit`[^crates]                   |
 | `verus-trusted` | Standard-library facts the proofs trust without proof. Not linked into the product.                                   | None                                                     | `crates/verus-trusted`[^crates]             |
 | UI              | Svelte application: pages for the home and list views, and components for forms and tasks. Calls only the public API. | The API over HTTP                                        | `ui/`[^ui]                                  |
-| Database        | PostgreSQL schema, created by forward-only migrations.                                                                | None                                                     | `crates/repository/migrations`[^migrations] |
+| Database        | PostgreSQL schema. Migrations are embedded at build time, forward-only, and applied at startup.[^constitution-stack]  | None                                                     | `crates/repository/migrations`[^migrations] |
 | Container image | Multi-stage build. The runtime stage holds the `tasklists` binary and the built UI.                                   | `api`, UI                                                | `Dockerfile`[^dockerfile]                   |
 
-No crate depends on `testkit` outside its dev dependencies.[^check-layers]
+`scripts/check-layers.sh` checks that `domain`, `features`, `repository`, and `api` do not depend
+on `testkit` outside their dev dependencies.[^check-layers]
 
-## Dependency direction
+# Dependency direction
 
 The dependencies point inward, to `domain`:[^constitution-iv]
 
@@ -61,13 +66,15 @@ The dependencies point inward, to `domain`:[^constitution-iv]
 
 `api` also depends on `domain` and `repository`, because it is the composition root.[^crates]
 
-## Level 2
+# Level 2
 
 No level 2 building block concepts exist yet. They are added under the building block
 directory later. See [Solution Strategy](04-solution-strategy.md) for the reasons behind the
 layers and [Runtime View](06-runtime-view.md) for the flow through them.
 
 [^constitution-iv]: Constitution, Principle IV
+
+[^constitution-stack]: Constitution, Technology Stack and Engineering Standards
 
 [^cargo-workspace]: Workspace manifest
 

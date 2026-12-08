@@ -1,6 +1,6 @@
 ---
 type: arc42 Section
-title: Architecture Decisions
+title: 09 Architecture Decisions
 description: Where the project records its architecture decisions, with the topic of each record.
 tags: ["09"]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
@@ -39,8 +39,6 @@ The repository records decisions in two places. The constitution fixes the stack
 | `specs/004-rust-test-hardening/research.md` | Cleanup of test containers, sweep schedule under controlled time, the model for cleanup, and mutation runs on CI                                         | [^research-004]       |
 | `specs/005-verus-pilot/research.md`         | Proofs for the static-path rules in `api`, proof statements, planted bugs, and the trusted list                                                          | [^research-005]       |
 | `specs/006-arc42-okf-docs/research.md`      | This documentation: OKF bundle, checks, graph view, planted faults, and authoring rules                                                                  | [^research-006]       |
-
-Decision concepts that split these records are not part of the bundle yet.
 
 See also the [solution strategy](04-solution-strategy.md) and the [architecture constraints](02-architecture-constraints.md).
 

@@ -1,6 +1,6 @@
 ---
 type: arc42 Section
-title: Architecture Constraints
+title: 02 Architecture Constraints
 description: Technical and organizational constraints that bound the design of Tasklists.
 tags: ["02"]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
@@ -25,7 +25,7 @@ sources:
     title: AGENTS.md
 ---
 
-## Technical constraints
+# Technical constraints
 
 | Constraint                                                                                                          | Source                       |
 | ------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
@@ -40,7 +40,7 @@ sources:
 | Runtime images hold only release artifacts.[^constitution-x]                                                        | Constitution, Principle X    |
 | Editor, pre-commit, and CI report the same findings. Lint config lives in the repository.[^constitution-stack]      | Constitution, tooling parity |
 
-## Organizational constraints
+# Organizational constraints
 
 | Constraint                                                                                    | Source                    |
 | --------------------------------------------------------------------------------------------- | ------------------------- |

@@ -1,6 +1,6 @@
 ---
 type: arc42 Section
-title: Deployment View
+title: 07 Deployment View
 description: The containers, Compose services, CI jobs, and image registry that run and build Tasklists.
 tags: ["07"]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
@@ -27,7 +27,7 @@ sources:
 
 Every runtime component runs as an OCI container. Local development and CI use the same `compose.yaml`.[^constitution-viii]
 
-## Runtime nodes
+# Runtime nodes
 
 | Node  | Runs                                                                                  | Source                   |
 | ----- | ------------------------------------------------------------------------------------- | ------------------------ |
@@ -40,7 +40,7 @@ Every runtime component runs as an OCI container. Local development and CI use t
 - The metrics listener is internal. No host port publishes it.[^compose]
 - Configuration comes from environment variables. Defaults live only in the API configuration, not in `compose.yaml`.[^compose]
 
-## Compose profiles
+# Compose profiles
 
 | Service                    | Profile        | Runs                                                            | Source     |
 | -------------------------- | -------------- | --------------------------------------------------------------- | ---------- |
@@ -50,7 +50,7 @@ Every runtime component runs as an OCI container. Local development and CI use t
 | `k6`                       | `perf`         | k6 load tests against `api-test`.                               | [^compose] |
 | `tlc`                      | `tlc`          | The TLA+ model checker (TLC) in a Java runtime container.       | [^compose] |
 
-## Build and CI nodes
+# Build and CI nodes
 
 | Node                                     | Runs                                                                                    | Source             |
 | ---------------------------------------- | --------------------------------------------------------------------------------------- | ------------------ |
@@ -64,7 +64,7 @@ Every runtime component runs as an OCI container. Local development and CI use t
 - If a pull request cannot push packages (a fork or Dependabot), the image travels as the `api-image` artifact.[^agents-ci]
 - Gate 9 also pulls the image of the last successful `main` run to compare budgets.[^agents-ci]
 
-## Related sections
+# Related sections
 
 - Building blocks that these nodes run: [building block view](05-building-block-view.md).
 - Rules for logs, metrics, and health: [cross-cutting concepts](08-cross-cutting-concepts.md).

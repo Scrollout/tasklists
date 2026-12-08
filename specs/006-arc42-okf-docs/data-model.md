@@ -6,14 +6,14 @@ their places, their fields, and their relations. File layout and field rules:
 
 ## Bundle
 
-| Field         | Value                                                  | Source      |
-| ------------- | ------------------------------------------------------ | ----------- |
-| Root          | `docs/architecture/`                                   | R2          |
-| `okf_version` | `"0.3"`                                                | R1          |
-| `title`       | Tasklists architecture (arc42)                         | FR-010      |
-| `description` | One sentence: scope and when to use the bundle         | FR-010      |
-| `license`     | `LicenseRef-Proprietary`                               | R2          |
-| Credit        | arc42 template `b062033`, CC BY-SA 4.0, structure only | FR-008, R10 |
+| Field         | Value                                                                                                    | Source      |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ----------- |
+| Root          | `docs/architecture/`                                                                                     | R2          |
+| `okf_version` | `"0.3"`                                                                                                  | R1          |
+| `title`       | Tasklists architecture (arc42)                                                                           | FR-010      |
+| `description` | Scope, then "Use it for …" (form of the OKF sample bundles)                                              | FR-010      |
+| `license`     | `LicenseRef-Proprietary`                                                                                 | R2          |
+| Credit        | root frontmatter key `x-tasklists-structure`: arc42 template, `CC-BY-SA-4.0`, structure only, record R10 | FR-008, R10 |
 
 ## Concept types
 
@@ -63,7 +63,7 @@ follows FR-005. "Constitution" means `.specify/memory/constitution.md`.
 | Field                     | Rule                                                                                  | Requirement    |
 | ------------------------- | ------------------------------------------------------------------------------------- | -------------- |
 | `type`                    | one value from the table above                                                        | FR-012         |
-| `title`                   | display name                                                                          | FR-012         |
+| `title`                   | arc42 number and name, e.g. `01 Introduction and Goals` (index entries sort by title) | FR-012         |
 | `description`             | one sentence                                                                          | FR-011, FR-012 |
 | `sources[]`               | `id` (stable key), `resource` (repository path relative to the file, or URL), `title` | FR-003, FR-012 |
 | `generated`               | `{ by: "<tool>/<model>", at: "<RFC 3339 UTC>" }`                                      | FR-012         |

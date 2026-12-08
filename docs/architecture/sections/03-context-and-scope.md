@@ -1,6 +1,6 @@
 ---
 type: arc42 Section
-title: Context and Scope
+title: 03 Context and Scope
 description: The neighbors of Tasklists and the data it exchanges with them.
 tags: ["03"]
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
@@ -25,7 +25,7 @@ sources:
     title: CI workflow
 ---
 
-## Business context
+# Business context
 
 | Neighbor    | Direction                            | Data                                                                                  |
 | ----------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -34,16 +34,16 @@ sources:
 
 The system has no accounts and no sign-in.[^spec-001]
 
-## Technical context
+# Technical context
 
-| Neighbor              | Direction               | Data                                                                                       |
-| --------------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
-| Browser               | In: HTTP. Out: UI, JSON | The static UI bundle at `/`. The API at `/api/v1` on the same origin.[^constitution-stack] |
-| API clients           | In: HTTP. Out: JSON     | Lists, tasks, task status, and health. The paths are in the OpenAPI document.[^openapi]    |
-| PostgreSQL            | Out: SQL. In: rows      | Lists and tasks. The `db` service of `compose.yaml` runs it.[^compose]                     |
-| Metrics scraper       | In: HTTP. Out: metrics  | Prometheus metrics at `/metrics`.[^constitution-viii]                                      |
-| Health probes         | In: HTTP. Out: status   | `/health/live` and `/health/ready`. Readiness checks the database.[^constitution-viii]     |
-| CI and image registry | Out: image. In: pull    | The API image, tagged with the commit hash.[^ci]                                           |
+| Neighbor              | Direction               | Data                                                                                                                                                                                                                                                                                 |
+| --------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Browser               | In: HTTP. Out: UI, JSON | The static UI bundle and the API on one origin, at the paths of the "UI hosting" row of the [stack table](../../../.specify/memory/constitution.md#technology-stack--engineering-standards).[^constitution-stack]                                                                    |
+| API clients           | In: HTTP. Out: JSON     | Lists, tasks, task status, and health. The paths are in the OpenAPI document.[^openapi]                                                                                                                                                                                              |
+| PostgreSQL            | Out: SQL. In: rows      | Lists and tasks. The `db` service of `compose.yaml` runs it.[^compose]                                                                                                                                                                                                               |
+| Metrics scraper       | In: HTTP. Out: metrics  | Prometheus metrics at the path that [Principle VIII](../../../.specify/memory/constitution.md#viii-container-native-operations) names.[^constitution-viii]                                                                                                                           |
+| Health probes         | In: HTTP. Out: status   | A liveness path and a readiness path, as [Principle VIII](../../../.specify/memory/constitution.md#viii-container-native-operations) names them and the [OpenAPI document](../../../openapi/openapi.yaml) defines them. Readiness checks the database.[^constitution-viii][^openapi] |
+| CI and image registry | Out: image. In: pull    | The API image, tagged with the commit hash.[^ci]                                                                                                                                                                                                                                     |
 
 The `api` service of `compose.yaml` runs the API process.[^compose]
 The operations are listed in [the OpenAPI document](../../../openapi/openapi.yaml).

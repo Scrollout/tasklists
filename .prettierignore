@@ -1,0 +1,4 @@
+# OKF index and log files keep the `*` list marker of the official OKF implementation
+# (SPEC §8 and §9, src/reference_agent/bundle/index.py, okf-generate templates.md); Prettier writes `-`.
+docs/architecture/**/index.md
+docs/architecture/**/log.md
