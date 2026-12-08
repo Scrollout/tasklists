@@ -286,7 +286,7 @@ Q4.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T050 [US3] Tests in `ui/tests/docs/architecture-docs.test.ts` on the JSON after
+- [x] T050 [US3] Tests in `ui/tests/docs/architecture-docs.test.ts` on the JSON after
       `window.BUNDLE =` in `docs/architecture/viz.html` (keys `nodes`, `edges`, `bodies`,
       `types`, from the viewer's `generator.py`): `us3_01_each_concept_is_one_node_with_its_type`
       (US3 #1, FR-017, SC-005: node ids equal the concept ids; each node `type` equals the
@@ -299,21 +299,31 @@ Q4.
       `us3_04_visualize_writes_one_html_file_in_the_bundle_root` (US3 #4, FR-018: `viz.html` is
       the only `.html` file in `docs/architecture/`; each node `trust_tier` equals the T027 helper; in `target/docs-graph/lifecycle-viz.html` the fixture tiers are unverified and
       human-reviewed). Run them; confirm they fail (no file)
+      Result 2026-12-08: 4 of 4 failed ("docs/architecture/viz.html does not exist";
+      us3_04 found no `.html` file)
 
 ### Implementation for User Story 3
 
-- [ ] T051 [US3] Add the recipe `docs-graph` to `justfile`: clone the OKF repository into
+- [x] T051 [US3] Add the recipe `docs-graph` to `justfile`: clone the OKF repository into
       `.cache/okf/<okf_commit>/` if missing and check `HEAD`; in `okf_python_image`, install the
       hash-pinned PyYAML and call `reference_agent.viewer.generate_visualization` on
       `docs_bundle` (output `docs/architecture/viz.html`) and on
       `ui/tests/docs/fixtures/lifecycle/` (output `target/docs-graph/lifecycle-viz.html`); print the counts (research R7). Until T056 (US4), `git status` shows `viz.html` as untracked; do not
       commit it. Make `docs-check` call it as step 2, before the Vitest step
-- [ ] T052 [US3] In `.github/workflows/ci.yml` job `lint`, after the `just lint` step, upload
+- [x] T052 [US3] In `.github/workflows/ci.yml` job `lint`, after the `just lint` step, upload
       `docs/architecture/viz.html` as the artifact `architecture-graph` with the
       `actions/upload-artifact` pin the workflow already uses; `just actionlint`, `just zizmor`,
       and `ui/tests/repo/workflow-invariants.test.ts` pass
-- [ ] T053 [US3] Run `just docs-check`; T050 passes. Do quickstart Q4 in a browser; record the
+- [x] T053 [US3] Run `just docs-check`; T050 passes. Do quickstart Q4 in a browser; record the
       result
+      Result 2026-12-08: `just docs-check` 21 of 21 passed; `just docs-graph` printed 244 concepts,
+      1352 edges (244 files with `type:`); the fixture page 3 concepts, 1 edge. Q4 in headless
+      Chromium (Playwright, network on): the page shows 244 nodes and 1352 edges, no page error.
+      Quality Scenario `quality/idle-memory`: the panel shows type, title, description, generated,
+      4 sources, the body with 11 links, and 1 backlink (section 10). Search "idempotency" → 3 nodes
+      (search reads label, id, and tags only; no Architecture Decision matches). Type filter
+      `Architecture Decision` → 93 nodes: the viewer applies the last control only, so search and
+      filter do not combine (`viz.js`)
 
 **Checkpoint**: US1–US3 work; the graph shows every concept and link.
 

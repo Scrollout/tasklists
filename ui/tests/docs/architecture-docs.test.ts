@@ -846,3 +846,175 @@ describe('User Story 2: agents read and update the documentation as an OKF bundl
     ).toEqual(folders);
   });
 });
+
+// ---------------------------------------------------------------------------------------------
+// User Story 3: explore the architecture as a knowledge graph.
+
+const graphCommand = 'run `just docs-graph`';
+const vizFile = 'viz.html';
+const vizPath = join(bundleRoot, vizFile);
+const lifecycleVizPath = join(repo, 'target/docs-graph/lifecycle-viz.html');
+// The viewer template writes the graph as one line: `window.BUNDLE = <JSON>;`.
+const bundlePrefix = 'window.BUNDLE = ';
+// Defaults of the viewer `generator.py` `_walk_concepts` for an absent key.
+const viewerStatus = 'stable';
+const nodeFields = ['type', 'description', 'tags', 'status', 'generated', 'verified', 'sources'];
+const fixtureTiers: TrustTier[] = ['human-reviewed', 'unverified'];
+
+interface VizEdge {
+  source: string;
+  target: string;
+}
+
+/** The graph data of the viewer (`generator.py` `_build_graph`). */
+interface VizBundle {
+  nodes: Frontmatter[];
+  edges: VizEdge[];
+  bodies: Frontmatter;
+  types: unknown[];
+}
+
+/** The JSON after `window.BUNDLE =` in a page of the viewer. */
+function readViz(path: string): VizBundle {
+  if (!existsSync(path)) throw new Error(`${relative(repo, path)} does not exist: ${graphCommand}`);
+  const line = read(path)
+    .split('\n')
+    .find((text) => text.startsWith(bundlePrefix));
+  if (line === undefined) throw new Error(`${relative(repo, path)} has no ${bundlePrefix}`);
+  const data: unknown = JSON.parse(line.slice(bundlePrefix.length).replace(/;\s*$/, ''));
+  if (!isRecord(data)) throw new Error(`${relative(repo, path)}: graph is not an object`);
+  const list = (key: string): unknown[] => {
+    const value = data[key];
+    if (!Array.isArray(value)) throw new Error(`${relative(repo, path)}: ${key} is not a list`);
+    return value;
+  };
+  const inner = (item: unknown): Frontmatter =>
+    isRecord(item) && isRecord(item.data) ? item.data : {};
+  const bodies = data.bodies;
+  return {
+    nodes: list('nodes').map(inner),
+    edges: list('edges')
+      .map(inner)
+      .map((edge) => ({
+        source: stringField(edge, 'source'),
+        target: stringField(edge, 'target'),
+      })),
+    bodies: isRecord(bodies) ? bodies : {},
+    types: list('types'),
+  };
+}
+
+/** The concept id: the path from the bundle root without `.md` (`generator.py`). */
+function conceptId(doc: Doc): string {
+  return doc.rel.replace(/\.md$/, '');
+}
+
+/** The body as the viewer reads it: no first empty line, no last line break. */
+function viewerBody(doc: Doc): string {
+  return doc.body.replace(/^\n/, '').replace(/\n$/, '');
+}
+
+/** The frontmatter values that a node shows, with the viewer defaults for an absent key. */
+function expectedNodeFields(frontmatter: Frontmatter | null): Frontmatter {
+  const fm = frontmatter ?? {};
+  const list = (value: unknown): Frontmatter[] => {
+    if (isRecord(value)) return [value];
+    return Array.isArray(value) ? value.filter(isRecord) : [];
+  };
+  return {
+    type: stringField(fm, 'type'),
+    description: stringField(fm, 'description'),
+    tags: Array.isArray(fm.tags) ? fm.tags.map(String) : [],
+    status: stringField(fm, 'status') || viewerStatus,
+    generated: isRecord(fm.generated) ? fm.generated : {},
+    verified: list(fm.verified),
+    sources: list(fm.sources),
+  };
+}
+
+function nodesById(viz: VizBundle): Map<string, Frontmatter> {
+  return new Map(viz.nodes.map((node) => [stringField(node, 'id'), node]));
+}
+
+function htmlFiles(dir: string): string[] {
+  return filesUnder(dir).filter((path) => path.endsWith('.html'));
+}
+
+describe('User Story 3: explore the architecture as a knowledge graph', () => {
+  it('us3_01_each_concept_is_one_node_with_its_type', () => {
+    const concepts = readBundle(bundleRoot).filter(isConcept);
+    const viz = readViz(vizPath);
+    const ids = viz.nodes.map((node) => stringField(node, 'id'));
+    expect(ids.sort(), 'node ids').toEqual(concepts.map(conceptId).sort());
+    const nodes = nodesById(viz);
+    for (const doc of concepts) {
+      expect(stringField(nodes.get(conceptId(doc)), 'type'), `${doc.rel}: node type`).toBe(
+        stringField(doc.frontmatter, 'type'),
+      );
+    }
+    const types = [...new Set(concepts.map((doc) => stringField(doc.frontmatter, 'type')))].sort();
+    expect(viz.types, 'type filter').toEqual(types);
+  });
+
+  it('us3_02_selected_node_has_frontmatter_text_and_links', () => {
+    const concepts = readBundle(bundleRoot).filter(isConcept);
+    const viz = readViz(vizPath);
+    const nodes = nodesById(viz);
+    const idOfPath = new Map(concepts.map((doc) => [doc.path, conceptId(doc)]));
+    const expectedEdges: string[] = [];
+    for (const doc of concepts) {
+      const id = conceptId(doc);
+      const node = nodes.get(id);
+      expect(node, `${doc.rel}: node`).toBeDefined();
+      if (node === undefined) continue;
+      const expected = expectedNodeFields(doc.frontmatter);
+      for (const key of nodeFields) {
+        expect(node[key], `${doc.rel}: node ${key}`).toEqual(expected[key]);
+      }
+      expect(node.label, `${doc.rel}: node label`).toBe(stringField(doc.frontmatter, 'title'));
+      expect(viz.bodies[id], `${doc.rel}: body`).toBe(viewerBody(doc));
+      for (const path of conceptLinks(doc, bundleRoot)) {
+        const target = idOfPath.get(path);
+        if (target !== undefined && target !== id) expectedEdges.push(`${id} -> ${target}`);
+      }
+    }
+    const edges = viz.edges.map((edge) => `${edge.source} -> ${edge.target}`);
+    expect(edges.sort(), 'edges are the links between concepts').toEqual(expectedEdges.sort());
+  });
+
+  it('us3_03_nodes_carry_search_and_filter_fields', () => {
+    const concepts = readBundle(bundleRoot).filter(isConcept);
+    const nodes = nodesById(readViz(vizPath));
+    for (const doc of concepts) {
+      const node = nodes.get(conceptId(doc));
+      expect(stringField(node, 'id'), `${doc.rel}: id`).toBe(conceptId(doc));
+      expect(stringField(node, 'label'), `${doc.rel}: label`).toBe(
+        stringField(doc.frontmatter, 'title'),
+      );
+      expect(stringField(node, 'type'), `${doc.rel}: type`).not.toBe('');
+      expect(Array.isArray(node?.tags), `${doc.rel}: tags`).toBe(true);
+    }
+  });
+
+  it('us3_04_visualize_writes_one_html_file_in_the_bundle_root', () => {
+    expect(
+      htmlFiles(bundleRoot).map((path) => relative(bundleRoot, path)),
+      `${graphCommand}: one page`,
+    ).toEqual([vizFile]);
+    const pages: [string, string][] = [
+      [bundleRoot, vizPath],
+      [fixtureRoot, lifecycleVizPath],
+    ];
+    for (const [root, page] of pages) {
+      const nodes = nodesById(readViz(page));
+      for (const doc of readBundle(root).filter(isConcept)) {
+        expect(
+          stringField(nodes.get(conceptId(doc)), 'trust_tier'),
+          `${relative(repo, page)}: ${doc.rel} trust tier`,
+        ).toBe(trustTier(doc.frontmatter));
+      }
+    }
+    const tiers = readViz(lifecycleVizPath).nodes.map((node) => stringField(node, 'trust_tier'));
+    expect([...new Set(tiers)].sort(), 'fixture tiers').toEqual(fixtureTiers);
+  });
+});
