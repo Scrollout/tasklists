@@ -9,7 +9,7 @@ mod common;
 
 use std::any::Any;
 use std::future::Future;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use common::{Ids, JsonEncoder, count_idempotency_keys, run, runtime, shared_db};
 use domain::IdempotencyKey;
@@ -44,6 +44,19 @@ const BOUND_OFFSET: Duration = Duration::days(7300);
 /// ID seeds, unique per test.
 const SCHEDULE_SEED: u64 = 1101;
 const BOUND_SEED: u64 = 1102;
+
+/// Held by each test of this file for its whole run (T048, research R17). Under `cargo test` both
+/// tests share one database, and the schedule test's cutoff reaches the bound test's keys. Its
+/// batch deletes the oldest keys first; if the bound test deletes the same rows at that moment, the
+/// batch deletes fewer rows than `BATCH`, and `sweep_expired` stops before the test's own keys.
+static ONE_SWEEP_TEST: Mutex<()> = Mutex::new(());
+
+/// Waits until no other test of this file runs; a failed test does not block the other.
+fn one_sweep_test() -> MutexGuard<'static, ()> {
+    ONE_SWEEP_TEST
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
 
 /// Test IDs on a clock `offset` before the default test instant.
 fn ids(seed: u64, offset: Duration) -> Ids {
@@ -153,6 +166,7 @@ async fn next_sweep(done: &mut mpsc::UnboundedReceiver<Sweep>) -> tokio::time::I
 
 #[test]
 fn us3_03_each_interval_sweeps_expired_keys() {
+    let _one = one_sweep_test();
     let db = run(shared_db());
     let ids = Arc::new(ids(SCHEDULE_SEED, SCHEDULE_OFFSET));
     paused_runtime().block_on(async {
@@ -197,6 +211,7 @@ fn us3_03_each_interval_sweeps_expired_keys() {
 
 #[test]
 fn us3_04_a_hung_sweep_fails_by_its_bound() {
+    let _one = one_sweep_test();
     let db = run(shared_db());
     let ids = Arc::new(ids(BOUND_SEED, BOUND_OFFSET));
     paused_runtime().block_on(async {

@@ -351,3 +351,23 @@ claim not confirmed from a primary source.
   - `--cargo-arg=--profile=mutants` (mutants.rs): `cargo mutants --help` says "Additional args for
     all cargo invocations", so the build would also get `--profile`, where it names a cargo build
     profile.
+
+## R17 · Two sweep tests share one database
+
+- **Decision**: `us3_03` and `us3_04` in `crates/repository/tests/sweeper_schedule.rs` each hold
+  one static lock (`ONE_SWEEP_TEST`) for their whole run, so under `cargo test` they never
+  sweep at the same time. Under nextest each test is its own process with its own database.
+- **Evidence**:
+  - CI run 47952993992 on `6f4124c`, gate 5 (`cargo test`): `us3_03` failed with "sweep 0 left
+    expired keys", left 5, right 0. The same tests passed 20 of 20 under nextest (T039) and in
+    the earlier CI runs.
+  - The schedule test's cutoff reaches the bound test's keys (`SCHEDULE_OFFSET`,
+    `BOUND_OFFSET`). The batch query deletes the oldest keys first (`ORDER BY created_at
+    LIMIT $2`), so it picks the bound test's keys; `sweep_expired` stops when a batch deletes
+    fewer rows than the batch size.
+  - PostgreSQL 18, two sessions, 2026-12-08: while one session deleted the 5 oldest rows, the
+    batch delete (`LIMIT 2`) in the other waited, then deleted 0 rows; all 5 newer rows stayed.
+  - 40 local runs of the test binary did not fail before the change; 20 of 20 pass after it.
+- **Product effect**: none for 004. Two API instances that sweep at once can end a sweep early;
+  the next interval deletes the rest.
+- **Alternatives considered**: an isolated database for one test (one more container per run).
