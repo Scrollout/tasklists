@@ -1,0 +1,10 @@
+# D3 · docs · US4 #3, FR-019: a concept loses its type
+diff --git a/docs/architecture/runtime/add-a-task.md b/docs/architecture/runtime/add-a-task.md
+--- a/docs/architecture/runtime/add-a-task.md
++++ b/docs/architecture/runtime/add-a-task.md
+@@ -1,5 +1,4 @@
+ ---
+-type: Runtime Scenario
+ title: Add a task to a list
+ description: The API stores a new task at the end of its list.
+ tags: ["06", "001"]

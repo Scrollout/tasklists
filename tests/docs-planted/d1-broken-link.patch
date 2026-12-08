@@ -1,0 +1,14 @@
+# D1 · docs · US4 #1, FR-019: a concept links to a concept file that does not exist
+diff --git a/docs/architecture/deployment/seed-service.md b/docs/architecture/deployment/seed-service.md
+index e87423e..c37e1be 100644
+--- a/docs/architecture/deployment/seed-service.md
++++ b/docs/architecture/deployment/seed-service.md
+@@ -12,7 +12,7 @@ sources:
+ 
+ # Compose service seed
+ 
+-The `seed` service runs `psql` with the demo SQL file from `crates/repository/seeds`.[^compose] It is part of the [deployment view](../sections/07-deployment-view.md). It loads data into the [database service](db-service.md), which hosts the [database](../building-blocks/database.md).
++The `seed` service runs `psql` with the demo SQL file from `crates/repository/seeds`.[^compose] It is part of the [deployment view](../sections/07-deployment-view.md). It loads data into the [database service](db-service-missing.md), which hosts the [database](../building-blocks/database.md).
+ 
+ # Runtime properties
+ 

@@ -33,6 +33,10 @@ pre-commit:
       # Same command as CI gate 4: TLC on every formal/*.tla (fails on a model without a .cfg).
       glob: "formal/*.{tla,cfg}"
       run: just tlc
+    docs-check:
+      # Same command as CI gate 1: the OKF validator, the graph view, and the bundle tests.
+      glob: "docs/architecture/**"
+      run: just docs-check
     squawk:
       glob: "crates/repository/migrations/*.sql"
       run: just squawk

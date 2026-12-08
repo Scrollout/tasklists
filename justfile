@@ -61,6 +61,17 @@ image_budget_bytes := "26214400"
 # Run in a container with the repository mounted read-only; git may read it as any user.
 docker_ro := "docker run --rm -v \"$PWD\":/work:ro -w /work -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=*"
 
+# Architecture documentation bundle (spec 006, contracts/docs-check.md).
+docs_bundle := "docs/architecture"
+# OKF v0.3: one commit for the copied skills (.claude/skills/okf-*), the validator, and the viewer.
+okf_commit := "527e81aff55992be21507e97004286789126f88c"
+# The OKF tools are tool-mandated Python: they run only in this container (research R5, R12).
+okf_python_image := "python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5"
+okf_pyyaml := "pyyaml==6.0.4 --hash=sha256:a56491babf0d976625807953bd192dd9de973fccb3270e77b1a795b152a26175"
+okf_repository := "https://github.com/open-knowledge-format/open-knowledge-format.git"
+# Shell text for the OKF container: install the pinned PyYAML into /opt/pyyaml, or exit 2.
+okf_install_pyyaml := "printf \"%s\\n\" \"$OKF_PYYAML\" > /tmp/requirements.txt && pip install --quiet --disable-pip-version-check --root-user-action=ignore --no-cache-dir --only-binary :all: --require-hashes --target /opt/pyyaml -r /tmp/requirements.txt >&2 || exit 2"
+
 default: lint test
 
 # Generated code (never committed): UI client, limits, messages. Rust needs none.
@@ -104,6 +115,8 @@ lint:
     docker compose --env-file .env.example config -q
     cd ui && npm run lint && npm run check && npm run knip
     just repo-checks
+    just docs-check
+    just docs-planted
     scripts/check-sql-location.sh
     scripts/check-layers.sh
     just rust-line-length
@@ -121,6 +134,62 @@ lint:
 # Repository-level checks (Vitest, node environment): scripts, CI decisions, proofs, trusted list.
 repo-checks:
     cd ui && npx vitest run --config vitest.repo.config.ts --passWithNoTests
+
+# Architecture documentation (spec 006, contracts/docs-check.md): OKF conformance, the graph view,
+# then the project checks of the bundle. No report of an earlier run remains.
+docs-check:
+    rm -rf target/docs-check
+    just docs-validate
+    just docs-graph
+    cd ui && npx vitest run --config vitest.docs.config.ts
+
+# OKF validator of the copied okf-generate skill, warnings as failures. Exit: 0 conformant,
+# 1 findings, 2 could not run. The report also goes to target/docs-check/validate.txt (us2_01).
+docs-validate:
+    #!/usr/bin/env bash
+    set -uo pipefail
+    mkdir -p target/docs-check
+    {{docker_ro}} -e OKF_PYYAML="{{okf_pyyaml}}" {{okf_python_image}} sh -c '{{okf_install_pyyaml}}; \
+        PYTHONPATH=/opt/pyyaml exec python3 .claude/skills/okf-generate/scripts/validate.py --strict "$1"' \
+        sh "{{docs_bundle}}" | tee target/docs-check/validate.txt
+    exit "${PIPESTATUS[0]}"
+
+# Graph view of the bundle (research R7): the OKF viewer at okf_commit, with only PyYAML. Writes
+# docs/architecture/viz.html (generated, not committed) and, from the lifecycle fixture,
+# target/docs-graph/lifecycle-viz.html. The container sends the pages as a tar stream, so the host
+# user owns them.
+docs-graph:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    okf=".cache/okf/{{okf_commit}}"
+    if [ ! -d "$okf/.git" ]; then
+        rm -rf "$okf"
+        git init --quiet "$okf"
+        git -C "$okf" fetch --quiet --depth 1 "{{okf_repository}}" "{{okf_commit}}"
+        git -C "$okf" checkout --quiet --detach FETCH_HEAD
+    fi
+    head="$(git -C "$okf" rev-parse HEAD)"
+    if [ "$head" != "{{okf_commit}}" ]; then
+        echo "docs-graph: $okf is at $head, not {{okf_commit}}; delete it and run again" >&2
+        exit 1
+    fi
+    rm -rf target/docs-graph
+    mkdir -p target/docs-graph
+    {{docker_ro}} -e OKF_PYYAML="{{okf_pyyaml}}" -e OKF_SRC="$okf/src" {{okf_python_image}} sh -c '{{okf_install_pyyaml}}; \
+        mkdir /out && PYTHONPATH="/opt/pyyaml:$OKF_SRC" python3 -c "if True:
+            import sys
+            from pathlib import Path
+            from reference_agent.viewer import generate_visualization
+            for root, page in zip(sys.argv[1:], (\"viz.html\", \"lifecycle-viz.html\")):
+                print(root, generate_visualization(Path(root), Path(\"/out\", page)), file=sys.stderr)
+        " "$1" "$2" && tar -cf - -C /out .' \
+        sh "{{docs_bundle}}" ui/tests/docs/fixtures/lifecycle | tar -xf - -C target/docs-graph
+    mv target/docs-graph/viz.html "{{docs_bundle}}/viz.html"
+
+# Every planted fault in tests/docs-planted/ must make the documentation check fail (spec 006
+# FR-019, SC-006). Same runner as gate 10; scripts/docs-planted-check.sh runs the docs-check steps.
+docs-planted:
+    PLANTED_DIR=tests/docs-planted PROOF_CMD=scripts/docs-planted-check.sh scripts/check-planted-bugs.sh
 
 # Rust lines longer than `max_width` in rustfmt.toml (rustfmt does not split string literals).
 rust-line-length:

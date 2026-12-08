@@ -158,6 +158,14 @@ jobs:
         run: |
           { just lint; } 2>&1 | tee target/ci/gate-1.log
 
+      - name: Upload the architecture graph view (architecture-graph)
+        # `just docs-check` (in `just lint`) writes it; it is generated, so it is not committed.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: architecture-graph
+          path: docs/architecture/viz.html
+          if-no-files-found: error
+
       - name: Write the job summary
         if: always()
         continue-on-error: true

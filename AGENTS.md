@@ -10,6 +10,14 @@ This project uses [Spec Kit](https://github.com/github/spec-kit) (spec-driven de
 - Feature specs, plans, and tasks live under `specs/<NNN-feature-name>/`.
 - Typical flow: constitution → specify → (clarify) → plan → tasks → (analyze) → implement.
 
+**Architecture documentation** (`docs/architecture/`: arc42 sections as an OKF v0.3 bundle, spec 006):
+
+- If a change alters an element that a concept describes: update that concept in the same change, through the `okf-generate` skill (`.claude/skills/okf-generate/`)
+- Read concepts with the `okf-consume` skill (`.claude/skills/okf-consume/`)
+- An agent keeps the text and frontmatter keys that it did not write (OKF §4.1)
+- Do not edit the two skills: they are copies of OKF at the `okf_commit` pin in the `justfile`
+- Do not commit `docs/architecture/viz.html`: `just docs-graph` generates it
+
 ## Voice
 
 Applies to chat replies, specs, plans, docs, commit messages, and PR descriptions.
@@ -49,6 +57,7 @@ Workflow: `.github/workflows/ci.yml`. Each gate is a parallel job that calls the
 - Filters `proofs` (Rust, Cargo, toolchain, `proofs/**`) gate 10 and `formal` (`formal/**`) gate 4; a docs-only or spec-text change runs neither
 - Decisions live in `scripts/ci-decide.sh` (the `changes` job runs it and prints the reason for each gate); `ui/tests/repo/ci-paths.test.ts` tests it
 - `just repo-checks` (Vitest in `ui/tests/repo/`) runs inside gate 1 (`just lint`)
+- Gate 1 also runs `just docs-check` (OKF validator, graph view, `ui/tests/docs/`) and `just docs-planted` (each `tests/docs-planted/*.patch` must fail `scripts/docs-planted-check.sh`), then uploads `docs/architecture/viz.html` as the artifact `architecture-graph`
 - Update `picomatch` in `ui/package.json` together with the `dorny/paths-filter` pin in `ci.yml`, so `ci-paths.test.ts` matches CI
 - Gate 9 (`perf`) measures `main` and the pull request on the same runner: `scripts/perf-baseline.sh` pulls the image of the last successful `main` run (`:sha-<main sha>`, `PERF_BASELINE_IMAGE`), `just perf` measures it, then the pull request image, then `scripts/compare-budgets.sh` compares the two
 - If `main`'s image cannot be pulled (e.g. a fork without package read): gate 9 falls back to the `perf-budgets` artifact of that `main` run and says so in the log and job summary; a push to `main` measures alone and stores the artifact
@@ -91,6 +100,7 @@ Implements "Tooling parity" in the constitution: editor, pre-commit, and CI repo
 | cargo-machete | Rust dependencies | none |
 | Knip | unused files, exports, and dependencies in `ui/` | `ui/knip.jsonc` |
 | Semgrep CE | Rust, TypeScript, JavaScript, Dockerfile, workflows; fails on ERROR | `.semgrep/` (vendored rule packs), `.semgrepignore` |
+| OKF validator + architecture-docs test | `docs/architecture/`: OKF v0.3 conformance (`validate.py --strict`), sources, links, arc42 order, graph view (`just docs-check`) | `.claude/skills/okf-generate/scripts/validate.py`, `ui/tests/docs/architecture-docs.test.ts` |
 | `check-openapi-copies.sh` | `openapi/openapi.yaml` vs `specs/001-tasklists-tracer/contracts/openapi.yaml` (must be identical) | none |
 
 To change the API contract: edit `openapi/openapi.yaml`, copy it to the spec folder; `just lint` checks they match.

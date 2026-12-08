@@ -11,3 +11,6 @@ project.inlang/.lix/
 project.inlang/README.md
 project.inlang/.meta.json
 project.inlang/cache/
+# OKF index file of the docs fixture keeps the `*` list marker of the official OKF implementation
+# (see the root .prettierignore).
+tests/docs/fixtures/**/index.md
