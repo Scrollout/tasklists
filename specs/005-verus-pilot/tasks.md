@@ -165,7 +165,8 @@ spike": use `target/spike-005.diff` (untracked, research Evidence) as the starti
 - [X] T039 Run `just lint` and `just test`; expect both to pass (gates 1–3, Tooling parity)
 - [X] T040 Run every step of `specs/005-verus-pilot/quickstart.md` in order; fix any step whose output differs from its "Expected" line in the code or in `quickstart.md`, whichever is wrong per the evidence
 - [X] T041 Fill the scenario-to-check map below with the final test and patch names; every acceptance scenario of spec.md names at least one check (constitution III)
-- [ ] T042 After the maintainer pushes the branch (their explicit word only): read gate 10 of the pull-request run in CI, confirm it ran `api` proofs and 17 planted bugs, and record the cold gate 10 time in `specs/005-verus-pilot/research.md` R7
+- [X] T042 After the maintainer pushes the branch (their explicit word only): read gate 10 of the pull-request run in CI, confirm it ran `api` proofs and 17 planted bugs, and record the cold gate 10 time in `specs/005-verus-pilot/research.md` R7
+  Result (2026-12-08): 005 was rebased onto 004 and fast-forwarded into `004-rust-test-hardening` (owner: "merge it locally, without PR"); pushed in draft PR #7. CI run 47949096349 on `ab2f555`, gate 10: pass; "41 verified, 0 errors" and "20 verified, 0 errors"; 17 of 17 planted bugs rejected (12 of `domain`, 5 of `api`). Job time 4 min 55 s with a Verus cache hit on a restore key, so not a cold time (R7).
 
 ---
 

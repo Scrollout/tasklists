@@ -157,6 +157,9 @@ Spike results:
   - The cache of `target/verus` keys on `Cargo.lock` and the pins; `api` adds its dependencies
     (`axum`, `tokio`, `sqlx`) to that build. Warm: 27.6 s for both crates (spike). Cold time
     in CI: measure in the first run; the job timeout is 15 minutes
+- **Measured** (2026-12-08, CI run 47949096349, gate 10 with `api`): 4 min 55 s for the job. The
+  Verus cache was restored from a restore key (an older build directory), so this is not a cold
+  time; a cold run was not measured.
 - **Docs**: `AGENTS.md` gate 10 line and Verus row name `crates/api` too; the Verus upgrade
   line names the `vstd` pin in `crates/api/Cargo.toml` as well.
 
