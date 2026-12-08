@@ -90,8 +90,10 @@ bundle`, exit 1 with `--strict`.
 
 ## R6. Project checks that the OKF validator does not do
 
-- **Decision**: one Vitest file, `ui/tests/repo/architecture-docs.test.ts`, run by
-  `just repo-checks` (gate 1). It reads the bundle with the `yaml` package (already a
+- **Decision**: one Vitest file, `ui/tests/docs/architecture-docs.test.ts`, with its own config
+  `ui/vitest.docs.config.ts`, run by `just docs-check` (gate 1) after `just docs-graph`. It sits
+  outside `tests/repo/`, so `just repo-checks` does not run it before the graph exists, and it
+  does not run twice in `just lint`. It reads the bundle with the `yaml` package (already a
   dependency, `ui/package.json`) and checks:
   - each source path and body link that resolves outside the bundle points to an existing
     repository file (FR-019, the part `validate.py` treats as external);
@@ -128,8 +130,9 @@ bundle`, exit 1 with `--strict`.
   - Two runs gave byte-identical files. The only time-dependent value is `stale` from
     `stale_after` (`is_stale` reads the clock); this bundle sets no `stale_after` (R10).
   - Principle X: "Generated code MUST NOT be committed, except `.sqlx/`". The file is generated
-    from the bundle on each run, so it cannot fall out of date. This meets FR-020 by
-    construction: no committed copy exists that could differ from the bundle.
+    from the bundle on each run, so it cannot fall out of date. FR-020 makes the check fail
+    if a change adds the file to the repository (`git ls-files`), so no committed copy can
+    differ from the bundle.
   - **Viewer limits**, from `generator.py` and `templates/viz.html`:
     - Edges come only from body links whose target ends in `.md` (`_LINK_RE`); path fields
       (OKF §6.4) are not edges. Rule: each path field to a concept is also a body link (R6).

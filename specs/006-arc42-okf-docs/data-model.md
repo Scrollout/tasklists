@@ -101,24 +101,24 @@ body link.
 
 ## Traceability: requirement → check
 
-| Requirement     | Check                                                                                                                                        | Kind                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| FR-001, FR-001a | `architecture-docs.test.ts`: 12 sections in order; no diagram fences or images                                                               | automated                   |
-| FR-002, FR-002a | `architecture-docs.test.ts`: types, directories; level-2 blocks only under `domain`, `api`, `repository`                                     | automated                   |
-| FR-003          | `architecture-docs.test.ts`: at least one source per concept; `validate.py` W108 (footnote without source)                                   | automated + review (SC-002) |
-| FR-004          | review of numbers and version strings (SC-007)                                                                                               | review                      |
-| FR-005          | `architecture-docs.test.ts`: each section cites at least one source of the Section sources table, or states what is missing; review (SC-001) | automated + review          |
-| FR-006          | `architecture-docs.test.ts`: one Decision per research `R<N>` heading and per stack row                                                      | automated                   |
-| FR-007          | review                                                                                                                                       | review                      |
-| FR-008, FR-010  | `architecture-docs.test.ts`: root frontmatter keys and credit link                                                                           | automated                   |
-| FR-009          | `validate.py --strict`                                                                                                                       | automated                   |
-| FR-011          | `validate.py` (index shape) + `architecture-docs.test.ts` (each directory has `index.md` listing each file)                                  | automated                   |
-| FR-012          | `architecture-docs.test.ts`: required fields                                                                                                 | automated                   |
-| FR-013          | `architecture-docs.test.ts`: `verified` actors use `human:`                                                                                  | automated + review          |
-| FR-014          | `validate.py` (W116 for a bad `superseded_by`) + `architecture-docs.test.ts` (mirrored body link)                                            | automated                   |
-| FR-015          | `architecture-docs.test.ts`: skill files equal the pinned upstream list; license present                                                     | automated                   |
-| FR-016, FR-016a | `architecture-docs.test.ts`: one Principle per constitution principle, one Feature per spec folder; each element links to its section        | automated                   |
-| FR-017, FR-018  | `just docs-graph` writes `viz.html`; node count equals concept count (quickstart Q4)                                                         | automated + manual view     |
-| FR-019          | `validate.py` W115/W120 + `architecture-docs.test.ts` repository paths; 3 planted faults (`just docs-planted`)                               | automated                   |
-| FR-020          | `viz.html` is generated, never committed (R7)                                                                                                | by construction             |
-| FR-021          | `architecture-docs.test.ts`: `AGENTS.md` holds the rule text                                                                                 | automated                   |
+| Requirement     | Check                                                                                                                                                                                      | Kind                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------- |
+| FR-001, FR-001a | `architecture-docs.test.ts`: 12 sections in order; no diagram fences or images                                                                                                             | automated                   |
+| FR-002, FR-002a | `architecture-docs.test.ts`: types, directories; level-2 blocks only under `domain`, `api`, `repository`                                                                                   | automated                   |
+| FR-003          | `architecture-docs.test.ts`: at least one source per concept; `validate.py` W108 (footnote without source)                                                                                 | automated + review (SC-002) |
+| FR-004          | `architecture-docs.test.ts`: no justfile pin value and no constitution budget value in any concept; review of other values (SC-007)                                                        | automated + review          |
+| FR-005          | `architecture-docs.test.ts`: each section cites at least one source of the Section sources table, or states what is missing; review (SC-001)                                               | automated + review          |
+| FR-006          | `architecture-docs.test.ts`: one Decision per research `R<N>` heading and per stack row                                                                                                    | automated                   |
+| FR-007          | `architecture-docs.test.ts`: no `AGENTS.md` Voice filler word outside code; review of ASD-STE100 and US spelling                                                                           | automated + review          |
+| FR-008, FR-010  | `architecture-docs.test.ts`: root frontmatter keys and credit link                                                                                                                         | automated                   |
+| FR-009          | `validate.py --strict`                                                                                                                                                                     | automated                   |
+| FR-011          | `validate.py` (index shape) + `architecture-docs.test.ts` (each directory has `index.md` listing each file)                                                                                | automated                   |
+| FR-012          | `architecture-docs.test.ts`: required fields                                                                                                                                               | automated                   |
+| FR-013          | `architecture-docs.test.ts`: `verified` actors use `human:`; trust tier in `viz.html` is "unverified" for each concept, and "human-reviewed" for the fixture concept with a `human:` actor | automated                   |
+| FR-014          | `validate.py` (W116 for a bad `superseded_by`) + `architecture-docs.test.ts` (mirrored body link, on the bundle and on the deprecated fixture concept)                                     | automated                   |
+| FR-015          | `architecture-docs.test.ts`: skill files equal the pinned upstream list; license present                                                                                                   | automated                   |
+| FR-016, FR-016a | `architecture-docs.test.ts`: one Principle per constitution principle, one Feature per spec folder; each element links to its section                                                      | automated                   |
+| FR-017, FR-018  | `architecture-docs.test.ts` on the JSON in `viz.html`: nodes = concepts, edges = distinct links between different concepts, bodies, types, search fields (quickstart Q4)                   | automated + manual view     |
+| FR-019          | `validate.py` W115/W120 + `architecture-docs.test.ts` repository paths; 3 planted faults (`just docs-planted`)                                                                             | automated                   |
+| FR-020          | `architecture-docs.test.ts`: `git ls-files` lists no `viz.html`; `.gitignore` holds it                                                                                                     | automated                   |
+| FR-021          | `architecture-docs.test.ts`: `AGENTS.md` holds the rule text, the `okf-generate` path, and the keep-text rule                                                                              | automated                   |

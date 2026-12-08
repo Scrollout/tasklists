@@ -89,6 +89,13 @@ statement.
    copy the value.
 4. **Given** an arc42 section with no supported content (e.g. no recorded risks), **When** the
    reader opens it, **Then** the section says so and names what is missing.
+5. **Given** any arc42 view, **When** the reader opens it, **Then** it shows tables and lists,
+   and no diagram or diagram code (FR-001a).
+6. **Given** the documentation root, **When** the reader opens it, **Then** it credits the arc42
+   template and its license as the source of the structure (FR-008).
+7. **Given** any concept, **When** its text is checked, **Then** its prose, outside code, contains none of the
+   filler words that `AGENTS.md` Voice forbids (e.g. "perhaps", "basically"), and a review finds
+   it in ASD-STE100 US English (FR-007).
 
 ---
 
@@ -117,6 +124,17 @@ answers from the repository → it answers each from the bundle and names source
    calculates its trust tier, **Then** the tier is "unverified".
 5. **Given** the maintainer confirms a concept and states their actor id, **When** the
    confirmation is recorded, **Then** the trust tier becomes "human-reviewed".
+6. **Given** the repository, **When** an agent looks for the OKF skills, **Then** it finds
+   `okf-generate` and `okf-consume` at the pinned OKF version, with their license (FR-015).
+7. **Given** a retired, replaced, or moved concept, **When** a reader opens it, **Then** it is
+   marked deprecated and links to its replacement (FR-014).
+8. **Given** the building block view, **When** an agent reads it, **Then** it finds one concept
+   per crate, the UI, the database, and the image, and module concepts only for `domain`,
+   `api`, and `repository`, each linked to its section (FR-002, FR-002a).
+9. **Given** a research record entry or a constitution stack row, **When** an agent looks in
+   the decisions, **Then** one decision concept links to it (FR-006).
+10. **Given** a constitution principle or a feature, **When** an agent looks for it, **Then** one
+    concept summarizes it in one paragraph and links to its source file (FR-016a).
 
 ---
 
@@ -131,17 +149,19 @@ building blocks and decisions that support it).
 section order hides, e.g. which decisions affect which quality goals.
 
 **Independent Test**: Open the graph view → the number of nodes equals the number of concepts
-in the bundle, and the number of edges equals the number of links and path fields between
-concepts (OKF §6.4).
+in the bundle, and the number of edges equals the number of links between two different
+concepts (each path field to a concept is also a link, OKF §6.4).
 
 **Acceptance Scenarios**:
 
 1. **Given** the bundle, **When** the maintainer opens the graph view, **Then** each concept
-   shows as one node, marked by its type.
-2. **Given** a node, **When** the maintainer selects it, **Then** the view shows its
-   frontmatter, its text, its outgoing links, and its backlinks.
-3. **Given** the graph view, **When** the maintainer searches for a word or filters by type,
-   **Then** only the matching nodes show.
+   shows as one node, with its type.
+2. **Given** a node, **When** the maintainer selects it, **Then** the view has its frontmatter,
+   its text, its outgoing links, and the links that point to it (its backlinks).
+3. **Given** the graph view, **When** the maintainer searches or filters, **Then** each node has
+   the title, ID, tags, and type that the search and the type filter read.
+4. **Given** the bundle, **When** the maintainer makes the graph view, **Then** the OKF
+   reference `visualize` tool writes it as one HTML file in the bundle root (FR-018).
 
 ---
 
@@ -163,8 +183,12 @@ path that does not exist, a concept without `type` → the check fails for each 
    **Then** it fails and names the concept and the link.
 2. **Given** a source that names a repository path that does not exist, **When** the check
    runs, **Then** it fails and names the concept and the path.
-3. **Given** a graph view that does not match the current bundle, **When** the check runs,
-   **Then** it fails.
+3. **Given** a concept without a type, **When** the check runs, **Then** it fails and names the
+   concept.
+4. **Given** a graph view file added to the repository, **When** the check runs, **Then** it
+   fails and names the file (FR-020).
+5. **Given** `AGENTS.md`, **When** an agent starts a task, **Then** it finds the rule to update a
+   concept in the same change, through `okf-generate` (FR-021).
 
 ---
 
@@ -179,8 +203,9 @@ path that does not exist, a concept without `type` → the check fails for each 
   deprecated, and points to the new one (OKF §5.4).
 - A concept moves to a new path → a short deprecated concept stays at the old path and points
   to the new path, so old links still work (OKF §5.4).
-- Two concepts state different facts on the same topic → the check cannot see this; review
-  must. The concept that cites the defining source wins.
+- Two concepts state different facts on the same topic → each concept links to the place that
+  defines the fact (FR-003, FR-004), so the defining source wins; the check cannot see the
+  conflict, and review (SC-002) must.
 - A glossary term has a different meaning in a feature spec → the glossary links to the spec
   definition and names the feature.
 - A concept is linked from no other concept → it is still listed in its directory index, so
@@ -190,11 +215,11 @@ path that does not exist, a concept without `type` → the check fails for each 
 - A value changes often (e.g. a tool version) → the concept links to its definition and does
   not copy it.
 - A person edits a concept that an agent generated → the agent keeps the person's text and
-  unknown keys on its next update (OKF §4.1; `okf-generate` rule 6).
-- A reader opens the graph view without network access → the view cannot load its libraries;
-  the reader uses the index files instead.
-- A newer OKF version is released → the bundle keeps its declared version until a feature
-  changes it.
+  unknown keys on its next update (FR-021; OKF §4.1; `okf-generate` rule 6).
+- A reader opens the graph view without network access → the view cannot load its libraries
+  (FR-018); the reader uses the index files instead (FR-011).
+- A newer OKF version is released → the bundle keeps its declared version (FR-009, FR-010) and
+  the pinned skills (FR-015) until a feature changes them.
 
 ## Requirements _(mandatory)_
 
@@ -257,21 +282,24 @@ path that does not exist, a concept without `type` → the check fails for each 
   source file, and SHALL NOT copy requirement text or values from it (Principle IX). arc42
   elements SHALL link to the principles and features that motivate them.
 - **FR-017** (Ubiquitous): System SHALL provide a graph view of the bundle with one node per
-  concept and one directed edge per link or path field between concepts, marked by type, with
-  search, a type filter, and for a selected node its content, outgoing links, and backlinks.
+  concept and one directed edge per link between two different concepts (each path field to a
+  concept is also a link), with the type of each node, search, a type filter, and for a selected node its content, outgoing links, and backlinks.
 - **FR-018** (Ubiquitous): System SHALL make the graph view with the OKF reference `visualize`
-  tool, as one HTML file next to the bundle (owner decision 2026-12-08).
+  tool, as one HTML file in the bundle root, made from the current bundle on each run (owner
+  decision 2026-12-08).
 
 **Drift check**
 
 - **FR-019** (Unwanted behavior): **If** the bundle does not conform to OKF v0.3, a link
   between concepts does not resolve, or a source names a repository path that does not exist,
   **then** System SHALL fail the check of the change and name the concept and the fault.
-- **FR-020** (Unwanted behavior): **If** the graph view does not match the current bundle,
-  **then** System SHALL fail the check of the change.
+- **FR-020** (Unwanted behavior): **If** a change adds a graph view file to the repository,
+  **then** System SHALL fail the check of the change and name the file (Principle X: the view is
+  generated, so no committed copy can differ from the bundle).
 - **FR-021** (Ubiquitous): System SHALL state in `AGENTS.md` the rule "If a change alters an
-  element that a concept describes: update that concept in the same change", and that agents
-  update concepts through `okf-generate`.
+  element that a concept describes: update that concept in the same change", that agents
+  update concepts through `okf-generate`, and that an agent keeps the text and frontmatter keys
+  it did not write (OKF §4.1).
 
 ### Key Entities
 

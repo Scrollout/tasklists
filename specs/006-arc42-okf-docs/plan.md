@@ -35,7 +35,7 @@ PyYAML `6.0.4` (hash-pinned); `yaml` npm package (existing); Vitest (existing); 
 
 **Storage**: files in `docs/architecture/`; cache `.cache/okf/<commit>/` (gitignored)
 
-**Testing**: `validate.py --strict`; `ui/tests/repo/architecture-docs.test.ts` (Vitest, node);
+**Testing**: `validate.py --strict`; `ui/tests/docs/architecture-docs.test.ts` (Vitest, node, own config);
 planted patches in `tests/docs-planted/` through `scripts/check-planted-bugs.sh`; review steps
 for FR-003, FR-004, FR-007 ([quickstart.md](quickstart.md) Q3)
 
@@ -121,7 +121,10 @@ docs/architecture/                     # the bundle (contracts/bundle-layout.md)
 ├── okf-generate/                      # copied from OKF 527e81a, unchanged (SKILL.md, references/, scripts/validate.py)
 ├── okf-consume/                       # copied unchanged (SKILL.md, references/, scripts/scan.py)
 └── OKF-LICENSE.md                     # Apache-2.0 text from the OKF repository
-ui/tests/repo/architecture-docs.test.ts  # project checks (R6)
+ui/vitest.docs.config.ts                # Vitest config for tests/docs/ only (R6)
+ui/tests/docs/architecture-docs.test.ts  # project checks (R6)
+ui/tests/docs/fixtures/lifecycle/          # 3-concept OKF bundle: unverified, human-reviewed, deprecated (US2 #4, #5, #7)
+ui/tests/repo/docs-planted-check.test.ts # exit codes of scripts/docs-planted-check.sh
 tests/docs-planted/                    # d1–d3 patches (R8)
 scripts/docs-planted-check.sh          # PROOF_CMD for the planted runner
 justfile                               # okf_* pins; docs-check, docs-graph, docs-planted; lint calls them
@@ -137,17 +140,19 @@ planted runner, gate 1. No new CI job, no new crate.
 
 ## Implementation Order
 
-1. Test first: `architecture-docs.test.ts` cases for P1 (root frontmatter, 12 sections in
-   order, required fields, repository sources exist); they fail on the empty bundle
+1. Test first: `architecture-docs.test.ts` cases for P1 (12 sections in order, required fields,
+   repository sources exist, values linked not copied, no diagrams, arc42 credit, no filler
+   words); they fail on the empty bundle
 2. P1 (US1): `docs/architecture/index.md`, `log.md`, `sections/index.md`, and the 12 section
    concepts, each sourced or stating what is missing; `just docs-check` (Vitest part) in
    `just lint`
-3. P2 (US2): copy the two skills and the license; justfile pins; validator step in
-   `just docs-check`; then tests for FR-002a, FR-006, FR-016a first; then the element,
-   principle, and feature concepts through `okf-generate`, one directory at a time
-4. P3 (US3): `just docs-graph`; `.gitignore`; gate 1 artifact upload
-5. P4 (US4): the 3 planted patches, `scripts/docs-planted-check.sh`, `just docs-planted`;
-   pre-commit command; `AGENTS.md` rule and rows
+3. P2 (US2): tests first (root frontmatter and indexes, trust tiers, skills, lifecycle, FR-002a,
+   FR-006, FR-016a); then the lifecycle fixture; copy the two skills and the license; justfile pins;
+   validator step in `just docs-check`; then the element, principle, and feature concepts
+   through `okf-generate`, one directory at a time
+4. P3 (US3): graph tests first; `just docs-graph`; gate 1 artifact upload
+5. P4 (US4): tests first; `.gitignore` entry for `viz.html` (FR-020); the 3 planted patches,
+   `scripts/docs-planted-check.sh`, `just docs-planted`; pre-commit command; `AGENTS.md` rule and rows
 6. `just lint`; quickstart Q1–Q8 (review steps by the maintainer); CI run on the pull request
 
 ## Complexity Tracking
