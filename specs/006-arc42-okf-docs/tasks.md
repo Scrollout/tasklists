@@ -445,9 +445,12 @@ Q4.
         `principles/index.md` sorts Roman numerals as text (IX before V). An agent reads faster
         than a person: the maintainer decides if this stands for SC-003.
       - 2026-12-08 maintainer: "T064 done". Review closed; language rewrite continues in T074.
-- [ ] T065 After the maintainer pushes the branch (their explicit word only): read gate 1 of the
+- [x] T065 After the maintainer pushes the branch (their explicit word only): read gate 1 of the
       pull-request run; confirm `just docs-check` and `just docs-planted` ran and the
       `architecture-graph` artifact exists; record the run id in this task
+      Result 2026-12-08: PR #8, run 48057117139, gate 1 passed: validate.py conformant (261 files),
+      d1–d3 rejected, artifact `architecture-graph` uploaded. Gates 2–3 failed: `npm test` also ran
+      `tests/docs/` (jsdom); `ui/vitest.config.ts` now excludes `tests/docs/**` (Path Conventions).
 
 ---
 
