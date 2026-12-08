@@ -1,9 +1,9 @@
 ---
 type: Quality Scenario
 title: Security level and headers
-description: The system meets the OWASP ASVS level, limits the request body size, and sets the security headers that the Standards name.
+description: The system meets the OWASP ASVS level, with a body limit and security headers.
 tags: ["10", security]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:17Z" }
 sources:
   - id: constitution-standards
     resource: ../../../.specify/memory/constitution.md#technology-stack--engineering-standards

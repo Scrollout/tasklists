@@ -1,9 +1,9 @@
 ---
 type: Runtime Scenario
 title: Mark a task done or open
-description: A user changes the status of a task, the API applies the change only for the version the user saw, and the page shows the stored task.
+description: The API applies a status change only for the task version the user saw.
 tags: ["06", "001"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:34Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
@@ -36,7 +36,7 @@ sources:
 
 # Mark a task done or open
 
-This scenario covers [User Story 2 of feature 001](../features/001-tasklists-tracer.md): the user marks a task done or open, and a change by another user is not overwritten.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
+This scenario covers [User Story 2 of feature 001](../features/001-tasklists-tracer.md).[^spec-001] The user marks a task done or open, and a change by another user is not overwritten.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
 
 # Steps
 

@@ -1,9 +1,9 @@
 ---
 type: Building Block
 title: api::dto
-description: JSON shapes of the API and the encoders that build the responses stored with idempotency keys.
+description: JSON shapes of the API and the encoders for stored responses.
 tags: ["05", api]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:38Z" }
 sources:
   - id: dto
     resource: ../../../../crates/api/src/dto.rs

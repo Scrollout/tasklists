@@ -1,9 +1,9 @@
 ---
 type: Glossary Term
 title: Test Container
-description: "A database container that a test run starts, labeled as a test container of its package."
+description: A database container that a test run starts and labels.
 tags: [glossary]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:50Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:21Z" }
 sources:
   - id: spec-004
     resource: ../../../specs/004-rust-test-hardening/spec.md#key-entities

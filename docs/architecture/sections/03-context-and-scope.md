@@ -3,7 +3,7 @@ type: arc42 Section
 title: 03 Context and Scope
 description: The neighbors of Tasklists and the data it exchanges with them.
 tags: ["03"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:30Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
@@ -38,7 +38,7 @@ The system has no accounts and no sign-in.[^spec-001]
 
 | Neighbor              | Direction               | Data                                                                                                                                                                                                                                                                                 |
 | --------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Browser               | In: HTTP. Out: UI, JSON | The static UI bundle and the API on one origin, at the paths of the "UI hosting" row of the [stack table](../../../.specify/memory/constitution.md#technology-stack--engineering-standards).[^constitution-stack]                                                                    |
+| Browser               | In: HTTP. Out: UI, JSON | One origin serves the static UI bundle and the API, at the "UI hosting" paths of the [stack table](../../../.specify/memory/constitution.md#technology-stack--engineering-standards).[^constitution-stack]                                                                           |
 | API clients           | In: HTTP. Out: JSON     | Lists, tasks, task status, and health. The paths are in the OpenAPI document.[^openapi]                                                                                                                                                                                              |
 | PostgreSQL            | Out: SQL. In: rows      | Lists and tasks. The `db` service of `compose.yaml` runs it.[^compose]                                                                                                                                                                                                               |
 | Metrics scraper       | In: HTTP. Out: metrics  | Prometheus metrics at the path that [Principle VIII](../../../.specify/memory/constitution.md#viii-container-native-operations) names.[^constitution-viii]                                                                                                                           |

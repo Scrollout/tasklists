@@ -1,9 +1,9 @@
 ---
 type: Cross-cutting Concept
 title: Code Proofs
-description: Verus proves the domain rules, each proof rejects a planted bug, and a list names what the proofs do not cover.
+description: Verus proves the domain rules, and each proof rejects a planted bug.
 tags: ["08"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:53Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:28Z" }
 sources:
   - id: constitution-xi
     resource: ../../../.specify/memory/constitution.md#xi-proved-domain-code

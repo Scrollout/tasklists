@@ -3,7 +3,7 @@ type: arc42 Section
 title: 07 Deployment View
 description: The containers, Compose services, CI jobs, and image registry that run and build Tasklists.
 tags: ["07"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:55:50Z" }
 sources:
   - id: compose
     resource: ../../../compose.yaml
@@ -77,19 +77,19 @@ No source in the repository describes a production host or a hosting provider.
 
 Each deployment node has its own concept:
 
-- [CI image job](../deployment/ci-image-job.md) - Gate 6 builds the API image once on a CI runner, checks it, and hands it to gates 7 to 9 by digest.
-- [CI runner](../deployment/ci-runner.md) - Each gate of the CI workflow runs as a parallel job on a hosted Ubuntu runner and calls the same `just` recipe as a local run.
-- [Compose service api](../deployment/api-service.md) - The `api` service of `compose.yaml` runs the Tasklists image as a hardened container that serves the API and the UI.
-- [Compose service api-contract](../deployment/api-contract-service.md) - The `api-contract` service runs the same image as `api` with a raised write limit so that contract tests do not hit the rate limit.
-- [Compose service api-test](../deployment/api-test-service.md) - The `api-test` service runs the same image as `api` for end-to-end and load tests, with its own rate limit client header.
+- [CI image job](../deployment/ci-image-job.md) - Gate 6 builds the API image once on a CI runner.
+- [CI runner](../deployment/ci-runner.md) - Each CI gate runs as a parallel job on a hosted Ubuntu runner.
+- [Compose service api](../deployment/api-service.md) - The `api` service runs the Tasklists image as a hardened container.
+- [Compose service api-contract](../deployment/api-contract-service.md) - The `api-contract` service runs the `api` image with a raised write limit.
+- [Compose service api-test](../deployment/api-test-service.md) - The `api-test` service runs the `api` image for end-to-end and load tests.
 - [Compose service contract](../deployment/contract-service.md) - The `contract` service runs Schemathesis against `api-contract` to check the API against the OpenAPI file.
-- [Compose service db](../deployment/db-service.md) - The `db` service of `compose.yaml` runs PostgreSQL as a hardened container with a named data volume.
+- [Compose service db](../deployment/db-service.md) - The `db` service runs PostgreSQL as a hardened container with a named data volume.
 - [Compose service k6](../deployment/k6-service.md) - The `k6` service runs the load tests against `api-test` and reads the internal metrics listener.
-- [Compose service seed](../deployment/seed-service.md) - The `seed` service is a one-shot container that loads demo data into the database in the `dev` profile.
-- [Compose service tlc](../deployment/tlc-service.md) - The `tlc` service runs the TLA+ model checker in a hardened Java container in the `tlc` profile.
-- [Container registry](../deployment/container-registry.md) - The GitHub container registry `ghcr.io` stores the image of each CI run under a tag of the git commit.
-- [Image build stages](../deployment/image-build-stages.md) - The `Dockerfile` builds the UI and the static Rust binary in separate stages on the build host.
-- [Image runtime stage](../deployment/image-runtime-stage.md) - The last `Dockerfile` stage is a distroless non-root image that holds only the `tasklists` binary and the built UI.
+- [Compose service seed](../deployment/seed-service.md) - The `seed` service is a one-shot container that loads demo data into the database.
+- [Compose service tlc](../deployment/tlc-service.md) - The `tlc` service runs the TLA+ model checker in a Java container.
+- [Container registry](../deployment/container-registry.md) - The GitHub container registry `ghcr.io` stores the image of each CI run.
+- [Image build stages](../deployment/image-build-stages.md) - The `Dockerfile` builds the UI and the static Rust binary in separate stages.
+- [Image runtime stage](../deployment/image-runtime-stage.md) - The last `Dockerfile` stage is a distroless non-root image.
 
 [^compose]: compose.yaml
 

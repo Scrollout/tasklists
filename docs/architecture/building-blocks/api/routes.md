@@ -3,7 +3,7 @@ type: Building Block
 title: api::routes
 description: HTTP handlers that map requests to feature commands and feature results to responses.
 tags: ["05", api]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:55:50Z" }
 sources:
   - id: routes-mod
     resource: ../../../../crates/api/src/routes/mod.rs
@@ -29,7 +29,7 @@ sources:
 
 The `routes` folder holds one module and three submodules.[^routes-mod] `lists` handles the create and get operations of lists.[^routes-lists] `tasks` handles the add and status-change operations of tasks.[^routes-tasks] `health` handles the live and ready probes. The ready probe asks the database.[^routes-health] The paths and operations are defined in [`openapi/openapi.yaml`](../../../../openapi/openapi.yaml).[^openapi]
 
-The parent module holds helpers shared by the handlers: problem builders for title and path ID errors, a JSON response builder, a replay of a stored response, and the fallback handlers for unknown routes and wrong methods.[^routes-mod] Handlers call feature commands and hold no business rules.[^routes-lists]
+The parent module holds helpers shared by the handlers.[^routes-mod] Two helpers are problem builders for title and path ID errors and a JSON response builder.[^routes-mod] Two more are a replay of a stored response and the fallback handlers for unknown routes and wrong methods.[^routes-mod] Handlers call feature commands and hold no business rules.[^routes-lists]
 
 The module is part of the [api building block](../api.md) and belongs to the [building block view](../../sections/05-building-block-view.md). It follows the [API shape and errors decision](../../decisions/001-r7.md) and [Principle VI](../../principles/vi-contract-first-api.md).[^research-r7]
 

@@ -1,9 +1,9 @@
 ---
 type: Glossary Term
 title: Segment
-description: "A part of the path between two slash characters, or before the first or after the last."
+description: A part of a path between two slash characters or at either end.
 tags: [glossary]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:50Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:21Z" }
 sources:
   - id: spec-005
     resource: ../../../specs/005-verus-pilot/spec.md
@@ -12,7 +12,7 @@ sources:
 
 # Segment
 
-In spec 005, a segment is a part of the path between two `/` characters, or before the first or after the last one.[^spec-005] Empty segments count.[^spec-005]
+In spec 005, a segment is a part of the path between two `/` characters.[^spec-005] A segment can also come before the first or after the last one.[^spec-005] Empty segments count.[^spec-005]
 
 Definition: [Spec 005](../../../specs/005-verus-pilot/spec.md). The [glossary section](../sections/12-glossary.md) lists the spec 005 terms.
 

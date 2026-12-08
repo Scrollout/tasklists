@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: "Rules not proved: tool trust"
-description: The proofs assume that Verus, Z3, and the `vstd` library check proofs correctly, and the trusted list records this as not proved.
+description: The proofs assume that Verus, Z3, and `vstd` check proofs correctly.
 tags: ["11", "proofs"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: trusted-list
     resource: ../../../proofs/trusted-list.md

@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: CI budget baseline not confirmed (T152)
-description: The CI budget baseline was verified locally only, and open task T152 waits for a repository remote.
+description: Open task T152 waits for a repository remote to confirm the CI baseline.
 tags: ["11"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: tasks-001
     resource: ../../../specs/001-tasklists-tracer/tasks.md
@@ -12,8 +12,8 @@ sources:
 
 # CI budget baseline not confirmed (T152)
 
-Open task T152 of spec 001 asks to confirm the CI budget baseline end to end once the repository has a
-remote.[^tasks-001] The task records that task T118 was verified locally only.[^tasks-001] This risk
+Open task T152 of spec 001 asks for an end-to-end check of the CI budget baseline.[^tasks-001] It waits for a
+repository remote.[^tasks-001] The task records that task T118 was verified locally only.[^tasks-001] This risk
 is part of the [risks and technical debts](../sections/11-risks-and-technical-debts.md).
 
 # Effect

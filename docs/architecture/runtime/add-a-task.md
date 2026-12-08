@@ -1,9 +1,9 @@
 ---
 type: Runtime Scenario
 title: Add a task to a list
-description: A user adds a task on a list page, the API stores it at the end of the list, and the page shows it.
+description: The API stores a new task at the end of its list.
 tags: ["06", "001"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:34Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
@@ -36,19 +36,19 @@ sources:
 
 # Add a task to a list
 
-This scenario covers the second step of the tracer path of [feature 001](../features/001-tasklists-tracer.md): the user adds a task and sees it at the end of the list.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
+This scenario covers the second step of the tracer path of [feature 001](../features/001-tasklists-tracer.md).[^spec-001] The user adds a task and sees it at the end of the list.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
 
 # Steps
 
-| Step | Where                                                                  | What happens                                                                                                                                                                                                                        |
-| ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | [UI](../building-blocks/ui.md)                                         | The list page renders the add form under the task list.[^list-page]                                                                                                                                                                 |
-| 2    | UI                                                                     | On submit, the form calls `addTask` with the list ID, the title, and an idempotency key.[^add-form][^client]                                                                                                                        |
-| 3    | [API routes](../building-blocks/api/routes.md)                         | The `add` handler parses the list ID. It passes the title, key, and fingerprint to the `add_task` feature.[^tasks-route]                                                                                                            |
-| 4    | [Features](../building-blocks/features.md)                             | `add_task` checks the title and calls the repository port.[^add-task]                                                                                                                                                               |
-| 5    | [Repository](../building-blocks/repository/pg_task_list_repository.md) | One transaction claims the key and locks the list row. It rejects a missing list and a full list. Otherwise it inserts the task at the next position, raises the task count, stores the response under the key, and commits.[^repo] |
-| 6    | API routes                                                             | The handler answers with the created task and a `Location` header.[^tasks-route]                                                                                                                                                    |
-| 7    | UI                                                                     | The list page shows the returned task. A task with a version not newer than the shown one is ignored.[^list-page]                                                                                                                   |
+| Step | Where                                                                  | What happens                                                                                                                                                                                                                             |
+| ---- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | [UI](../building-blocks/ui.md)                                         | The list page renders the add form under the task list.[^list-page]                                                                                                                                                                      |
+| 2    | UI                                                                     | On submit, the form calls `addTask` with the list ID, the title, and an idempotency key.[^add-form][^client]                                                                                                                             |
+| 3    | [API routes](../building-blocks/api/routes.md)                         | The `add` handler parses the list ID. It passes the title, key, and fingerprint to the `add_task` feature.[^tasks-route]                                                                                                                 |
+| 4    | [Features](../building-blocks/features.md)                             | `add_task` checks the title and calls the repository port.[^add-task]                                                                                                                                                                    |
+| 5    | [Repository](../building-blocks/repository/pg_task_list_repository.md) | One transaction claims the key and locks the list row. It rejects a missing list and a full list. Otherwise it inserts the task at the next position and raises the task count. It stores the response under the key and commits.[^repo] |
+| 6    | API routes                                                             | The handler answers with the created task and a `Location` header.[^tasks-route]                                                                                                                                                         |
+| 7    | UI                                                                     | The list page shows the returned task. A task with a version not newer than the shown one is ignored.[^list-page]                                                                                                                        |
 
 # Failure paths
 
@@ -60,7 +60,7 @@ This scenario covers the second step of the tracer path of [feature 001](../feat
 | The key is replayed     | The stored response returns.[^repo][^tasks-route]            |
 | The database fails      | The storage problem.[^tasks-route]                           |
 
-The row lock on the list serializes concurrent adds to one list, so positions stay unique and the task limit cannot be raced.[^research-001] The decision is [research R2 of feature 001](../decisions/001-r2.md). The same key rule as in [create a list](create-a-list.md) applies. Users read the stored tasks again in [open a list](open-a-list.md). The [database](../building-blocks/database.md) holds the tasks.
+The row lock on the list serializes concurrent adds.[^research-001] Task positions stay unique, and the task limit cannot be raced.[^research-001] The decision is [research R2 of feature 001](../decisions/001-r2.md). The same key rule as in [create a list](create-a-list.md) applies. Users read the stored tasks again in [open a list](open-a-list.md). The [database](../building-blocks/database.md) holds the tasks.
 
 [^spec-001]: Feature 001 specification, User Story 1
 

@@ -1,9 +1,9 @@
 ---
 type: Quality Scenario
 title: Line coverage
-description: Line coverage of domain, features, and the workspace stays at or above the thresholds of Principle III.
+description: Line coverage stays at or above the thresholds of Principle III.
 tags: ["10", testing]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:17Z" }
 sources:
   - id: constitution-iii
     resource: ../../../.specify/memory/constitution.md#iii-test-first-non-negotiable

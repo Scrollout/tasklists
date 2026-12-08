@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: Some dependency findings not gated (T173)
-description: Medium and low dependency findings are not gated in CI, and open task T173 records the check as open.
+description: Medium and low dependency findings are not gated in CI.
 tags: ["11"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: tasks-001
     resource: ../../../specs/001-tasklists-tracer/tasks.md

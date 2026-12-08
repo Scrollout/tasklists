@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: Container registry
-description: The GitHub container registry `ghcr.io` stores the image of each CI run under a tag of the git commit.
+description: The GitHub container registry `ghcr.io` stores the image of each CI run.
 tags: ["07"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: ci
     resource: ../../../.github/workflows/ci.yml

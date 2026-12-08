@@ -1,9 +1,9 @@
 ---
 type: Cross-cutting Concept
 title: Identifiers
-description: The domain generates IDs through an injected generator, with UUIDv7 by default and UUIDv4 for access secrets.
+description: The domain generates IDs through an injected generator, UUIDv7 by default.
 tags: ["08"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:53Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:28Z" }
 sources:
   - id: constitution-standards
     resource: ../../../.specify/memory/constitution.md#technology-stack--engineering-standards

@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: Image runtime stage
-description: The last `Dockerfile` stage is a distroless non-root image that holds only the `tasklists` binary and the built UI.
+description: The last `Dockerfile` stage is a distroless non-root image.
 tags: ["07"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: dockerfile
     resource: ../../../Dockerfile
@@ -15,7 +15,7 @@ sources:
 
 # Image runtime stage
 
-The runtime stage starts from a distroless static base image. It copies the `tasklists` binary and the built UI from the [build stages](image-build-stages.md).[^dockerfile] It is part of the [deployment view](../sections/07-deployment-view.md) and is the [container image](../building-blocks/image.md) that the [api service](api-service.md) runs.
+The runtime stage starts from a distroless static base image. It copies only the `tasklists` binary and the built UI from the [build stages](image-build-stages.md).[^dockerfile] It is part of the [deployment view](../sections/07-deployment-view.md) and is the [container image](../building-blocks/image.md) that the [api service](api-service.md) runs.
 
 # Runtime properties
 

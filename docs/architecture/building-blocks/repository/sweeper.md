@@ -1,9 +1,9 @@
 ---
 type: Building Block
 title: repository::sweeper
-description: Expiry sweep that deletes idempotency keys older than the retention time, in batches, on a schedule.
+description: Expiry sweep that deletes idempotency keys older than the retention time.
 tags: ["05", repository]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:38Z" }
 sources:
   - id: sweeper
     resource: ../../../../crates/repository/src/sweeper.rs

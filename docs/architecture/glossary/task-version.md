@@ -1,9 +1,9 @@
 ---
 type: Glossary Term
 title: Task Version
-description: "A counter on a task that starts at the first version and rises with each accepted status change."
+description: A counter on a task that rises with each accepted status change.
 tags: [glossary]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:50Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:21Z" }
 sources:
   - id: spec-002
     resource: ../../../specs/002-proved-domain/spec.md#key-entities

@@ -1,9 +1,9 @@
 ---
 type: Cross-cutting Concept
 title: Formal Models
-description: TLA+ models of the domain are checked with TLC, and each invariant traces to a requirement.
+description: TLA+ models of the domain are checked with TLC.
 tags: ["08"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:53Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:28Z" }
 sources:
   - id: constitution-v
     resource: ../../../.specify/memory/constitution.md#v-formally-verified-domain

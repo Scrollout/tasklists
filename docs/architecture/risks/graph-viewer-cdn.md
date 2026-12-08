@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: Graph viewer loads CDN scripts without integrity
-description: The graph viewer page loads two scripts from a CDN without integrity attributes, and research R7 records the risk.
+description: The graph viewer page loads two CDN scripts without integrity attributes.
 tags: ["11"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: research-006
     resource: ../../../specs/006-arc42-okf-docs/research.md

@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: "Rules not proved: UI"
-description: The proofs assume that the browser shows the current status and the notices that the trusted list names.
+description: The proofs assume the browser shows the current status and notices.
 tags: ["11", "proofs"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: trusted-list
     resource: ../../../proofs/trusted-list.md

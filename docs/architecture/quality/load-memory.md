@@ -1,9 +1,9 @@
 ---
 type: Quality Scenario
 title: API memory under load
-description: The API process stays within the memory budget of Principle VII under the k6 load test.
+description: The API process stays within the memory budget under the k6 load test.
 tags: ["10", performance]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:17Z" }
 sources:
   - id: constitution-vii
     resource: ../../../.specify/memory/constitution.md#vii-resource-efficiency

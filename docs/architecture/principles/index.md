@@ -9,5 +9,5 @@
 * [VI. Contract-First API](vi-contract-first-api.md) - The OpenAPI document is written first and is the source of truth for the API.
 * [VII. Resource Efficiency](vii-resource-efficiency.md) - Measured budgets and regression gates keep the system lean.
 * [VIII. Container-Native Operations](viii-container-native-operations.md) - Every component runs as a minimal, locked-down container.
-* [X. Build-Time Compilation](x-build-time-compilation.md) - All compilation and code generation happen during the image build, and generated code is not committed.
+* [X. Build-Time Compilation](x-build-time-compilation.md) - Compilation and code generation happen in the image build; generated code is not committed.
 * [XI. Proved Domain Code](xi-proved-domain-code.md) - Rules in domain code carry Verus proofs, and unproved facts sit on a trusted list.

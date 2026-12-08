@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: Image build stages
-description: The `Dockerfile` builds the UI and the static Rust binary in separate stages on the build host.
+description: The `Dockerfile` builds the UI and the static Rust binary in separate stages.
 tags: ["07"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: dockerfile
     resource: ../../../Dockerfile

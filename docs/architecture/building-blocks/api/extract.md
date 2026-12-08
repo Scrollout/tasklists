@@ -1,9 +1,9 @@
 ---
 type: Building Block
 title: api::extract
-description: Request extractors for write requests, covering the idempotency key, the version precondition, the JSON body, and the request fingerprint.
+description: Request extractors for the idempotency key, version, body, and fingerprint.
 tags: ["05", api]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:38Z" }
 sources:
   - id: extract
     resource: ../../../../crates/api/src/extract.rs

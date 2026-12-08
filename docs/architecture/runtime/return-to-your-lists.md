@@ -1,9 +1,9 @@
 ---
 type: Runtime Scenario
 title: Return to your lists
-description: The browser remembers lists the user created or opened and shows them on the home page without any API call.
+description: The browser remembers lists and shows them on the home page without an API call.
 tags: ["06", "001"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:34Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
@@ -33,7 +33,7 @@ This scenario covers [User Story 3 of feature 001](../features/001-tasklists-tra
 
 | Step | Where | What happens                                                                                                                                                                                                     |
 | ---- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | UI    | After a list is created or loaded, `rememberList` moves it to the front of the stored array with the current time.[^create-form][^list-page]                                                                     |
+| 1    | UI    | `rememberList` runs after a list is created or loaded.[^create-form][^list-page] It moves the list to the front of the stored array with the current time.[^create-form][^list-page]                             |
 | 2    | UI    | `rememberList` first checks that the browser accepts a write. If storage is denied, nothing is written.[^your-lists]                                                                                             |
 | 3    | UI    | The module keeps at most the allowed number of entries and drops the least recently used one.[^your-lists] The limit is defined in `MAX_REMEMBERED_LISTS` of [your-lists.ts](../../../ui/src/lib/your-lists.ts). |
 | 4    | UI    | When the home page opens, `YourLists` calls `loadYourLists` once and shows one link per entry.[^your-lists-component]                                                                                            |

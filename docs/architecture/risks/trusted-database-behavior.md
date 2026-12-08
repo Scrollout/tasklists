@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: "Rules not proved: database behavior"
-description: The proofs assume that PostgreSQL row locks order concurrent status changes and adds, and the trusted list records this as not proved.
+description: The proofs assume PostgreSQL row locks order concurrent status changes and adds.
 tags: ["11", "proofs"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: trusted-list
     resource: ../../../proofs/trusted-list.md
@@ -12,7 +12,7 @@ sources:
 
 # Rules not proved: database behavior
 
-Entries TL-1 and TL-2 assume the database behavior for concurrent status changes and concurrent adds. The file [`trusted-list.md`](../../../proofs/trusted-list.md) records each entry with the reason it is not proved and the
+Entries TL-1 and TL-2 assume the database behavior for concurrent status changes and concurrent adds. PostgreSQL row locks order them. The file [`trusted-list.md`](../../../proofs/trusted-list.md) records each entry with the reason it is not proved and the
 tests that cover it.[^trusted-list] This risk is part of the [risks and technical
 debts](../sections/11-risks-and-technical-debts.md).
 

@@ -3,7 +3,7 @@ type: arc42 Section
 title: 06 Runtime View
 description: The main runtime scenarios of Tasklists, traced through the UI, API, features, and repository.
 tags: ["06"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T09:59:51Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:55:50Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
@@ -110,16 +110,16 @@ retention time, and the batch size come from the typed `Config`, not from this s
 
 Each runtime scenario has its own concept:
 
-- [A failed save shows a message](../runtime/failed-save-shows-a-message.md) - A generated-input test sends any failed response to the UI failure code and checks that the user gets a message from the catalog.
-- [Add a task to a list](../runtime/add-a-task.md) - A user adds a task on a list page, the API stores it at the end of the list, and the page shows it.
-- [Create a list](../runtime/create-a-list.md) - A user enters a list title on the home page, the API stores the list, and the browser opens the new list page.
-- [Forms and task status keep their rules](../runtime/form-and-status-sequences.md) - Model-based tests drive the title form and the task status control through generated action sequences and compare each step with a small model.
-- [Late responses keep the right list](../runtime/late-responses-keep-the-right-list.md) - A scheduler test delivers list and task responses in every order and checks that the list page shows the last list asked for and each task once.
-- [Mark a task done or open](../runtime/change-task-status.md) - A user changes the status of a task, the API applies the change only for the version the user saw, and the page shows the stored task.
-- [Open or reload a list](../runtime/open-a-list.md) - A user opens a list address or reloads the page, the API returns the list with its tasks in order, and the page shows them.
-- [Remembered lists survive any stored data](../runtime/remembered-lists-survive-any-stored-data.md) - A generated-input test writes any stored value to browser storage and checks that "Your lists" loads, updates, or hides itself without error.
-- [Return to your lists](../runtime/return-to-your-lists.md) - The browser remembers lists the user created or opened and shows them on the home page without any API call.
-- [Sweep expired idempotency keys](../runtime/sweep-idempotency-keys.md) - A background task in the API deletes idempotency keys that are older than the retention time, one batch at a time.
+- [A failed save shows a message](../runtime/failed-save-shows-a-message.md) - A test checks that any failed response gives the user a catalog message.
+- [Add a task to a list](../runtime/add-a-task.md) - The API stores a new task at the end of its list.
+- [Create a list](../runtime/create-a-list.md) - The API stores a new list, and the browser opens its page.
+- [Forms and task status keep their rules](../runtime/form-and-status-sequences.md) - Model-based tests compare the title form and the task status control with a small model.
+- [Late responses keep the right list](../runtime/late-responses-keep-the-right-list.md) - A scheduler test checks the page after responses arrive in any order.
+- [Mark a task done or open](../runtime/change-task-status.md) - The API applies a status change only for the task version the user saw.
+- [Open or reload a list](../runtime/open-a-list.md) - The API returns a list with its tasks in order, and the page shows them.
+- [Remembered lists survive any stored data](../runtime/remembered-lists-survive-any-stored-data.md) - A generated-input test checks that "Your lists" survives any stored value.
+- [Return to your lists](../runtime/return-to-your-lists.md) - The browser remembers lists and shows them on the home page without an API call.
+- [Sweep expired idempotency keys](../runtime/sweep-idempotency-keys.md) - A background task in the API deletes expired idempotency keys in batches.
 
 [^spec-001]: Spec 001, acceptance scenarios
 

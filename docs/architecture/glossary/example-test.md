@@ -1,9 +1,9 @@
 ---
 type: Glossary Term
 title: Example Test
-description: "A test of one stated case, run on unchanged code to pin current behavior before a rewrite."
+description: A test of one stated case that pins current behavior before a rewrite.
 tags: [glossary]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:50Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:21Z" }
 sources:
   - id: spec-005
     resource: ../../../specs/005-verus-pilot/spec.md#key-entities

@@ -1,9 +1,9 @@
 ---
 type: Quality Scenario
 title: Accessibility
-description: The UI meets the WCAG level that the Standards name, and the end-to-end tests run axe-core with zero violations.
+description: The UI meets the WCAG level that the Standards name.
 tags: ["10", accessibility]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:17Z" }
 sources:
   - id: constitution-standards
     resource: ../../../.specify/memory/constitution.md#technology-stack--engineering-standards

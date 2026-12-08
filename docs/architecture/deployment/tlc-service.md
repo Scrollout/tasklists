@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: Compose service tlc
-description: The `tlc` service runs the TLA+ model checker in a hardened Java container in the `tlc` profile.
+description: The `tlc` service runs the TLA+ model checker in a Java container.
 tags: ["07"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: compose
     resource: ../../../compose.yaml

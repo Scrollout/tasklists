@@ -1,9 +1,9 @@
 ---
 type: Runtime Scenario
 title: A failed save shows a message
-description: A generated-input test sends any failed response to the UI failure code and checks that the user gets a message from the catalog.
+description: A test checks that any failed response gives the user a catalog message.
 tags: ["06", "003"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:34Z" }
 sources:
   - id: spec-003
     resource: ../../../specs/003-ui-property-tests/spec.md
@@ -30,17 +30,17 @@ sources:
 
 # A failed save shows a message
 
-This scenario covers [User Story 1 of feature 003](../features/003-ui-property-tests.md). Every failed save on the paths in [create a list](create-a-list.md), [add a task](add-a-task.md), and [mark a task done or open](change-task-status.md) ends in one message.[^spec-003] It is part of the [runtime view](../sections/06-runtime-view.md). The scenario runs in the test tool chain, not in production.
+This scenario covers [User Story 1 of feature 003](../features/003-ui-property-tests.md). Every failed save ends in one message.[^spec-003] The paths are [create a list](create-a-list.md), [add a task](add-a-task.md), and [mark a task done or open](change-task-status.md).[^spec-003] It is part of the [runtime view](../sections/06-runtime-view.md). The scenario runs in the test tool chain, not in production.
 
 # Steps
 
-| Step | Where                          | What happens                                                                                                                                                       |
-| ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1    | Test                           | `fast-check` generates a failed response: any status, any body, or no response at all. The test uses a fixed seed.[^property-test][^research-003]                  |
-| 2    | Test                           | A stub of `fetch` returns the response to the real client function, for example `addTask`.[^property-test][^research-003]                                          |
-| 3    | [UI](../building-blocks/ui.md) | The client turns the response into an `ApiResult`.[^client]                                                                                                        |
-| 4    | UI                             | `writeFailureMessage` picks the message for the problem type, or the "saving failed" message for a timeout, a server error, or no response.[^failure]              |
-| 5    | Test                           | The oracle builds the set of messages the catalog can produce for this input. The test checks that the message belongs to the set and is not empty.[^research-003] |
+| Step | Where                          | What happens                                                                                                                                                           |
+| ---- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Test                           | `fast-check` generates a failed response: any status, any body, or no response at all. The test uses a fixed seed.[^property-test][^research-003]                      |
+| 2    | Test                           | A stub of `fetch` returns the response to the real client function, for example `addTask`.[^property-test][^research-003]                                              |
+| 3    | [UI](../building-blocks/ui.md) | The client turns the response into an `ApiResult`.[^client]                                                                                                            |
+| 4    | UI                             | `writeFailureMessage` picks the message for the problem type.[^failure] For a timeout, a server error, or no response, it picks the "saving failed" message.[^failure] |
+| 5    | Test                           | The oracle builds the set of messages the catalog can produce for this input. The test checks that the message belongs to the set and is not empty.[^research-003]     |
 
 # Checks around the test
 

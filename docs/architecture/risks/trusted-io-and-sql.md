@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: "Rules not proved: I/O and SQL"
-description: The proofs assume that SQL row mapping, read order, and file system path rejection behave as the trusted list states.
+description: The proofs assume SQL row mapping, read order, and path rejection are correct.
 tags: ["11", "proofs"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: trusted-list
     resource: ../../../proofs/trusted-list.md

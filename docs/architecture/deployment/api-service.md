@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: Compose service api
-description: The `api` service of `compose.yaml` runs the Tasklists image as a hardened container that serves the API and the UI.
+description: The `api` service runs the Tasklists image as a hardened container.
 tags: ["07"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: compose
     resource: ../../../compose.yaml
@@ -22,7 +22,7 @@ The `api` service builds from the `Dockerfile`, or runs the image that `API_IMAG
 
 # Runtime properties
 
-- The service shares the hardening of every service in the file: read-only root filesystem, no capabilities, no new privileges, a `tmpfs` for `/tmp`.[^compose]
+- The service shares the hardening of every service in the file.[^compose] The hardening is: read-only root filesystem, no capabilities, no new privileges, a `tmpfs` for `/tmp`.[^compose]
 - It runs as a non-root user, with CPU and memory limits and a health check.[^compose] The limits and the health check intervals are defined in [`compose.yaml`](../../../compose.yaml).
 - It waits until the [database service](db-service.md) is healthy.[^compose]
 - Its settings pass through from `.env`. An unset variable means the default of the [API configuration](../building-blocks/api/config.md).[^compose]
@@ -34,7 +34,7 @@ The `api` service builds from the `Dockerfile`, or runs the image that `API_IMAG
 - The service [api-test](api-test-service.md) and the service [api-contract](api-contract-service.md) reuse the same definition with other settings.[^compose]
 - CI gates 7 to 9 set `API_IMAGE` to the image of the [CI image job](ci-image-job.md).[^compose]
 
-The rules come from [Principle VIII](../principles/viii-container-native-operations.md): every runtime component runs as a container, non-root, with a read-only root filesystem, dropped capabilities, and declared limits.[^constitution-viii]
+The rules come from [Principle VIII](../principles/viii-container-native-operations.md).[^constitution-viii] Every runtime component runs as a container.[^constitution-viii] It runs non-root, with a read-only root filesystem, dropped capabilities, and declared limits.[^constitution-viii]
 
 [^compose]: Compose file
 

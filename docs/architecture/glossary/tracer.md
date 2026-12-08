@@ -1,9 +1,9 @@
 ---
 type: Glossary Term
 title: Tracer
-description: "A thin slice through every layer, end to end, built first and kept as production code."
+description: A thin slice through every layer, built first and kept as production code.
 tags: [glossary]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:50Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:21Z" }
 sources:
   - id: constitution-i
     resource: ../../../.specify/memory/constitution.md#i-tracer-first-delivery-non-negotiable

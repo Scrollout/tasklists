@@ -1,9 +1,9 @@
 ---
 type: Runtime Scenario
 title: Open or reload a list
-description: A user opens a list address or reloads the page, the API returns the list with its tasks in order, and the page shows them.
+description: The API returns a list with its tasks in order, and the page shows them.
 tags: ["06", "001"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:34Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
@@ -33,7 +33,7 @@ sources:
 
 # Open or reload a list
 
-This scenario covers the last step of the tracer path of [feature 001](../features/001-tasklists-tracer.md): after a reload, the user still sees the list and its tasks.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
+This scenario covers the last step of the tracer path of [feature 001](../features/001-tasklists-tracer.md).[^spec-001] After a reload, the user still sees the list and its tasks.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
 
 # Steps
 

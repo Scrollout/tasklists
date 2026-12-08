@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: CI image job
-description: Gate 6 builds the API image once on a CI runner, checks it, and hands it to gates 7 to 9 by digest.
+description: Gate 6 builds the API image once on a CI runner.
 tags: ["07"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: ci
     resource: ../../../.github/workflows/ci.yml
@@ -24,7 +24,7 @@ The `image` job is gate 6 of the [CI workflow](../../../.github/workflows/ci.yml
 
 - The job pushes the image to the [container registry](container-registry.md) as `ghcr.io/<owner>/<repo>:sha-<git sha>` and records the digest.[^ci-agents][^ci]
 - Gates 7, 8, and 9 pull the image by digest and never rebuild it. They set `API_IMAGE`, which `compose.yaml` and the justfile read.[^ci-agents]
-- A pull request that cannot push packages, such as a fork or a Dependabot change, passes the image as the `api-image` artifact.[^ci-agents][^ci]
+- Some pull requests cannot push packages, e.g. a fork or a Dependabot change.[^ci-agents][^ci] Such a pull request passes the image as the `api-image` artifact.[^ci-agents][^ci]
 - The job needs write access to packages. The other jobs of the workflow ask for read access at most.[^ci]
 
 The gates that consume the image run the [api-test](api-test-service.md), [api-contract](api-contract-service.md), and [k6](k6-service.md) services. [Principle X](../principles/x-build-time-compilation.md) asks for the single build.[^constitution-x]

@@ -1,9 +1,9 @@
 ---
 type: Glossary Term
 title: Planted Bug
-description: "A saved change that breaks one rule or boundary and that the proof check must reject."
+description: A saved change that breaks one rule, which the proof check must reject.
 tags: [glossary]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:50Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:21Z" }
 sources:
   - id: spec-005
     resource: ../../../specs/005-verus-pilot/spec.md#key-entities

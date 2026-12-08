@@ -1,9 +1,9 @@
 ---
 type: Quality Scenario
 title: API idle memory
-description: The API process stays within the idle memory budget of Principle VII after a fresh start.
+description: The API process stays within the idle memory budget after a fresh start.
 tags: ["10", performance]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:17Z" }
 sources:
   - id: constitution-vii
     resource: ../../../.specify/memory/constitution.md#vii-resource-efficiency

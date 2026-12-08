@@ -1,9 +1,9 @@
 ---
 type: Runtime Scenario
 title: Create a list
-description: A user enters a list title on the home page, the API stores the list, and the browser opens the new list page.
+description: The API stores a new list, and the browser opens its page.
 tags: ["06", "001"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:34Z" }
 sources:
   - id: spec-001
     resource: ../../../specs/001-tasklists-tracer/spec.md
@@ -36,20 +36,20 @@ sources:
 
 # Create a list
 
-This scenario covers the first step of the tracer path of [feature 001](../features/001-tasklists-tracer.md): the user creates a list with a title and lands on its page.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
+This scenario covers the first step of the tracer path of [feature 001](../features/001-tasklists-tracer.md).[^spec-001] The user creates a list with a title and lands on its page.[^spec-001] It is part of the [runtime view](../sections/06-runtime-view.md). The request and the responses are defined in the [OpenAPI contract](../../../openapi/openapi.yaml).[^openapi]
 
 # Steps
 
-| Step | Where                                                                  | What happens                                                                                                                                                |
-| ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | [UI](../building-blocks/ui.md)                                         | The home page shows the create form.[^home-page] The form counts graphemes against the field limit.[^title-form]                                            |
-| 2    | UI                                                                     | On submit, the form takes the idempotency key of its `Submission` for the entered text and calls `createList`.[^title-form]                                 |
-| 3    | UI                                                                     | `createList` sends the title and the `Idempotency-Key` header to the API.[^client]                                                                          |
-| 4    | [API routes](../building-blocks/api/routes.md)                         | The `create` handler passes the title, key, and request fingerprint to the `create_list` feature.[^lists-route]                                             |
-| 5    | [Features](../building-blocks/features.md)                             | `create_list` parses the title (a rejected title stops here), makes a list with a new ID and the current time, and calls the repository port.[^create-list] |
-| 6    | [Repository](../building-blocks/repository/pg_task_list_repository.md) | One transaction claims the idempotency key, inserts the list, stores the encoded response under the key, and commits.[^repo]                                |
-| 7    | API routes                                                             | The handler answers with the created list and a `Location` header.[^lists-route]                                                                            |
-| 8    | UI                                                                     | On success the form remembers the list in the browser and hands it on. The home page then navigates to the list page.[^create-form][^home-page]             |
+| Step | Where                                                                  | What happens                                                                                                                                                                              |
+| ---- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | [UI](../building-blocks/ui.md)                                         | The home page shows the create form.[^home-page] The form counts graphemes against the field limit.[^title-form]                                                                          |
+| 2    | UI                                                                     | On submit, the form takes the idempotency key of its `Submission` for the entered text and calls `createList`.[^title-form]                                                               |
+| 3    | UI                                                                     | `createList` sends the title and the `Idempotency-Key` header to the API.[^client]                                                                                                        |
+| 4    | [API routes](../building-blocks/api/routes.md)                         | The `create` handler passes the title, key, and request fingerprint to the `create_list` feature.[^lists-route]                                                                           |
+| 5    | [Features](../building-blocks/features.md)                             | `create_list` parses the title.[^create-list] A rejected title stops here.[^create-list] It makes a list with a new ID and the current time, and calls the repository port.[^create-list] |
+| 6    | [Repository](../building-blocks/repository/pg_task_list_repository.md) | One transaction claims the idempotency key, inserts the list, stores the encoded response under the key, and commits.[^repo]                                                              |
+| 7    | API routes                                                             | The handler answers with the created list and a `Location` header.[^lists-route]                                                                                                          |
+| 8    | UI                                                                     | On success the form remembers the list in the browser and hands it on. The home page then navigates to the list page.[^create-form][^home-page]                                           |
 
 # Failure paths
 

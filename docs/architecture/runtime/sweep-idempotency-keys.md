@@ -1,9 +1,9 @@
 ---
 type: Runtime Scenario
 title: Sweep expired idempotency keys
-description: A background task in the API deletes idempotency keys that are older than the retention time, one batch at a time.
+description: A background task in the API deletes expired idempotency keys in batches.
 tags: ["06", "001"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:34Z" }
 sources:
   - id: sweeper
     resource: ../../../crates/repository/src/sweeper.rs
@@ -39,7 +39,7 @@ The API keeps one row per idempotency key so a repeated write returns the stored
 
 # Interaction with writes
 
-A write that meets a key row deleted by the sweep meanwhile counts as a new request, and the claim runs once more.[^idempotency] The [repository idempotency module](../building-blocks/repository/idempotency.md) holds this rule. The [database](../building-blocks/database.md) holds the key rows. The key design is [research R3 of feature 001](../decisions/001-r3.md).[^research-001]
+A write that meets a key row deleted by the sweep counts as a new request.[^idempotency] The claim runs once more.[^idempotency] The [repository idempotency module](../building-blocks/repository/idempotency.md) holds this rule. The [database](../building-blocks/database.md) holds the key rows. The key design is [research R3 of feature 001](../decisions/001-r3.md).[^research-001]
 
 [^sweeper]: Idempotency sweeper
 

@@ -1,8 +1,8 @@
 ---
 type: Constitution Principle
 title: "X. Build-Time Compilation"
-description: All compilation and code generation happen during the image build, and generated code is not committed.
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:03:59Z" }
+description: Compilation and code generation happen in the image build; generated code is not committed.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:58Z" }
 sources:
   - id: constitution-x-build-time-compilation
     resource: ../../../.specify/memory/constitution.md#x-build-time-compilation

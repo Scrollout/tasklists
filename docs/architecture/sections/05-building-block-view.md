@@ -99,25 +99,25 @@ Level 2 of `domain`:
 
 Level 2 of `api`:
 
-- [api::app](../building-blocks/api/app.md) - Composition root of the API with the shared application state, the router, and the middleware stack.
+- [api::app](../building-blocks/api/app.md) - Composition root of the API with its state, router, and middleware.
 - [api::config](../building-blocks/api/config.md) - Typed and validated runtime configuration that the API loads once at start from environment variables.
-- [api::dto](../building-blocks/api/dto.md) - JSON shapes of the API and the encoders that build the responses stored with idempotency keys.
-- [api::extract](../building-blocks/api/extract.md) - Request extractors for write requests, covering the idempotency key, the version precondition, the JSON body, and the request fingerprint.
-- [api::problem](../building-blocks/api/problem.md) - RFC 9457 problem details built as problem JSON responses, with a middleware for bodies that other layers produce.
+- [api::dto](../building-blocks/api/dto.md) - JSON shapes of the API and the encoders for stored responses.
+- [api::extract](../building-blocks/api/extract.md) - Request extractors for the idempotency key, version, body, and fingerprint.
+- [api::problem](../building-blocks/api/problem.md) - RFC 9457 problem details built as problem JSON responses.
 - [api::problem_types](../building-blocks/api/problem_types.md) - The single source of every problem type identifier, with its title and HTTP status.
 - [api::rate_limit](../building-blocks/api/rate_limit.md) - Per-client sliding-window rate limit on write requests, with bounded memory and an injected clock.
 - [api::routes](../building-blocks/api/routes.md) - HTTP handlers that map requests to feature commands and feature results to responses.
-- [api::server](../building-blocks/api/server.md) - Process lifecycle of the API, covering start-up, serving with a header-read timeout, the sweep task, and graceful shutdown.
-- [api::static_files](../building-blocks/api/static_files.md) - Serves the prebuilt UI with precompressed files, a single-page-app fallback, path guards, and cache headers by path.
+- [api::server](../building-blocks/api/server.md) - Process lifecycle of the API, from start-up to graceful shutdown.
+- [api::static_files](../building-blocks/api/static_files.md) - The API serves the prebuilt UI with a single-page-app fallback.
 - [api::system](../building-blocks/api/system.md) - Production implementations of the domain clock and ID generator ports.
-- [api::telemetry](../building-blocks/api/telemetry.md) - Structured JSON logs with a request ID per request and Prometheus metrics for request rate, errors, latency, and memory.
+- [api::telemetry](../building-blocks/api/telemetry.md) - Structured JSON logs with a request ID and Prometheus metrics.
 
 Level 2 of `repository`:
 
 - [repository::idempotency](../building-blocks/repository/idempotency.md) - Claims, replays, and completes idempotency keys inside the write transaction.
 - [repository::pg_task_list_repository](../building-blocks/repository/pg_task_list_repository.md) - The task list repository port on PostgreSQL, with one transaction per use case.
 - [repository::rows](../building-blocks/repository/rows.md) - Conversions between stored database rows and domain types.
-- [repository::sweeper](../building-blocks/repository/sweeper.md) - Expiry sweep that deletes idempotency keys older than the retention time, in batches, on a schedule.
+- [repository::sweeper](../building-blocks/repository/sweeper.md) - Expiry sweep that deletes idempotency keys older than the retention time.
 
 [^constitution-iv]: Constitution, Principle IV
 

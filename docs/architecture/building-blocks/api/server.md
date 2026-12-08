@@ -1,9 +1,9 @@
 ---
 type: Building Block
 title: api::server
-description: Process lifecycle of the API, covering start-up, serving with a header-read timeout, the sweep task, and graceful shutdown.
+description: Process lifecycle of the API, from start-up to graceful shutdown.
 tags: ["05", api]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:38Z" }
 sources:
   - id: server
     resource: ../../../../crates/api/src/server.rs

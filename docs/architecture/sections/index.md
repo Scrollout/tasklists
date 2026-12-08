@@ -9,6 +9,6 @@
 * [07 Deployment View](07-deployment-view.md) - The containers, Compose services, CI jobs, and image registry that run and build Tasklists.
 * [08 Cross-cutting Concepts](08-cross-cutting-concepts.md) - The rules that apply across building blocks, each with the source that sets it.
 * [09 Architecture Decisions](09-architecture-decisions.md) - Where the project records its architecture decisions, with the topic of each record.
-* [10 Quality Requirements](10-quality-requirements.md) - Quality goals of Tasklists with the place that defines each measure and the check that enforces it.
-* [11 Risks and Technical Debts](11-risks-and-technical-debts.md) - Known risks and technical debts of Tasklists with their effect and the file that records each one.
+* [10 Quality Requirements](10-quality-requirements.md) - Quality goals of Tasklists, each with its measure and its check.
+* [11 Risks and Technical Debts](11-risks-and-technical-debts.md) - Known risks and technical debts of Tasklists, each with its effect and source.
 * [12 Glossary](12-glossary.md) - Terms that the specs and the constitution define, each linked to its definition.

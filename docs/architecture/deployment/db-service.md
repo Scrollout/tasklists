@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: Compose service db
-description: The `db` service of `compose.yaml` runs PostgreSQL as a hardened container with a named data volume.
+description: The `db` service runs PostgreSQL as a hardened container with a named data volume.
 tags: ["07"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:47:48Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: compose
     resource: ../../../compose.yaml
@@ -22,7 +22,7 @@ The `db` service runs the official PostgreSQL image, pinned by digest in [`compo
 
 # Runtime properties
 
-- It runs as the non-root user of the image, with the same hardening as the other services, CPU and memory limits, and a health check with `pg_isready`.[^compose]
+- It runs as the non-root user of the image, with the same hardening as the other services.[^compose] It has CPU and memory limits and a health check with `pg_isready`.[^compose]
 - It stores and checks passwords with only the one method that [`compose.yaml`](../../../compose.yaml) sets.[^compose]
 - It takes its password from `POSTGRES_PASSWORD` in `.env` and refuses to start without it.[^compose]
 - Its data lives in the named volume `db-data`.[^compose]

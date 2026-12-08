@@ -1,9 +1,9 @@
 ---
 type: Cross-cutting Concept
 title: Security
-description: The project meets an OWASP ASVS level, limits request bodies, sets security headers, and keeps secrets out of the repository.
+description: The project meets an OWASP ASVS level and keeps secrets out of the repository.
 tags: ["08"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:53Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:28Z" }
 sources:
   - id: constitution-standards
     resource: ../../../.specify/memory/constitution.md#technology-stack--engineering-standards

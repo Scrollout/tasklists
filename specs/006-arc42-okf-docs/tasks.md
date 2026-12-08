@@ -410,7 +410,7 @@ Q4.
 - [x] T062 Measure `just docs-check` warm (3 runs); record the times in `research.md` R9 against
       the plan target (under 30 s)
 - [x] T063 Run `just lint`; it passes
-- [ ] T064 Maintainer review: quickstart Q3 (SC-002: 30 claims; SC-007: no copied values),
+- [x] T064 Maintainer review: quickstart Q3 (SC-002: 30 claims; SC-007: no copied values),
       Q7 (SC-003: a new contributor), and the language of 10 concepts against ASD-STE100 and US
       spelling (FR-007); record the results in this task
       - 2026-12-08 agent review (claude-code/claude-opus-5-5); maintainer confirmation pending.
@@ -438,6 +438,13 @@ Q4.
       - Fixes 2026-12-08 (maintainer decision: fix the Q3 findings; long sentences → T074):
         section 01 cites spec 002; `412`/`428` and `scram-sha-256` replaced with links;
         the concept estimate removed from `decisions/006-r3.md`; `201` kept (borderline).
+      - Q7 timed 2026-12-08 by a fresh agent as the new contributor (start: root `index.md`,
+        links only, no search): 5 of 5 answers match the repository; 2–9 s each; 1 index level
+        each (`building-blocks/`, `decisions/`, `quality/`, `principles/`, `features/`).
+        Notes: `building-blocks/image.md` lists no quality scenarios that measure it;
+        `principles/index.md` sorts Roman numerals as text (IX before V). An agent reads faster
+        than a person: the maintainer decides if this stands for SC-003.
+      - 2026-12-08 maintainer: "T064 done". Review closed; language rewrite continues in T074.
 - [ ] T065 After the maintainer pushes the branch (their explicit word only): read gate 1 of the
       pull-request run; confirm `just docs-check` and `just docs-planted` ran and the
       `architecture-graph` artifact exists; record the run id in this task
@@ -522,6 +529,18 @@ Task: "T044 decisions/"    Task: "T045 quality/"      Task: "T046 risks/"   Task
       0 warnings, conformant. Each changed claim re-read against its source (constitution IV, XI, VIII,
       stack table, Standards; `scripts/check-layers.sh`; 001 T142 and Key Entities; `ui/src/lib/api/client.ts`;
       `crates/api/src/extract.rs`; spec 006 FR-004; `SECURITY.md`; `openapi/openapi.yaml`; research R10)
-- [ ] T074 Shorten each sentence over 25 words in `docs/architecture/` (86 sentences in 24 files on
+- [x] T074 Shorten each sentence over 25 words in `docs/architecture/` (86 sentences in 24 files on
       2026-12-08, T064) to ASD-STE100 length, through `okf-generate`; keep each claim and its
       footnote; run `just docs-check` per FR-007 (partial)
+      Result 2026-12-08: 27 sentences over 25 words in 20 files before (89 in 22 files if "Title - description" lines count the title; counter counts body sentences, table cells,
+      and `description`; code spans = 1 word; list entries count their description only), 0 after; 20 files
+      changed. `just docs-check` passed (validate.py --strict, graph view, 23 docs tests); `just docs-planted`:
+      d1, d2, d3 rejected (no patch regenerated)
+      Redo 2026-12-08 (maintainer): the first pass only reworded to just under 25 words. New target:
+      body sentences at most 20 words (aim 15–20); each `description` one fact, at most 15 words,
+      other facts move to the body; index and section entries copy the new descriptions.
+      Before: 154 sentences over 20 words in 71 files; 117 of 246 descriptions over 15 words.
+      Result 2026-12-08: 0 sentences over 20 words; descriptions avg 11.9 words, 0 over 15 except
+      the root `index.md` (scope and use, kept per `okf-generate` step 7.5); 90th-percentile
+      sentence 17 → 14 words. 4 agents by directory, then index and section entries synced (230).
+      Planted patches d2, d3 regenerated. `just lint` passed (docs-check conformant, 23 tests; d1–d3 rejected).

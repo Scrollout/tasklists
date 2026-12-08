@@ -1,9 +1,9 @@
 ---
 type: Deployment Node
 title: Compose service seed
-description: The `seed` service is a one-shot container that loads demo data into the database in the `dev` profile.
+description: The `seed` service is a one-shot container that loads demo data into the database.
 tags: ["07"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T11:01:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:01Z" }
 sources:
   - id: compose
     resource: ../../../compose.yaml

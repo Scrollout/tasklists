@@ -1,9 +1,9 @@
 ---
 type: Building Block
 title: api::app
-description: Composition root of the API with the shared application state, the router, and the middleware stack.
+description: Composition root of the API with its state, router, and middleware.
 tags: ["05", api]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:38Z" }
 sources:
   - id: app
     resource: ../../../../crates/api/src/app.rs

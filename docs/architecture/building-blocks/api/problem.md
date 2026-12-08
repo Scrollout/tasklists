@@ -1,9 +1,9 @@
 ---
 type: Building Block
 title: api::problem
-description: RFC 9457 problem details built as problem JSON responses, with a middleware for bodies that other layers produce.
+description: RFC 9457 problem details built as problem JSON responses.
 tags: ["05", api]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:00Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:38Z" }
 sources:
   - id: problem
     resource: ../../../../crates/api/src/problem.rs

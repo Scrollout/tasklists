@@ -1,9 +1,9 @@
 ---
 type: Quality Scenario
 title: No performance regression
-description: A regression of a metric that `just perf` measures, against the main baseline, fails CI even when the value stays within its budget.
+description: A metric regression against the `main` baseline fails CI.
 tags: ["10", performance]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:33:08Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:17Z" }
 sources:
   - id: constitution-vii
     resource: ../../../.specify/memory/constitution.md#vii-resource-efficiency
@@ -48,7 +48,7 @@ compare them with `main` ([risk](../risks/image-size-not-compared.md)).[^justfil
 
 The `perf` gate measures `main` and the pull request on one runner.[^ci-doc]
 [`scripts/compare-budgets.sh`](../../../scripts/compare-budgets.sh) compares the two summaries
-and fails on a regression.[^compare-budgets] Open task T152 records that the comparison was
+and fails on a regression.[^compare-budgets] It fails even when the value stays within its budget.[^compare-budgets] Open task T152 records that the comparison was
 verified locally only ([risk](../risks/ci-baseline-unconfirmed.md)).[^tasks-001]
 
 # Measured on

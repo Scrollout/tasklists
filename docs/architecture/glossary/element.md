@@ -3,7 +3,7 @@ type: Glossary Term
 title: Element
 description: "One arc42 item that a section describes, such as a building block or a risk."
 tags: [glossary]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:50Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:21Z" }
 sources:
   - id: spec-006
     resource: ../../../specs/006-arc42-okf-docs/spec.md
@@ -12,7 +12,7 @@ sources:
 
 # Element
 
-An element is one arc42 item that a section describes.[^spec-006] The spec names building blocks, runtime scenarios, deployment nodes, cross-cutting concepts, architecture decisions, quality scenarios, risks, and glossary terms as elements.[^spec-006]
+An element is one arc42 item that a section describes.[^spec-006] The spec names building blocks, runtime scenarios, deployment nodes, and cross-cutting concepts as elements.[^spec-006] Elements also include architecture decisions, quality scenarios, risks, and glossary terms.[^spec-006]
 
 Definition: [Spec 006](../../../specs/006-arc42-okf-docs/spec.md). The [glossary section](../sections/12-glossary.md) lists the term.
 

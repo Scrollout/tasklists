@@ -1,9 +1,9 @@
 ---
 type: Quality Scenario
 title: API latency
-description: The API answers a mixed read and write load within the latency budget of Principle VII on one virtual CPU.
+description: The API answers a mixed read and write load within the latency budget.
 tags: ["10", performance]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:17Z" }
 sources:
   - id: constitution-vii
     resource: ../../../.specify/memory/constitution.md#vii-resource-efficiency

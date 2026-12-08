@@ -1,8 +1,8 @@
 ---
 type: Feature
 title: "001 Tasklists tracer"
-description: The tracer feature delivers list creation, task creation, status changes, and recent lists end to end.
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:59:39Z" }
+description: The tracer feature delivers list creation, tasks, status changes, and recent lists end to end.
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:01:58Z" }
 sources:
   - id: spec
     resource: ../../../specs/001-tasklists-tracer/spec.md

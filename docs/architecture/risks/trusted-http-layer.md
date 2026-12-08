@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: "Rules not proved: HTTP layer"
-description: The proofs assume that the HTTP layer maps domain results to status codes and guards static paths as the trusted list states.
+description: The proofs assume the HTTP layer maps results and guards static paths.
 tags: ["11", "proofs"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: trusted-list
     resource: ../../../proofs/trusted-list.md
@@ -12,7 +12,7 @@ sources:
 
 # Rules not proved: HTTP layer
 
-Entries TL-5, TL-7, TL-14, and TL-15 assume the HTTP layer: stale and full-list answers and the path guards for static files. The file [`trusted-list.md`](../../../proofs/trusted-list.md) records each entry with the reason it is not proved and the
+Entries TL-5, TL-7, TL-14, and TL-15 assume the HTTP layer. It maps domain results to status codes. Entries cover stale answers, full-list answers, and the path guards for static files. The file [`trusted-list.md`](../../../proofs/trusted-list.md) records each entry with the reason it is not proved and the
 tests that cover it.[^trusted-list] This risk is part of the [risks and technical
 debts](../sections/11-risks-and-technical-debts.md).
 

@@ -1,9 +1,9 @@
 ---
 type: Cross-cutting Concept
 title: Optimistic Concurrency
-description: Reads return an ETag and writes need an If-Match header, so a stale write is rejected.
+description: Reads return an ETag and writes need an If-Match header.
 tags: ["08"]
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T11:47:48Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:28Z" }
 sources:
   - id: constitution-vi
     resource: ../../../.specify/memory/constitution.md#vi-contract-first-api

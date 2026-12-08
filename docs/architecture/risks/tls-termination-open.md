@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: TLS termination open (T142)
-description: TLS termination in front of the API is not done, and open task T142 records it as deferred to deployment.
+description: TLS termination in front of the API is deferred to deployment.
 tags: ["11"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: tasks-001
     resource: ../../../specs/001-tasklists-tracer/tasks.md

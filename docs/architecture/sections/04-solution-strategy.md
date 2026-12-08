@@ -62,7 +62,7 @@ Each constitution principle has its own concept:
 - [VI. Contract-First API](../principles/vi-contract-first-api.md) - The OpenAPI document is written first and is the source of truth for the API.
 - [VII. Resource Efficiency](../principles/vii-resource-efficiency.md) - Measured budgets and regression gates keep the system lean.
 - [VIII. Container-Native Operations](../principles/viii-container-native-operations.md) - Every component runs as a minimal, locked-down container.
-- [X. Build-Time Compilation](../principles/x-build-time-compilation.md) - All compilation and code generation happen during the image build, and generated code is not committed.
+- [X. Build-Time Compilation](../principles/x-build-time-compilation.md) - Compilation and code generation happen in the image build; generated code is not committed.
 - [XI. Proved Domain Code](../principles/xi-proved-domain-code.md) - Rules in domain code carry Verus proofs, and unproved facts sit on a trusted list.
 
 [^constitution]: Constitution (Principles I, IV, V, VI, IX, X, XI and the stack table)

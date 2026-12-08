@@ -1,9 +1,9 @@
 ---
 type: Risk
 title: "Rules not proved: library facts and trusted code"
-description: The proofs assume library facts and trusted code that carry no Verus statement, and the trusted list records them as not proved.
+description: The proofs assume library facts and trusted code with no Verus statement.
 tags: ["11", "proofs"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:46Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:07Z" }
 sources:
   - id: trusted-list
     resource: ../../../proofs/trusted-list.md

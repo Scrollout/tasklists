@@ -1,9 +1,9 @@
 ---
 type: Cross-cutting Concept
 title: Structured Logs
-description: The API writes structured JSON logs to stdout and tags each request with a request ID.
+description: The API writes structured JSON logs to stdout with a request ID.
 tags: ["08"]
-generated: { by: "claude-code/claude-sonnet-5-5", at: "2026-12-08T10:58:53Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-08T12:00:28Z" }
 sources:
   - id: constitution-viii
     resource: ../../../.specify/memory/constitution.md#viii-container-native-operations
